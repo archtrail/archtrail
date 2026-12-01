@@ -1,6 +1,6 @@
 # @archtrail/core
 
-Core library for [archtrail](https://github.com/archtrail/archtrail): discover and parse architecture diagrams kept as code.
+Core library for [archtrail](https://github.com/archtrail/archtrail): discover, parse and model architecture diagrams kept as code.
 
 > Early development. The API may change before v1.0.
 
@@ -29,26 +29,43 @@ const { status, warning, versions } = await readDiagramHistory('docs/architectur
 - Each Markdown block has its own history, matched by its position in the file.
 - Never throws for a missing repository or a shallow clone. `status` is `'complete'`, `'shallow'` (older versions missing; in GitHub Actions use `fetch-depth: 0`) or `'unavailable'` (not a git repository, or git is not installed), and `warning` explains the gap.
 
-## Manifest
-
-`architecture.json` describes a repository's diagrams for other tools, such as the hub that collects them from many repositories.
+## Model
 
 ```ts
-import { createManifest, readRepositoryInfo } from '@archtrail/core';
+import { buildProjectModel, discoverProject } from '@archtrail/core';
+
+const { diagrams, identity } = await discoverProject('docs/architecture');
+const model = buildProjectModel(diagrams, identity);
+// model.elements → [{ key, label, kind, technology?, description?, names, occurrences }, ...]
+// model.relations → [{ from, to, occurrences: [{ diagram, line, label?, technology? }] }, ...]
+// model.diagrams.get(id) → { supported: true, elements, skipped } | { supported: false, reason }
+```
+
+- Extracts each diagram's elements and relations ([supported syntax](../../docs/supported-syntax.md)) and merges them: the same name in two diagrams is one element, and so are names declared synonyms under `elements.synonyms` in `architecture.yml`.
+- An element's `label` is the name declared in `architecture.yml`, otherwise the one most diagrams use. `names` lists the other spellings.
+
+## Manifest
+
+`architecture.json` describes a repository's diagrams and the elements they show, for other tools, such as the hub that collects them from many repositories. Its [JSON Schema](schema/architecture.schema.json) ships with this package as `@archtrail/core/schema.json`, and every manifest points to it in `$schema`.
+
+```ts
+import { buildProjectModel, createManifest, readRepositoryInfo } from '@archtrail/core';
 
 const manifest = createManifest({
   diagrams,
   title: 'Shop',
-  generatorVersion: '0.2.0',
+  generatorVersion: '0.3.0',
   repository: await readRepositoryInfo('docs/architecture'), // { url, commit, branch }
   history: versions, // optional: adds { revisions, lastChanged } per diagram
+  model: buildProjectModel(diagrams, identity), // optional: adds elements, relations, model per diagram
 });
 ```
 
 ```json
 {
+  "$schema": "https://raw.githubusercontent.com/archtrail/archtrail/main/packages/core/schema/architecture.schema.json",
   "schemaVersion": 1,
-  "generator": { "name": "archtrail", "version": "0.2.0" },
+  "generator": { "name": "archtrail", "version": "0.3.0" },
   "generatedAt": "2026-02-03T04:05:06.000Z",
   "title": "Shop",
   "repository": { "url": "https://github.com/acme/shop", "commit": "…", "branch": "main" },
@@ -64,14 +81,33 @@ const manifest = createManifest({
       "history": {
         "revisions": 3,
         "lastChanged": { "commit": "…", "date": "…", "author": "…", "subject": "…" }
-      }
+      },
+      "model": { "supported": true, "elements": ["web-app", "payment-service"], "skipped": 0 }
+    }
+  ],
+  "elements": [
+    {
+      "key": "payment-service",
+      "label": "Payment Service",
+      "kind": "container",
+      "technology": "Go",
+      "names": ["payments"],
+      "diagrams": [{ "id": "payments-checkout", "line": 4 }]
+    }
+  ],
+  "relations": [
+    {
+      "from": "web-app",
+      "to": "payment-service",
+      "diagrams": [{ "id": "payments-checkout", "line": 6, "label": "pays", "technology": "HTTPS" }]
     }
   ]
 }
 ```
 
-- `schemaVersion` is raised only for changes that break readers; new optional fields keep it. Readers should reject versions they do not know.
-- Diagram source code is not included. `page` is relative to the manifest.
+- `schemaVersion` is raised only for changes that break readers; new optional fields keep it. Readers should ignore fields they do not know and reject versions they do not know.
+- Diagram source code is not included. `page` is relative to the manifest; `line` is a line of the diagram's source file.
+- Element `key`s are stable across diagrams and repositories: the canonical name, lower-cased, with every run of other characters replaced by a dash.
 - The repository URL never contains credentials, even when the git remote does (as in many CI checkouts). Local remotes are left out.
 
 License: Apache-2.0

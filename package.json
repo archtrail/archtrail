@@ -27,6 +27,8 @@
     "@changesets/cli": "3.0.3",
     "@types/node": "22.20.7",
     "@vitest/coverage-v8": "5.1.2",
+    "ajv": "8.17.1",
+    "ajv-formats": "3.0.1",
     "typescript": "7.0.2",
     "vitest": "5.1.2"
   }

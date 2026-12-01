@@ -52,7 +52,7 @@ You keep writing diagrams the way you already do: PlantUML and Mermaid, in plain
 - **Light and dark themes** that follow the system setting.
 - **Static files only.** Host it anywhere: GitHub Pages, S3, an internal web server. Links are relative, so it works under any sub-path.
 - **Ownership.** Say who owns each diagram, its domain and tags in an `architecture.yml` per folder or in Markdown front matter. Search finds diagrams by team, and `validate` can require an owner on every diagram.
-- **`architecture.json`**, a machine-readable manifest of every diagram, with its metadata, last change and the repository it comes from.
+- **`architecture.json`**, a machine-readable manifest of every diagram, with its metadata, last change and the repository it comes from, plus the model: every element and relation, merged across diagrams. A [JSON Schema](packages/core/schema/architecture.schema.json) describes it, so any language can read it.
 
 <p align="center">
   <picture>

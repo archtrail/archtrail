@@ -16,15 +16,19 @@ export {
 export {
   type ElementIdentity,
   type ElementsConfig,
+  EMPTY_IDENTITY,
   looksAlike,
   resolveKey,
 } from './identity.js';
 export {
   type CreateManifestOptions,
   createManifest,
+  MANIFEST_SCHEMA_URL,
   MANIFEST_SCHEMA_VERSION,
   type Manifest,
   type ManifestDiagram,
+  type ManifestElement,
+  type ManifestRelation,
 } from './manifest.js';
 export {
   METADATA_FIELDS,
@@ -40,6 +44,15 @@ export type {
   SkippedStatement,
 } from './model.js';
 export { DEFAULT_CATEGORY, isDiagramFile, parseDiagramFile, toId } from './parse.js';
+export {
+  buildProjectModel,
+  type DiagramModelSummary,
+  type ElementOccurrence,
+  type ProjectElement,
+  type ProjectModel,
+  type ProjectRelation,
+  type RelationOccurrence,
+} from './project-model.js';
 export { type RepositoryInfo, readRepositoryInfo, toWebUrl } from './repository.js';
 export type { DiagramFormat, DiagramMetadata, DiagramSource } from './types.js';
 export {
