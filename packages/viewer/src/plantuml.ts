@@ -45,6 +45,10 @@ export function javaPlantUmlRenderer(options: JavaPlantUmlOptions): PlantUmlRend
           const details = Buffer.concat(stderr).toString('utf8').trim() || 'no error output';
           reject(new Error(`PlantUML failed (${reason}): ${details}`));
         });
+        // When Java exits before reading its input (a missing jar, a bad option), writing
+        // fails with EPIPE. Without a listener that error would crash the process; the
+        // 'close' handler above already reports the failure with Java's own message.
+        child.stdin.on('error', () => {});
         child.stdin.end(code, 'utf8');
       }),
   };

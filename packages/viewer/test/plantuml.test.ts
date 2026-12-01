@@ -57,6 +57,13 @@ describe('javaPlantUmlRenderer', () => {
     await expect(renderer.render('@startuml\n@enduml')).rejects.toThrow();
   });
 
+  it('reports a process that exits before reading the diagram, without crashing', async () => {
+    // Node rejects the Java options and exits at once; the large input then hits a
+    // closed pipe (EPIPE), as Java does with a missing jar.
+    const renderer = javaPlantUmlRenderer({ jarPath: 'missing.jar', javaPath: process.execPath });
+    await expect(renderer.render('x'.repeat(4_000_000))).rejects.toThrow(/PlantUML failed/);
+  });
+
   const jar = process.env.PLANTUML_JAR;
   // JVM start-up alone can take several seconds on CI runners, far past the 5s default.
   it.runIf(jar)(

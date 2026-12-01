@@ -1,6 +1,7 @@
 import type { Dirent } from 'node:fs';
 import { readdir, readFile } from 'node:fs/promises';
 import { join } from 'node:path';
+import { compileIgnore } from './glob.js';
 import { isDiagramFile, parseDiagramFile } from './parse.js';
 import type { DiagramSource } from './types.js';
 
@@ -11,6 +12,11 @@ export interface DiscoverOptions {
    * @defaultValue `['node_modules', 'dist', 'build', 'coverage']`
    */
   ignoreDirs?: readonly string[];
+  /**
+   * Glob patterns for files and directories to skip, relative to `rootDir`:
+   * `drafts`, `*.wip.puml`, `legacy/**`. See {@link compileIgnore} for the syntax.
+   */
+  ignore?: readonly string[];
 }
 
 const DEFAULT_IGNORED_DIRS = ['node_modules', 'dist', 'build', 'coverage'] as const;
@@ -28,7 +34,8 @@ export async function discoverDiagrams(
   options: DiscoverOptions = {},
 ): Promise<DiagramSource[]> {
   const ignored = new Set<string>(options.ignoreDirs ?? DEFAULT_IGNORED_DIRS);
-  const files = await listDiagramFiles(rootDir, ignored);
+  const isIgnored = compileIgnore(options.ignore ?? []);
+  const files = await listDiagramFiles(rootDir, ignored, isIgnored);
 
   const diagrams: DiagramSource[] = [];
   for (const file of files) {
@@ -38,7 +45,11 @@ export async function discoverDiagrams(
   return withUniqueIds(diagrams);
 }
 
-async function listDiagramFiles(rootDir: string, ignored: ReadonlySet<string>): Promise<string[]> {
+async function listDiagramFiles(
+  rootDir: string,
+  ignored: ReadonlySet<string>,
+  isIgnored: (relPath: string) => boolean,
+): Promise<string[]> {
   const found: string[] = [];
 
   const walk = async (relDir: string): Promise<void> => {
@@ -54,6 +65,7 @@ async function listDiagramFiles(rootDir: string, ignored: ReadonlySet<string>): 
 
     for (const entry of entries) {
       const relPath = relDir ? `${relDir}/${entry.name}` : entry.name;
+      if (isIgnored(relPath)) continue;
       if (entry.isDirectory()) {
         if (!entry.name.startsWith('.') && !ignored.has(entry.name)) await walk(relPath);
       } else if (entry.isFile() && isDiagramFile(entry.name)) {

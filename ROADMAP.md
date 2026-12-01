@@ -26,7 +26,7 @@ archtrail grows in small, usable releases. Each milestone has a clear "done when
 - `archtrail serve --watch`: local preview with live reload
 - `archtrail init`: scaffolds `docs/architecture/`, an example diagram and a workflow
 - `archtrail validate`: syntax errors, required metadata, duplicate titles
-- Configuration file (`archtrail.config.*`): sources, ignore patterns, title, theme, renderer
+- [x] Configuration file (`archtrail.config.*`): sources, ignore patterns, title, theme, renderer
 - Diagram metadata (owner, domain, tags) via frontmatter or `architecture.yml`
 - First version of the `architecture.json` manifest, with a `schemaVersion` field from day one
 - Pluggable rendering, the same choice for both formats:
