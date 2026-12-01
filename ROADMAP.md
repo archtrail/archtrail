@@ -48,14 +48,14 @@ archtrail grows in small, usable releases. Each milestone has a clear "done when
 
 ## v0.3: The model
 
-- A written specification of the supported syntax subset (`docs/supported-syntax.md`), with a fixture test for every rule:
+- [x] A written specification of the supported syntax subset (`docs/supported-syntax.md`), with a fixture test for every rule:
   - Mermaid: flowchart, sequence
   - PlantUML: component, sequence, deployment, C4-PlantUML
-- Extract elements and relations from that subset
-- Search by component, not only by title. Filter by owner, domain and tag.
-- Unparseable diagrams still render, just without a model; `validate` reports what was skipped and why.
-- The manifest carries the model; a JSON Schema for `architecture.json` is published so any language can read it.
-- Architecture Decision Records: ADRs kept in the repository (MADR and adr-tools formats) are shown in the site and linked to the diagrams they shaped, so a diagram page answers "why does it look like this?"
+- [x] Extract elements and relations from that subset
+- [x] Search by component, not only by title. Filter by owner, domain and tag.
+- [x] Unparseable diagrams still render, just without a model; `validate` reports what was skipped and why.
+- [x] The manifest carries the model; a JSON Schema for `architecture.json` is published so any language can read it.
+- [x] Architecture Decision Records: ADRs kept in the repository (MADR and adr-tools formats) are shown in the site and linked to the diagrams they shaped, so a diagram page answers "why does it look like this?"
 
 **Done when:** "where does `X` appear?" returns correct results on the demo.
 
