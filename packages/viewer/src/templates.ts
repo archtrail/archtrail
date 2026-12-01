@@ -135,6 +135,96 @@ ${body}
 
 const themeButton = html`<button type="button" class="icon-btn" data-action="theme" title="Toggle dark mode" aria-label="Toggle dark mode">◐</button>`;
 
+/** How many of each the site has: the tab counts. */
+export interface SiteCounts {
+  diagrams: number;
+  elements: number;
+  decisions: number;
+}
+
+type Section = keyof SiteCounts;
+
+const SECTIONS: readonly (readonly [Section, string, string])[] = [
+  ['diagrams', 'Diagrams', 'index.html'],
+  ['elements', 'Elements', 'elements.html'],
+  ['decisions', 'Decisions', 'decisions.html'],
+];
+
+/** Divider tabs, as in a drawing binder: one per part of the site that has something in it. */
+function siteTabs(section: Section, base: string, counts: SiteCounts, current: boolean): Raw | '' {
+  const tabs = SECTIONS.filter(([id]) => id === 'diagrams' || counts[id] > 0);
+  if (tabs.length < 2) return '';
+  return html`<nav class="site-tabs" aria-label="Sections">
+  <div class="site-tabs-inner">
+    ${tabs.map(([id, label, href]) =>
+      id === section
+        ? html`<a class="tab is-active" href="${base}${href}" aria-current="${current ? 'page' : 'true'}">${label} <span class="count">${counts[id]}</span></a>`
+        : html`<a class="tab" href="${base}${href}">${label} <span class="count">${counts[id]}</span></a>`,
+    )}
+  </div>
+</nav>`;
+}
+
+interface PageHeaderOptions {
+  siteTitle: string;
+  /** Path from the page to the site root: `''` or `'../'`. */
+  base: string;
+  section: Section;
+  counts: SiteCounts;
+  heading: string;
+  subtitle?: Raw | string;
+  /** Detail pages: the list they belong to. */
+  back?: { href: string; label: string };
+  /** Detail pages: a search box that opens the list, filtered. */
+  jump?: { href: string; placeholder: string };
+}
+
+/** The header of every page but a diagram's: mark, title, tools, then the tabs. */
+function pageHeader({
+  siteTitle,
+  base,
+  section,
+  counts,
+  heading,
+  subtitle,
+  back,
+  jump,
+}: PageHeaderOptions): Raw {
+  return html`<header class="site-header">
+  <div class="site-brand">
+    <a class="home" href="${base}index.html" title="${siteTitle}" aria-label="${siteTitle}, all diagrams">${MARK}</a>
+    <div>
+      ${back ? html`<a class="back-link" href="${back.href}">← ${back.label}</a>` : ''}
+      <h1>${heading}</h1>
+      ${subtitle ? html`<p class="muted">${subtitle}</p>` : ''}
+    </div>
+  </div>
+  <div class="header-tools">
+    ${
+      jump
+        ? html`<div class="search search-jump"><div class="search-field">
+      <input id="jump" type="search" data-jump="${jump.href}" placeholder="${jump.placeholder}" aria-label="${jump.placeholder}" autocomplete="off">
+      <kbd class="search-kbd" aria-hidden="true">/</kbd>
+    </div></div>`
+        : ''
+    }
+    ${themeButton}
+  </div>
+</header>
+${siteTabs(section, base, counts, !back)}`;
+}
+
+/** A search box over the list below it, with the number of matches. */
+function listSearch(placeholder: string): Raw {
+  return html`<div class="search">
+  <div class="search-field">
+    <input id="list-search" type="search" placeholder="${placeholder}" aria-label="${placeholder}" autocomplete="off">
+    <kbd class="search-kbd" aria-hidden="true">/</kbd>
+  </div>
+  <span id="search-count" class="muted" aria-live="polite"></span>
+</div>`;
+}
+
 export interface IndexPageOptions {
   title: string;
   accent: string;
@@ -142,6 +232,14 @@ export interface IndexPageOptions {
   /** Elements to search, and to add to each diagram's search text. */
   model?: ProjectModel;
   decisions?: readonly Decision[];
+}
+
+/** Counts for the tabs, from whatever a page knows. */
+function siteCounts(
+  counts: Partial<SiteCounts> | undefined,
+  known: Partial<SiteCounts>,
+): SiteCounts {
+  return { diagrams: 0, elements: 0, decisions: 0, ...known, ...counts };
 }
 
 export function indexPage({
@@ -155,15 +253,11 @@ export function indexPage({
   const sheets = sheetNumbers(diagrams);
   const elements = model?.elements ?? [];
   const elementsOf = elementsByDiagram(elements);
-  const count = html`${plural(diagrams.length, 'diagram')} · ${plural(categories.length, 'section')}${
-    elements.length > 0
-      ? html` · <a class="count-link" href="elements.html">${plural(elements.length, 'element')}</a>`
-      : ''
-  }${
-    decisions.length > 0
-      ? html` · <a class="count-link" href="decisions.html">${plural(decisions.length, 'decision')}</a>`
-      : ''
-  }`;
+  const counts = siteCounts(undefined, {
+    diagrams: diagrams.length,
+    elements: elements.length,
+    decisions: decisions.length,
+  });
 
   const content =
     diagrams.length === 0
@@ -171,7 +265,7 @@ export function indexPage({
       : html`
 <div class="search">
   <div class="search-field">
-    <input id="search" type="search" placeholder="Search diagrams and elements…" aria-label="Search diagrams and elements" autocomplete="off">
+    <input id="search" type="search" placeholder="Search diagrams…" aria-label="Search diagrams, by title, path, owner or the elements they draw" autocomplete="off">
     <kbd class="search-kbd" aria-hidden="true">/</kbd>
   </div>
   <span id="search-count" class="muted" aria-live="polite"></span>
@@ -179,12 +273,7 @@ export function indexPage({
 ${filters(diagrams)}
 ${
   elements.length > 0
-    ? html`<section id="element-results" class="element-results" hidden aria-labelledby="element-results-title">
-  <h2 id="element-results-title" class="label">Elements <span id="element-count" class="count"></span></h2>
-  <ul class="element-list">
-    ${elements.map((element) => elementRow(element, 'e/', true))}
-  </ul>
-</section>`
+    ? html`<p class="search-hint"><a id="element-jump" class="count-link" href="elements.html" hidden>Search elements for “<span id="element-jump-term"></span>” →</a></p>`
     : ''
 }
 ${categories.map(([category, items], section) => {
@@ -215,16 +304,14 @@ ${categories.map(([category, items], section) => {
     assets: 'assets/',
     bodyClass: 'page-index',
     body: html`
-<header class="site-header">
-  <div class="site-brand">
-    ${MARK}
-    <div>
-      <h1>${title}</h1>
-      <p class="muted">${count}</p>
-    </div>
-  </div>
-  ${themeButton}
-</header>
+${pageHeader({
+  siteTitle: title,
+  base: '',
+  section: 'diagrams',
+  counts,
+  heading: title,
+  subtitle: `${plural(diagrams.length, 'diagram')} · ${plural(categories.length, 'section')}`,
+})}
 <main class="container">${content}</main>
 ${titleBlock(title, [
   ['Sheets', diagrams.length],
@@ -273,13 +360,10 @@ function filterData(d: DiagramSource): Raw {
   }`;
 }
 
-/** A link to an element's page. `search` adds what the index search and filters need. */
-function elementRow(element: ProjectElement, base: string, search = false): Raw {
+/** A link to an element's page, in a panel or a short list. */
+function elementRow(element: ProjectElement, base: string): Raw {
   const diagrams = element.occurrences.map((occurrence) => occurrence.diagram);
-  const data = search
-    ? html` data-search="${elementSearchText(element)}" data-diagrams="${diagrams.join(' ')}" hidden`
-    : '';
-  return html`<li class="element-row"${data}>
+  return html`<li class="element-row">
       <a class="element-link" href="${base}${element.key}.html">
         <span class="element-name">${element.label}</span>
         <span class="badge" data-kind="${element.kind}">${KIND_LABELS[element.kind]}</span>
@@ -288,8 +372,26 @@ function elementRow(element: ProjectElement, base: string, search = false): Raw 
     </li>`;
 }
 
+/** An element as a card on the elements page, the same shape as a diagram card. */
+function elementCard(element: ProjectElement, relations: number): Raw {
+  const diagrams = new Set(element.occurrences.map((occurrence) => occurrence.diagram)).size;
+  return html`<li class="card element-card" data-search="${elementSearchText(element)}" data-kind="${element.kind}">
+      <a href="e/${element.key}.html">
+        <span class="card-title">${element.label}</span>
+        ${element.technology ? html`<span class="card-tech">${element.technology}</span>` : ''}
+        <span class="card-path">${plural(diagrams, 'diagram')} · ${plural(relations, 'relation')}</span>
+      </a>
+    </li>`;
+}
+
 function elementSearchText(element: ProjectElement): string {
-  return [element.label, ...element.names, element.key, element.technology ?? '']
+  return [
+    element.label,
+    ...element.names,
+    element.key,
+    KIND_LABELS[element.kind],
+    element.technology ?? '',
+  ]
     .join(' ')
     .toLowerCase();
 }
@@ -523,6 +625,8 @@ export interface ElementPageOptions {
   diagrams: readonly DiagramSource[];
   /** Decisions that name the element. */
   decisions?: readonly Decision[];
+  /** Tab counts; the decision count is unknown to this page otherwise. */
+  counts?: Partial<SiteCounts>;
 }
 
 /** An element's page: where it appears, what it is called there, and what it talks to. */
@@ -533,6 +637,7 @@ export function elementPage({
   model,
   diagrams,
   decisions = [],
+  counts,
 }: ElementPageOptions): string {
   const byId = new Map(diagrams.map((d) => [d.id, d]));
   const sheets = sheetNumbers(diagrams);
@@ -590,17 +695,20 @@ export function elementPage({
     assets: '../assets/',
     bodyClass: 'page-index page-element',
     body: html`
-<header class="site-header">
-  <div class="site-brand">
-    ${MARK}
-    <div>
-      <nav class="crumbs" aria-label="Breadcrumb"><a class="crumb" href="../index.html">${siteTitle}</a> / <a class="crumb" href="../elements.html">Elements</a></nav>
-      <h1>${element.label}</h1>
-      <p class="muted">${subtitle}</p>
-    </div>
-  </div>
-  ${themeButton}
-</header>
+${pageHeader({
+  siteTitle,
+  base: '../',
+  section: 'elements',
+  counts: siteCounts(counts, {
+    diagrams: diagrams.length,
+    elements: model.elements.length,
+    decisions: decisions.length,
+  }),
+  heading: element.label,
+  subtitle,
+  back: { href: '../elements.html', label: 'Elements' },
+  jump: { href: '../elements.html', placeholder: 'Search elements…' },
+})}
 <main class="container">
   ${element.description ? html`<p class="element-description">${element.description}</p>` : ''}
   ${
@@ -660,14 +768,20 @@ export interface ElementsPageOptions {
   title: string;
   accent: string;
   model: ProjectModel;
+  counts?: Partial<SiteCounts>;
 }
 
-/** Every element of the site, grouped by kind. */
-export function elementsPage({ title, accent, model }: ElementsPageOptions): string {
+/** Every element of the site, grouped by kind, with a search and a kind filter. */
+export function elementsPage({ title, accent, model, counts }: ElementsPageOptions): string {
   const groups = new Map<ElementKind, ProjectElement[]>();
   for (const kind of Object.keys(KIND_LABELS) as ElementKind[]) groups.set(kind, []);
   for (const element of model.elements) groups.get(element.kind)?.push(element);
   const sections = [...groups].filter(([, items]) => items.length > 0);
+  const relations = new Map<string, number>();
+  for (const { from, to } of model.relations) {
+    relations.set(from, (relations.get(from) ?? 0) + 1);
+    if (to !== from) relations.set(to, (relations.get(to) ?? 0) + 1);
+  }
 
   return layout({
     pageTitle: `Elements · ${title}`,
@@ -675,30 +789,40 @@ export function elementsPage({ title, accent, model }: ElementsPageOptions): str
     assets: 'assets/',
     bodyClass: 'page-index page-elements',
     body: html`
-<header class="site-header">
-  <div class="site-brand">
-    ${MARK}
-    <div>
-      <nav class="crumbs" aria-label="Breadcrumb"><a class="crumb" href="index.html">${title}</a></nav>
-      <h1>Elements</h1>
-      <p class="muted">${plural(model.elements.length, 'element')} · ${plural(model.relations.length, 'relation')}</p>
-    </div>
-  </div>
-  ${themeButton}
-</header>
+${pageHeader({
+  siteTitle: title,
+  base: '',
+  section: 'elements',
+  counts: siteCounts(counts, { elements: model.elements.length }),
+  heading: title,
+  subtitle: `${plural(model.elements.length, 'element')} · ${plural(model.relations.length, 'relation')}`,
+})}
 <main class="container">
   ${
     sections.length === 0
       ? html`<p class="empty">No elements yet. They come from flowcharts, sequence, component, deployment and C4 diagrams.</p>`
-      : sections.map(
-          ([kind, items], section) => html`
-  <section class="category">
+      : html`${listSearch('Search elements…')}
+  ${
+    sections.length > 1
+      ? html`<div class="chips" role="group" aria-label="Kind">
+    <button type="button" class="chip" data-kind-filter="" aria-pressed="true">All <span class="count">${model.elements.length}</span></button>
+    ${sections.map(
+      ([kind, items]) =>
+        html`<button type="button" class="chip" data-kind-filter="${kind}" aria-pressed="false">${KIND_LABELS[kind]} <span class="count">${items.length}</span></button>`,
+    )}
+  </div>`
+      : ''
+  }
+  ${sections.map(
+    ([kind, items], section) => html`
+  <section class="category" data-category>
     <h2><span class="grid-bubble" aria-hidden="true">${gridLetter(section)}</span><span class="category-name">${KIND_LABELS[kind]}</span><span class="count">${items.length}</span></h2>
-    <ul class="element-list">
-      ${items.map((element) => elementRow(element, 'e/'))}
+    <ul class="cards">
+      ${items.map((element) => elementCard(element, relations.get(element.key) ?? 0))}
     </ul>
   </section>`,
-        )
+  )}
+  <p id="no-results" class="empty" hidden>No elements match your search.</p>`
   }
 </main>
 ${titleBlock(title, [
@@ -749,8 +873,16 @@ function recordBody(decision: Decision): string {
   return body;
 }
 
-function decisionRow(decision: Decision, base: string): Raw {
-  return html`<li class="decision-row">
+function decisionRow(decision: Decision, base: string, search = false): Raw {
+  const text = [
+    decisionNumber(decision),
+    decision.title,
+    decision.status ?? '',
+    decision.date ?? '',
+  ]
+    .join(' ')
+    .toLowerCase();
+  return html`<li class="decision-row"${search ? html` data-search="${text}"` : ''}>
       <a class="decision-link" href="${base}${decision.id}.html">
         <span class="decision-number">${decisionNumber(decision)}</span>
         <span class="decision-title">${decision.title}</span>
@@ -770,6 +902,7 @@ export interface DecisionPageOptions {
   elements: readonly ProjectElement[];
   /** Sheet number of every diagram, as on the index. */
   sheets: ReadonlyMap<string, string>;
+  counts?: Partial<SiteCounts>;
 }
 
 /** A decision record: its text, and the diagrams and elements it is about. */
@@ -780,6 +913,7 @@ export function decisionPage({
   diagrams,
   elements,
   sheets,
+  counts,
 }: DecisionPageOptions): string {
   const meta = [decision.date, decision.deciders?.join(', ')].filter(Boolean).join(' · ');
   let section = 0;
@@ -792,17 +926,16 @@ export function decisionPage({
     assets: '../assets/',
     bodyClass: 'page-index page-decision',
     body: html`
-<header class="site-header">
-  <div class="site-brand">
-    ${MARK}
-    <div>
-      <nav class="crumbs" aria-label="Breadcrumb"><a class="crumb" href="../index.html">${siteTitle}</a> / <a class="crumb" href="../decisions.html">Decisions</a></nav>
-      <h1>${decision.title}</h1>
-      <p class="decision-heading-meta"><span class="decision-number">${decisionNumber(decision)}</span>${statusBadge(decision.status, false)}${meta ? html`<span class="muted">${meta}</span>` : ''}</p>
-    </div>
-  </div>
-  ${themeButton}
-</header>
+${pageHeader({
+  siteTitle,
+  base: '../',
+  section: 'decisions',
+  counts: siteCounts(counts, { diagrams: sheets.size, decisions: 1 }),
+  heading: decision.title,
+  subtitle: html`<span class="decision-heading-meta"><span class="decision-number">${decisionNumber(decision)}</span>${statusBadge(decision.status, false)}${meta ? html`<span class="muted">${meta}</span>` : ''}</span>`,
+  back: { href: '../decisions.html', label: 'Decisions' },
+  jump: { href: '../decisions.html', placeholder: 'Search decisions…' },
+})}
 <main class="container">
   <article class="record">${raw(renderMarkdown(recordBody(decision), decision.links))}</article>
   ${
@@ -845,32 +978,32 @@ export interface DecisionsPageOptions {
   title: string;
   accent: string;
   decisions: readonly Decision[];
+  counts?: Partial<SiteCounts>;
 }
 
 /** Every decision record, in order. */
-export function decisionsPage({ title, accent, decisions }: DecisionsPageOptions): string {
+export function decisionsPage({ title, accent, decisions, counts }: DecisionsPageOptions): string {
   return layout({
     pageTitle: `Decisions · ${title}`,
     accent,
     assets: 'assets/',
     bodyClass: 'page-index page-decisions',
     body: html`
-<header class="site-header">
-  <div class="site-brand">
-    ${MARK}
-    <div>
-      <nav class="crumbs" aria-label="Breadcrumb"><a class="crumb" href="index.html">${title}</a></nav>
-      <h1>Decisions</h1>
-      <p class="muted">${plural(decisions.length, 'decision')}</p>
-    </div>
-  </div>
-  ${themeButton}
-</header>
+${pageHeader({
+  siteTitle: title,
+  base: '',
+  section: 'decisions',
+  counts: siteCounts(counts, { decisions: decisions.length }),
+  heading: title,
+  subtitle: plural(decisions.length, 'decision'),
+})}
 <main class="container">
   ${
     decisions.length === 0
       ? html`<p class="empty">No decision records found. archtrail reads MADR and adr-tools records from docs/adr, docs/decisions or the directory set with <code>decisions</code> in the config file.</p>`
-      : html`<ul class="decision-list decision-index">${decisions.map((d) => decisionRow(d, 'adr/'))}</ul>`
+      : html`${listSearch('Search decisions…')}
+  <ul class="decision-list decision-index">${decisions.map((d) => decisionRow(d, 'adr/', true))}</ul>
+  <p id="no-results" class="empty" hidden>No decisions match your search.</p>`
   }
 </main>
 ${titleBlock(title, [['Decisions', decisions.length]])}`,

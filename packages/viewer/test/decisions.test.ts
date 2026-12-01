@@ -90,7 +90,7 @@ describe('buildSite with decisions', () => {
       '<span class="status" data-status="superseded">Superseded by 3. Keep it</span>',
     );
     expect(await read('index.html')).toContain(
-      '<a class="count-link" href="decisions.html">2 decisions</a>',
+      '<a class="tab" href="decisions.html">Decisions <span class="count">2</span></a>',
     );
   });
 

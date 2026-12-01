@@ -450,22 +450,49 @@ describe('buildSite with a model', () => {
     await build();
     const page = await read('elements.html');
     expect(page).toContain('3 elements · 2 relations');
-    const names = [...page.matchAll(/class="element-name">([^<]*)</g)].map((m) => m[1]);
+    const names = [...page.matchAll(/class="card-title">([^<]*)</g)].map((m) => m[1]);
     expect(names).toEqual(['Orders DB', 'Payment Service', 'Web App']);
     expect(page).toContain('href="e/orders-db.html"');
+    // Nothing hidden until searched: a search box, and a chip per kind present.
+    expect(page).toContain('id="list-search"');
+    expect(page).not.toMatch(/class="card element-card"[^>]*hidden/);
+    expect(page).toContain('data-kind-filter="database"');
+    expect(page).toContain('<span class="card-path">2 diagrams · 2 relations</span>');
+  });
+
+  it('shows no tabs when the site has only diagrams', async () => {
+    await buildSite({ diagrams: [diagram({ code: 'sequenceDiagram' })], outDir });
+    expect(await read('index.html')).not.toContain('class="site-tabs"');
+  });
+
+  it('puts diagrams, elements and decisions behind tabs, with a way back from every page', async () => {
+    await build();
+    const tabs = (page: string) =>
+      [...page.matchAll(/<a class="tab( is-active)?" href="([^"]+)"/g)].map(
+        (m) => `${m[2]}${m[1] ? '*' : ''}`,
+      );
+    expect(tabs(await read('index.html'))).toEqual(['index.html*', 'elements.html']);
+    expect(tabs(await read('elements.html'))).toEqual(['index.html', 'elements.html*']);
+    const element = await read('e/payment-service.html');
+    expect(tabs(element)).toEqual(['../index.html', '../elements.html*']);
+    expect(element).toContain('<a class="back-link" href="../elements.html">← Elements</a>');
+    expect(element).toContain('data-jump="../elements.html"');
+    expect(element).toContain('class="home" href="../index.html"');
   });
 
   it('makes diagrams findable by element, and filterable by owner, domain and tag', async () => {
     await build();
     const index = await read('index.html');
-    expect(index).toContain('<a class="count-link" href="elements.html">3 elements</a>');
+    expect(index).toContain(
+      '<a class="tab" href="elements.html">Elements <span class="count">3</span></a>',
+    );
+    expect(index).not.toContain('element-results');
     expect(index).toMatch(
       /data-search="[^"]*checkout[^"]*orders db payment service payment service web app"/,
     );
     expect(index).toContain(
       'data-id="checkout" data-owner="payments-team" data-domain="payments" data-tags="[&quot;pci&quot;]"',
     );
-    expect(index).toContain('data-diagrams="checkout context"');
     const options = (name: string) =>
       [
         ...(index.match(new RegExp(`data-filter="${name}">([^]*?)</select>`))?.[1] ?? '').matchAll(
@@ -500,7 +527,8 @@ describe('buildSite with a model', () => {
     for (const file of ['index.html', 'elements.html', 'e/b.html', 'e/tom-jerry-3.html']) {
       const page = await read(file);
       expect(page).not.toContain('Jerry <3');
-      expect(page).toContain('Tom &amp; Jerry &lt;3');
+      // The index has the name only in a card's lower-cased search text.
+      expect(page).toMatch(/Tom &amp; Jerry &lt;3/i);
       expect(page).toContain('http-equiv="Content-Security-Policy"');
       expect(page).not.toMatch(/(?:href|src)="\//);
     }

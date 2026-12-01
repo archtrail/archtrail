@@ -21,19 +21,39 @@ for (const button of document.querySelectorAll('[data-action="theme"]')) {
   );
 }
 
-// Index page: filter cards and elements as the user types or picks a filter.
+// "/" focuses the page's search box, wherever it is.
+document.addEventListener('keydown', (event) => {
+  if (event.key !== '/' || event.ctrlKey || event.metaKey || event.altKey) return;
+  if (event.target.closest?.('input, textarea, select')) return;
+  const box = document.querySelector('#search, #list-search, #jump');
+  if (!box) return;
+  event.preventDefault();
+  box.focus();
+});
+
+// Detail pages: the header search opens the list it belongs to, filtered.
+const jump = document.getElementById('jump');
+jump?.addEventListener('keydown', (event) => {
+  if (event.key !== 'Enter') return;
+  const query = jump.value.trim();
+  location.href = query ? `${jump.dataset.jump}?q=${encodeURIComponent(query)}` : jump.dataset.jump;
+});
+
+// Index page: filter cards as the user types or picks a filter.
 // The search and filters live in the URL (?q=&owner=&domain=&tag=), so results can be linked.
 
 const search = document.getElementById('search');
 if (search) initIndexSearch(search);
 
+const listSearch = document.getElementById('list-search');
+if (listSearch) initListSearch(listSearch);
+
 function initIndexSearch(search) {
   const cards = [...document.querySelectorAll('.card')];
   const sections = [...document.querySelectorAll('[data-category]')];
   const selects = [...document.querySelectorAll('[data-filter]')];
-  const elementResults = document.getElementById('element-results');
-  const elementRows = [...document.querySelectorAll('#element-results .element-row')];
-  const elementCount = document.getElementById('element-count');
+  const elementJump = document.getElementById('element-jump');
+  const elementJumpTerm = document.getElementById('element-jump-term');
   const counter = document.getElementById('search-count');
   const noResults = document.getElementById('no-results');
 
@@ -58,12 +78,10 @@ function initIndexSearch(search) {
     const terms = search.value.toLowerCase().split(/\s+/).filter(Boolean);
     const active = selects.filter((s) => s.value).map((s) => [s.dataset.filter, s.value]);
 
-    const filtered = new Set();
     let visible = 0;
     for (const card of cards) {
-      const inFilter = passesFilters(card, active);
-      if (inFilter) filtered.add(card.dataset.id);
-      const match = inFilter && terms.every((term) => card.dataset.search.includes(term));
+      const match =
+        passesFilters(card, active) && terms.every((term) => card.dataset.search.includes(term));
       card.hidden = !match;
       if (match) visible++;
     }
@@ -71,23 +89,16 @@ function initIndexSearch(search) {
       section.hidden = !section.querySelector('.card:not([hidden])');
     }
 
-    // Elements show once there is something to look for: a search term or a filter.
-    let elements = 0;
-    for (const row of elementRows) {
-      const match =
-        (terms.length > 0 || active.length > 0) &&
-        terms.every((term) => row.dataset.search.includes(term)) &&
-        row.dataset.diagrams.split(' ').some((id) => filtered.has(id));
-      row.hidden = !match;
-      if (match) elements++;
-    }
-    if (elementResults) {
-      elementResults.hidden = elements === 0;
-      elementCount.textContent = String(elements);
+    // The same words, searched on the elements page.
+    if (elementJump) {
+      const query = search.value.trim();
+      elementJump.hidden = !query;
+      elementJump.href = `elements.html?q=${encodeURIComponent(query)}`;
+      elementJumpTerm.textContent = query;
     }
 
     counter.textContent = terms.length || active.length ? `${visible} of ${cards.length}` : '';
-    noResults.hidden = visible > 0 || elements > 0;
+    noResults.hidden = visible > 0;
 
     const next = new URLSearchParams();
     if (search.value.trim()) next.set('q', search.value.trim());
@@ -98,13 +109,59 @@ function initIndexSearch(search) {
 
   search.addEventListener('input', update);
   for (const select of selects) select.addEventListener('change', update);
-  document.addEventListener('keydown', (event) => {
-    if (event.key === '/' && document.activeElement !== search) {
-      event.preventDefault();
-      search.focus();
-    }
-  });
   if (search.value || selects.some((select) => select.value)) update();
+}
+
+// Elements and decisions pages: filter the list as the user types or picks a kind.
+// Both live in the URL (?q=&kind=).
+
+function initListSearch(search) {
+  const items = [...document.querySelectorAll('main [data-search]')];
+  const sections = [...document.querySelectorAll('[data-category]')];
+  const chips = [...document.querySelectorAll('[data-kind-filter]')];
+  const counter = document.getElementById('search-count');
+  const noResults = document.getElementById('no-results');
+
+  const params = new URLSearchParams(location.search);
+  search.value = params.get('q') ?? '';
+  let kind = chips.some((chip) => chip.dataset.kindFilter === params.get('kind'))
+    ? params.get('kind')
+    : '';
+
+  const update = () => {
+    const terms = search.value.toLowerCase().split(/\s+/).filter(Boolean);
+    let visible = 0;
+    for (const item of items) {
+      const match =
+        (!kind || item.dataset.kind === kind) &&
+        terms.every((term) => item.dataset.search.includes(term));
+      item.hidden = !match;
+      if (match) visible++;
+    }
+    for (const section of sections) {
+      section.hidden = !section.querySelector('[data-search]:not([hidden])');
+    }
+    for (const chip of chips) {
+      chip.setAttribute('aria-pressed', String(chip.dataset.kindFilter === kind));
+    }
+    counter.textContent = terms.length || kind ? `${visible} of ${items.length}` : '';
+    if (noResults) noResults.hidden = visible > 0;
+
+    const next = new URLSearchParams();
+    if (search.value.trim()) next.set('q', search.value.trim());
+    if (kind) next.set('kind', kind);
+    const query = next.toString();
+    history.replaceState(null, '', query ? `?${query}` : location.pathname);
+  };
+
+  search.addEventListener('input', update);
+  for (const chip of chips) {
+    chip.addEventListener('click', () => {
+      kind = chip.dataset.kindFilter;
+      update();
+    });
+  }
+  if (search.value || kind) update();
 }
 
 // Diagram page.
