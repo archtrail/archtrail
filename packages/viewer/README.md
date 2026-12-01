@@ -17,10 +17,23 @@ const { errors } = await buildSite({
 });
 ```
 
+With version history from git:
+
+```ts
+import { discoverDiagrams, readDiagramHistory } from '@archtrail/core';
+
+const diagrams = await discoverDiagrams('docs/architecture');
+const history = await readDiagramHistory('docs/architecture', diagrams);
+if (history.warning) console.warn(history.warning); // e.g. a shallow clone in CI
+
+await buildSite({ diagrams, outDir: '_site', history: history.versions });
+```
+
 ## What you get
 
 - An index page with search (press `/`) grouped by category
 - One page per diagram: pan (drag, arrow keys), zoom (wheel, `+`, `-`), fit (`0`, double-click), fullscreen, source view
+- With `history`: a version history panel (`h`) listing every committed version, plus uncommitted changes. Step through versions with `[` and `]`, or arrow keys in the list. Versions load on demand; the newest ones and those next to the selected version are prefetched, so stepping feels instant.
 - Light and dark themes that follow the system setting, with a toggle
 - `diagrams.json`, a machine-readable listing
 - Only relative links, so the site works on GitHub Pages project URLs or any sub-path
@@ -37,5 +50,7 @@ There is no default PlantUML server on purpose: a public server would receive yo
 PlantUML SVGs are embedded as images, so any script inside them never runs.
 
 A diagram that fails to render still gets a page, showing the error and its source. `buildSite` returns every failure in `errors`.
+
+With history, every PlantUML version is rendered at build time. Versions are stored by content under `d/v/`, so identical code is rendered and written once. An old version that fails to render is marked in the history panel and does not count as a build error.
 
 License: Apache-2.0

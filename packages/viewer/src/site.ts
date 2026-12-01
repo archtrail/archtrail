@@ -1,9 +1,10 @@
+import { createHash } from 'node:crypto';
 import { copyFile, mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import type { DiagramSource } from '@archtrail/core';
+import type { DiagramSource, DiagramVersion } from '@archtrail/core';
 import type { PlantUmlRenderer } from './plantuml.js';
-import { type DiagramRender, diagramPage, indexPage } from './templates.js';
+import { type DiagramRender, diagramPage, type HistoryEntry, indexPage } from './templates.js';
 
 export interface BuildSiteOptions {
   diagrams: readonly DiagramSource[];
@@ -20,6 +21,12 @@ export interface BuildSiteOptions {
   plantuml?: PlantUmlRenderer;
   /** Maximum PlantUML renders running at the same time. @defaultValue `4` */
   concurrency?: number;
+  /**
+   * Committed versions per diagram id, newest first, usually `readDiagramHistory().versions`
+   * from `@archtrail/core`. When given, each diagram page gets a history panel, and every
+   * version is written as a separate file that the page loads on demand.
+   */
+  history?: ReadonlyMap<string, readonly DiagramVersion[]>;
 }
 
 export interface RenderError {
@@ -31,13 +38,22 @@ export interface RenderError {
 export interface BuildSiteResult {
   /** Number of diagram pages written. */
   pages: number;
-  /** Diagrams that could not be rendered. Their pages are still written, showing the error. */
+  /**
+   * Diagrams whose current version could not be rendered. Their pages are still written,
+   * showing the error. Failures of older versions are shown in the history panel only.
+   */
   errors: RenderError[];
+  /** Distinct diagram versions written for the history panels. Identical code is stored once. */
+  versions: number;
 }
 
 const ASSETS_DIR = fileURLToPath(new URL('../assets/', import.meta.url));
 const ASSET_FILES = ['viewer.css', 'viewer.js'] as const;
 const HEX_COLOR = /^#(?:[0-9a-f]{3}|[0-9a-f]{4}|[0-9a-f]{6}|[0-9a-f]{8})$/i;
+/** Version files, relative to the diagram pages directory. */
+const VERSIONS_DIR = 'v';
+
+type RenderOutcome = { svg: string } | { error: string };
 
 /** Writes a static, self-contained diagram website to `outDir`. */
 export async function buildSite(options: BuildSiteOptions): Promise<BuildSiteResult> {
@@ -48,6 +64,7 @@ export async function buildSite(options: BuildSiteOptions): Promise<BuildSiteRes
     themeColor = '#4f46e5',
     plantuml,
     concurrency = 4,
+    history,
   } = options;
 
   if (!HEX_COLOR.test(themeColor)) {
@@ -61,16 +78,54 @@ export async function buildSite(options: BuildSiteOptions): Promise<BuildSiteRes
     ASSET_FILES.map((file) => copyFile(join(ASSETS_DIR, file), join(outDir, 'assets', file))),
   );
 
-  const errors: RenderError[] = [];
+  // Every distinct PlantUML source (current and historical) is rendered once.
+  const plantumlCodes = new Map<string, string>();
+  for (const diagram of diagrams) {
+    if (diagram.format !== 'plantuml') continue;
+    plantumlCodes.set(hashCode(diagram.code), diagram.code);
+    for (const version of history?.get(diagram.id) ?? []) {
+      plantumlCodes.set(hashCode(version.code), version.code);
+    }
+  }
+  const rendered = new Map<string, RenderOutcome>();
+  if (plantuml) {
+    await forEachLimited([...plantumlCodes], concurrency, async ([hash, code]) => {
+      rendered.set(hash, await renderPlantUml(plantuml, code));
+    });
+  }
 
-  await forEachLimited(diagrams, concurrency, async (diagram) => {
-    const render = await renderDiagram(diagram, plantuml, pagesDir);
+  const errors: RenderError[] = [];
+  const versionFiles = new Map<string, string>();
+
+  for (const diagram of diagrams) {
+    const render = await currentRender(diagram, plantuml, rendered, pagesDir);
     if (render.kind === 'error') {
       errors.push({ id: diagram.id, path: diagram.path, message: render.message });
     }
-    const page = diagramPage({ siteTitle: title, accent: themeColor, diagram, render });
+
+    const versions = history?.get(diagram.id);
+    const entries = versions
+      ? historyEntries(diagram, versions, plantuml, rendered, versionFiles)
+      : undefined;
+
+    const page = diagramPage({
+      siteTitle: title,
+      accent: themeColor,
+      diagram,
+      render,
+      ...(entries && { history: entries }),
+    });
     await writeFile(join(pagesDir, `${diagram.id}.html`), page);
-  });
+  }
+
+  if (versionFiles.size > 0) {
+    await mkdir(join(pagesDir, VERSIONS_DIR), { recursive: true });
+    await Promise.all(
+      [...versionFiles].map(([file, content]) =>
+        writeFile(join(pagesDir, VERSIONS_DIR, file), content),
+      ),
+    );
+  }
 
   await writeFile(join(outDir, 'index.html'), indexPage({ title, accent: themeColor, diagrams }));
   await writeFile(
@@ -88,34 +143,85 @@ export async function buildSite(options: BuildSiteOptions): Promise<BuildSiteRes
     )}\n`,
   );
 
-  // Keep error order stable regardless of which render finished first.
-  const order = new Map(diagrams.map((d, index) => [d.id, index]));
-  errors.sort((a, b) => (order.get(a.id) ?? 0) - (order.get(b.id) ?? 0));
-
-  return { pages: diagrams.length, errors };
+  return {
+    pages: diagrams.length,
+    errors,
+    versions: [...versionFiles.keys()].filter((file) => file.endsWith('.txt')).length,
+  };
 }
 
-async function renderDiagram(
+async function currentRender(
   diagram: DiagramSource,
   plantuml: PlantUmlRenderer | undefined,
+  rendered: ReadonlyMap<string, RenderOutcome>,
   pagesDir: string,
 ): Promise<DiagramRender> {
   if (diagram.format === 'mermaid') return { kind: 'mermaid' };
-
   if (!plantuml) {
-    return {
-      kind: 'error',
-      message: 'PlantUML rendering is not configured for this build.',
-    };
+    return { kind: 'error', message: 'PlantUML rendering is not configured for this build.' };
   }
 
-  try {
-    const svg = await plantuml.render(diagram.code);
-    await writeFile(join(pagesDir, `${diagram.id}.svg`), svg);
-    return { kind: 'image', src: `${diagram.id}.svg` };
-  } catch (error) {
-    return { kind: 'error', message: error instanceof Error ? error.message : String(error) };
+  const outcome = rendered.get(hashCode(diagram.code));
+  if (!outcome || 'error' in outcome) {
+    return { kind: 'error', message: outcome?.error ?? 'PlantUML rendering failed.' };
   }
+  await writeFile(join(pagesDir, `${diagram.id}.svg`), outcome.svg);
+  return { kind: 'image', src: `${diagram.id}.svg` };
+}
+
+/**
+ * Builds the history panel entries, newest first, and registers the files they need.
+ * The first entry is always the version the page shows: the working copy when it differs
+ * from the latest commit, otherwise the latest commit itself.
+ */
+function historyEntries(
+  diagram: DiagramSource,
+  versions: readonly DiagramVersion[],
+  plantuml: PlantUmlRenderer | undefined,
+  rendered: ReadonlyMap<string, RenderOutcome>,
+  files: Map<string, string>,
+): HistoryEntry[] {
+  const entry = (code: string): Pick<HistoryEntry, 'code' | 'image' | 'error'> => {
+    const hash = hashCode(code);
+    files.set(`${hash}.txt`, code);
+    if (diagram.format === 'mermaid') return { code: `${VERSIONS_DIR}/${hash}.txt` };
+
+    const outcome = plantuml ? rendered.get(hash) : undefined;
+    if (outcome && 'svg' in outcome) {
+      files.set(`${hash}.svg`, outcome.svg);
+      return { code: `${VERSIONS_DIR}/${hash}.txt`, image: `${VERSIONS_DIR}/${hash}.svg` };
+    }
+    return {
+      code: `${VERSIONS_DIR}/${hash}.txt`,
+      error: outcome?.error ?? 'PlantUML rendering is not configured for this build.',
+    };
+  };
+
+  const entries: HistoryEntry[] = versions.map((version) => ({
+    commit: version.commit,
+    date: version.date,
+    author: version.author,
+    subject: version.subject,
+    ...entry(version.code),
+  }));
+
+  if (versions[0]?.code !== diagram.code) {
+    entries.unshift({ subject: 'Uncommitted changes', ...entry(diagram.code) });
+  }
+  return entries;
+}
+
+async function renderPlantUml(renderer: PlantUmlRenderer, code: string): Promise<RenderOutcome> {
+  try {
+    return { svg: await renderer.render(code) };
+  } catch (error) {
+    return { error: error instanceof Error ? error.message : String(error) };
+  }
+}
+
+/** Content address for a diagram version: identical code maps to the same files. */
+function hashCode(code: string): string {
+  return createHash('sha256').update(code).digest('hex').slice(0, 16);
 }
 
 async function forEachLimited<T>(

@@ -15,8 +15,8 @@ archtrail grows in small, usable releases. Each milestone has a clear "done when
 - [x] `@archtrail/core`: discover and parse PlantUML, Mermaid and Markdown diagram sources
 - [x] Interactive static viewer: pan, zoom, fullscreen, dark mode, search index
 - [x] Demo site built from `examples/` and deployed to GitHub Pages
-- [ ] Per-diagram version history from git (requires a full clone, `fetch-depth: 0`, in CI)
-- [ ] Test coverage measured in CI, with a threshold that fails the build
+- [x] Per-diagram version history from git (requires a full clone, `fetch-depth: 0`, in CI)
+- [x] Test coverage measured in CI, with a threshold that fails the build
 
 **Done when:** a demo site builds from `examples/` in CI, each diagram page shows its git history, and core test coverage is above 70%.
 

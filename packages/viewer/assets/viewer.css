@@ -323,6 +323,121 @@ pre {
   padding: 1rem;
 }
 
+.icon-btn-wide {
+  display: inline-flex;
+  gap: 0.35rem;
+  font-size: 0.9rem;
+}
+
+.icon-btn-wide .count {
+  font-variant-numeric: tabular-nums;
+}
+
+.history {
+  display: flex;
+  flex-direction: column;
+  width: min(32%, 320px);
+  min-height: 0;
+  border-right: 1px solid var(--border);
+  background: var(--surface);
+}
+
+.history h2 {
+  margin: 0;
+  padding: 0.85rem 1rem 0.25rem;
+  font-size: 0.95rem;
+}
+
+.history-hint {
+  margin: 0;
+  padding: 0 1rem 0.6rem;
+  font-size: 0.75rem;
+}
+
+.history kbd {
+  padding: 0 0.3em;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  font: inherit;
+}
+
+.history-list {
+  flex: 1;
+  margin: 0;
+  padding: 0 0.5rem 0.5rem;
+  overflow: auto;
+  list-style: none;
+}
+
+.history-list:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+.history-item {
+  display: grid;
+  gap: 0.15rem;
+  padding: 0.5rem 0.6rem;
+  border-left: 3px solid transparent;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.history-item:hover {
+  background: color-mix(in srgb, var(--accent) 6%, var(--surface));
+}
+
+.history-item[aria-selected="true"] {
+  border-left-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 14%, var(--surface));
+}
+
+.history-subject {
+  overflow: hidden;
+  font-size: 0.875rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.history-meta {
+  font-size: 0.75rem;
+}
+
+.history-item.has-error .history-subject::after {
+  content: " ⚠";
+  color: var(--danger);
+}
+
+.version-banner {
+  position: absolute;
+  top: 0.75rem;
+  left: 50%;
+  z-index: 1;
+  display: flex;
+  gap: 0.75rem;
+  align-items: center;
+  padding: 0.4rem 0.6rem 0.4rem 0.9rem;
+  transform: translateX(-50%);
+  border: 1px solid var(--accent);
+  border-radius: 999px;
+  background: var(--surface);
+  box-shadow: var(--shadow);
+  font-size: 0.85rem;
+  white-space: nowrap;
+  cursor: auto;
+}
+
+.link-btn {
+  padding: 0.15rem 0.5rem;
+  border: 0;
+  border-radius: 999px;
+  background: var(--accent);
+  color: #fff;
+  font: inherit;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
 [hidden] {
   /* biome-ignore lint/complexity/noImportantStyles: `hidden` must win over component display rules. */
   display: none !important;
@@ -343,5 +458,23 @@ pre {
     max-height: 40%;
     border-left: 0;
     border-top: 1px solid var(--border);
+  }
+
+  .history {
+    order: 2;
+    width: auto;
+    max-height: 35%;
+    border-right: 0;
+    border-top: 1px solid var(--border);
+  }
+
+  .version-banner {
+    max-width: calc(100% - 1.5rem);
+    gap: 0.5rem;
+    font-size: 0.8rem;
+  }
+
+  .history-hint {
+    display: none;
   }
 }
