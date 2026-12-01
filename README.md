@@ -145,6 +145,8 @@ All options are in the [CLI reference](packages/cli#readme).
 | `.puml`, `.plantuml`, `.pu` | PlantUML                                                   | at build time, see below |
 | `.md`                       | every ` ```mermaid `, ` ```plantuml ` or ` ```puml ` block | as the block's format    |
 
+Any diagram renders. archtrail also reads a subset of each language (Mermaid flowcharts and sequence diagrams; PlantUML component, deployment and sequence diagrams and C4-PlantUML) to know which elements and relations a diagram contains. The subset is specified in [docs/supported-syntax.md](docs/supported-syntax.md).
+
 PlantUML is rendered by a `plantuml.jar` on your machine or by a PlantUML server **you** run. archtrail never sends diagrams to a public server, because your architecture would leave your network. Without either, PlantUML pages show their source with a note that rendering is not configured.
 
 ## Install
