@@ -58,10 +58,15 @@ describe('javaPlantUmlRenderer', () => {
   });
 
   const jar = process.env.PLANTUML_JAR;
-  it.runIf(jar)('renders SVG with a real plantuml.jar', async () => {
-    const renderer = javaPlantUmlRenderer({ jarPath: jar ?? '' });
-    const svg = await renderer.render('@startuml\nAlice -> Bob: hi\n@enduml');
-    expect(svg).toContain('<svg');
-    expect(svg).toContain('Alice');
-  });
+  // JVM start-up alone can take several seconds on CI runners, far past the 5s default.
+  it.runIf(jar)(
+    'renders SVG with a real plantuml.jar',
+    async () => {
+      const renderer = javaPlantUmlRenderer({ jarPath: jar ?? '' });
+      const svg = await renderer.render('@startuml\nAlice -> Bob: hi\n@enduml');
+      expect(svg).toContain('<svg');
+      expect(svg).toContain('Alice');
+    },
+    60_000,
+  );
 });
