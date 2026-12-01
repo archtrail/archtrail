@@ -1,7 +1,7 @@
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { basename, dirname, join, resolve } from 'node:path';
 import type { CliIo } from './io.js';
-import { DEFAULT_SOURCE_DIR, parseCommandArgs } from './options.js';
+import { DEFAULT_CACHE_DIR, DEFAULT_SOURCE_DIR, parseCommandArgs } from './options.js';
 
 export const INIT_HELP = `Usage: archtrail init [options]
 
@@ -9,7 +9,7 @@ Sets up archtrail in the current directory:
   ${DEFAULT_SOURCE_DIR}/overview.md   an example diagram to start from
   archtrail.config.yml                the settings for build and validate
   .github/workflows/architecture.yml  validates on pull requests, publishes to GitHub Pages
-and adds _site/ to .gitignore. Existing files are left alone.
+and adds _site/ and ${DEFAULT_CACHE_DIR}/ to .gitignore. Existing files are left alone.
 
 Options:
       --source <dir>         Diagrams directory (default: ${DEFAULT_SOURCE_DIR})
@@ -46,7 +46,7 @@ export async function initCommand(args: string[], io: CliIo): Promise<number> {
     [join(source, 'overview.md'), overviewDiagram()],
     ['archtrail.config.yml', configFile(source, title)],
   ];
-  if (values.workflow) files.push(['.github/workflows/architecture.yml', workflowFile()]);
+  if (values.workflow) files.push(['.github/workflows/architecture.yml', workflowFile(source)]);
 
   for (const [path, content] of files) {
     const target = resolve(io.cwd, path);
@@ -59,7 +59,8 @@ export async function initCommand(args: string[], io: CliIo): Promise<number> {
     await writeFile(target, content);
     io.stdout(`  ${existed ? 'replace' : 'create '} ${toPosix(path)}`);
   }
-  if (await ignoreSiteDir(io.cwd)) io.stdout('  update  .gitignore (_site/)');
+  const ignored = await addToGitignore(io.cwd, ['_site/', `${DEFAULT_CACHE_DIR}/`]);
+  if (ignored.length > 0) io.stdout(`  update  .gitignore (${ignored.join(', ')})`);
 
   io.stdout(`
 Next:
@@ -82,15 +83,22 @@ async function exists(path: string): Promise<boolean> {
   }
 }
 
-/** Adds `_site/` to `.gitignore`, creating it if needed. Returns whether it changed. */
-async function ignoreSiteDir(cwd: string): Promise<boolean> {
+/**
+ * Adds directories (written as `name/`) to `.gitignore`, creating it if needed, unless
+ * an equivalent entry is there already. Returns the entries it added.
+ */
+async function addToGitignore(cwd: string, dirs: readonly string[]): Promise<string[]> {
   const path = join(cwd, '.gitignore');
   const current = (await exists(path)) ? await readFile(path, 'utf8') : '';
-  const lines = current.split(/\r?\n/).map((line) => line.trim());
-  if (lines.some((line) => ['_site', '_site/', '/_site', '/_site/'].includes(line))) return false;
+  const lines = new Set(current.split(/\r?\n/).map((line) => line.trim()));
+  const missing = dirs.filter((dir) => {
+    const name = dir.replace(/\/$/, '');
+    return ![name, `${name}/`, `/${name}`, `/${name}/`].some((entry) => lines.has(entry));
+  });
+  if (missing.length === 0) return [];
   const separator = current === '' || current.endsWith('\n') ? '' : '\n';
-  await writeFile(path, `${current}${separator}_site/\n`);
-  return true;
+  await writeFile(path, `${current}${separator}${missing.map((dir) => `${dir}\n`).join('')}`);
+  return missing;
 }
 
 function toPosix(path: string): string {
@@ -146,7 +154,7 @@ title: ${JSON.stringify(title)}
 `;
 }
 
-function workflowFile(): string {
+function workflowFile(source: string): string {
   return `# Validates architecture diagrams on every pull request and publishes them to
 # GitHub Pages on every push to main. Created by \`archtrail init\`.
 name: Architecture
@@ -171,6 +179,13 @@ jobs:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0 # full history, for each diagram's revisions
+
+      # Rendered diagrams, so unchanged ones are not rendered again on the next run.
+      - uses: actions/cache@v6
+        with:
+          path: ${DEFAULT_CACHE_DIR}
+          key: archtrail-\${{ hashFiles('${source}/**') }}
+          restore-keys: archtrail-
 
       - name: Validate diagrams
         uses: docker://${DOCKER_IMAGE}

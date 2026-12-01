@@ -40,16 +40,18 @@ await buildSite({ diagrams, outDir: '_site', history: history.versions });
 
 ## Rendering
 
-| Format   | Where          | Notes                                                                                                |
-| -------- | -------------- | ---------------------------------------------------------------------------------------------------- |
-| Mermaid  | in the browser | Mermaid ships with the site (`assets/mermaid/`), `securityLevel: 'strict'`                           |
-| PlantUML | at build time  | Local `plantuml.jar` (`javaPlantUmlRenderer`) or your own PlantUML server (`serverPlantUmlRenderer`) |
+| Format   | Where          | Notes                                                                                                                                |
+| -------- | -------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| Mermaid  | in the browser | Mermaid ships with the site (`assets/mermaid/`), `securityLevel: 'strict'`                                                           |
+| PlantUML | at build time  | Local `plantuml.jar` (`javaPlantUmlRenderer`), your own Kroki server (`krokiRenderer`) or PlantUML server (`serverPlantUmlRenderer`) |
 
 There is no default PlantUML server on purpose: a public server would receive your diagram source. Run one yourself with `docker run -p 8080:8080 plantuml/plantuml-server:jetty` if you do not want Java locally.
 
 PlantUML SVGs are embedded as images, so any script inside them never runs.
 
 Sites load nothing from other origins, so they work offline and behind a firewall. Every page sets a Content Security Policy (`CONTENT_SECURITY_POLICY`) that allows scripts only from the site itself: no CDN, no inline scripts. Inline styles stay allowed, because Mermaid writes a `<style>` element into each SVG. Mermaid's ESM build (about 5.6 MB, without source maps) is copied only into sites that have Mermaid diagrams, and a page downloads only the chunks its diagram type needs.
+
+`cachedRenderer(renderer, { dir })` keeps rendered SVGs on disk, keyed by the code and the renderer's `cacheKey()`, so unchanged diagrams are not rendered again across builds. Failures are not cached. `pruneRenderCache(dir, days)` removes entries unused for that long.
 
 A diagram that fails to render still gets a page, showing the error and its source. `buildSite` returns every failure in `errors`.
 

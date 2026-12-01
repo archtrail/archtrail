@@ -47,6 +47,13 @@ jobs:
 
       - run: pnpm install --frozen-lockfile
 
+      # Rendered PlantUML diagrams, current and historical: only changes are rendered.
+      - uses: actions/cache@v6
+        with:
+          path: .archtrail-cache
+          key: archtrail-${{ hashFiles('examples/diagrams/**') }}
+          restore-keys: archtrail-
+
       - name: Test with real PlantUML
         run: pnpm test
 

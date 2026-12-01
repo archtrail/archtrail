@@ -6,7 +6,12 @@ import {
   readRepositoryInfo,
   type ValidationIssue,
 } from '@archtrail/core';
-import { type BuildSiteResult, buildSite, type PlantUmlRenderer } from '@archtrail/viewer';
+import {
+  type BuildSiteResult,
+  buildSite,
+  type PlantUmlRenderer,
+  pruneRenderCache,
+} from '@archtrail/viewer';
 import { issueTable, workspacePath, writeJobSummary } from './github.js';
 import type { CliIo } from './io.js';
 import {
@@ -33,8 +38,9 @@ Options:
 ${SOURCE_OPTIONS_HELP}
 
 Options given on the command line win over environment variables, which win over the
-config file. PlantUML diagrams are rendered only when a jar or server is given.
-Mermaid diagrams render in the browser.`;
+config file. PlantUML diagrams are rendered only when a jar, PlantUML server or Kroki
+server is given; rendered diagrams are cached, so unchanged ones are not rendered again.
+Cache entries unused for 30 days are removed. Mermaid diagrams render in the browser.`;
 
 const BUILD_OPTIONS = {
   ...SOURCE_OPTIONS,
@@ -51,7 +57,7 @@ export async function buildCommand(args: string[], io: CliIo): Promise<number> {
     return 0;
   }
 
-  const { config, sourceDir, diagrams, metadataIssues, plantuml } = await loadProject(
+  const { config, sourceDir, diagrams, metadataIssues, plantuml, cacheDir } = await loadProject(
     values,
     positionals,
     io,
@@ -82,6 +88,11 @@ export async function buildCommand(args: string[], io: CliIo): Promise<number> {
 
   const versions = history ? ` and ${result.versions} versions` : '';
   io.stdout(`Built ${result.pages} diagram pages${versions} into ${outDir}`);
+  if (plantuml && 'stats' in plantuml && cacheDir) {
+    const { hits, misses } = plantuml.stats;
+    io.stdout(`PlantUML: ${misses} rendered, ${hits} from the cache in ${cacheDir}`);
+    await pruneRenderCache(cacheDir);
+  }
   if (!plantuml && diagrams.some((diagram) => diagram.format === 'plantuml')) {
     io.stderr(`warning: ${PLANTUML_SKIPPED}`);
   }

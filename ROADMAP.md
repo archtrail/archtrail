@@ -32,10 +32,10 @@ archtrail grows in small, usable releases. Each milestone has a clear "done when
 - [x] First version of the `architecture.json` manifest, with a `schemaVersion` field from day one
 - Pluggable rendering, the same choice for both formats:
   - `local`: PlantUML through the JAR (needs Java); Mermaid through a headless browser, downloaded on first use
-  - `kroki`: a Kroki server renders both PlantUML and Mermaid, no Java or browser needed
-  - public servers only on explicit opt-in, because diagrams would leave the machine
+  - [x] `kroki`: a Kroki server renders both PlantUML and Mermaid, no Java or browser needed (PlantUML now; Mermaid with visual diffs)
+  - [x] public servers only on explicit opt-in, because diagrams would leave the machine
 - The viewer keeps rendering Mermaid in the browser; build-time Mermaid SVGs are only needed for visual diffs (v0.4)
-- Render cache keyed by diagram content, so unchanged diagrams are not re-rendered; in CI it persists across runs (`actions/cache`)
+- [x] Render cache keyed by diagram content, so unchanged diagrams are not re-rendered; in CI it persists across runs (`actions/cache`)
 - [x] CI output: `validate --format github` reports issues as workflow annotations, shown inline on the pull request's changed lines, and every run writes a job summary (diagrams built, issues found)
 - [x] Mermaid bundled with the viewer instead of loaded from a CDN: sites work offline and under a strict CSP
 - Distribution:
