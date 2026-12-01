@@ -1,0 +1,187 @@
+# Supported syntax
+
+archtrail renders any diagram that Mermaid or PlantUML can render. On top of that, it reads a **subset** of each language to build a model: the elements in a diagram (services, databases, people) and the relations between them. The model is what lets archtrail answer "where does `Payment Service` appear?" across all your diagrams.
+
+This page is the specification of that subset. Every rule links to a fixture: a diagram and the model archtrail extracts from it, checked by the test suite. If the code and this page disagree, the fixture is right and this page is a bug.
+
+- [What the model contains](#what-the-model-contains)
+- [Identity: how diagrams link up](#identity-how-diagrams-link-up)
+- [Mermaid](#mermaid): [flowchart](#flowchart), [sequence diagram](#sequence-diagram)
+- [PlantUML](#plantuml): [component and deployment](#component-and-deployment), [sequence](#sequence), [C4-PlantUML](#c4-plantuml)
+- [Known limitations](#known-limitations)
+
+## What the model contains
+
+For each diagram, the model holds:
+
+- **Elements**: a key, the label as written, the alias used inside the diagram (when it differs from the label), a kind, the enclosing boundary, a technology and a description when the diagram states them, and the line where the element first appears.
+- **Relations**: from, to, a label and a technology when present, and the line of the arrow.
+- **Skipped statements**: lines inside a supported diagram that archtrail did not understand, with their line number. They are reported, never silently dropped.
+
+The kind of an element is one of `person`, `system`, `container`, `component`, `database`, `queue`, `node`, `boundary` or `element` (when the diagram says nothing more specific).
+
+Line numbers point into the source file. For a diagram in a Markdown file, they count from the top of the `.md` file, not from the start of the fenced block.
+
+**Outside the subset, diagrams still render.** A Gantt chart or a class diagram shows up in the site as usual; it just has no model, and archtrail says why (for example `Mermaid "gantt" diagrams are outside the supported syntax subset`).
+
+## Identity: how diagrams link up
+
+An element's key is its **label, normalized**: lowercased, accents removed, and every run of characters other than letters and digits turned into a single `-`. `Payment Service`, `payment service` and `Payment-Service` all have the key `payment-service`, so they are the same element, whichever diagram or language they appear in.
+
+The alias does not matter. `participant "Payment Service" as PS` in a PlantUML sequence and `pay[Payment Service]` in a Mermaid flowchart are the same element.
+
+Consequences worth knowing:
+
+- **Give elements labels.** A Mermaid node written only as `a --> b` has the label `a`. It links to other diagrams only through an element also labelled `a`.
+- **Inside one diagram, elements with the same key merge.** The first declaration wins for the label, the kind and the line.
+- **Different names stay different.** `PostgreSQL` in one diagram and `Orders DB` in another are two elements. Declaring that they are the same thing is planned (synonyms in `architecture.yml`).
+
+## Mermaid
+
+The diagram type is the first line after optional frontmatter (`---` … `---`) and `%%` comments. `flowchart`, `graph` and `flowchart-elk` are flowcharts; `sequenceDiagram` is a sequence diagram. Every other type is outside the subset, and so is a diagram with no type at all.
+
+Fixtures: [unsupported-gantt](../packages/core/test/fixtures/model/mermaid/unsupported-gantt.mmd), [unsupported-empty](../packages/core/test/fixtures/model/mermaid/unsupported-empty.mmd).
+
+### Flowchart
+
+**Nodes and shapes.** A node is an id, optionally followed by a shape with a label. All shapes are read; the database shape `[(…)]` makes the element a `database`, and the others leave it an `element`. Labels can be plain, quoted (`["With (parens)"]`), Markdown strings (``["`**Bold** label`"]``) or contain `<br>`: the label in the model is plain text on one line. A trailing `:::class` is ignored.
+
+Fixture: [flowchart-shapes](../packages/core/test/fixtures/model/mermaid/flowchart-shapes.mmd).
+
+```mermaid
+flowchart LR
+    api[Orders API] --> db[(Orders DB)]
+```
+
+**Shape objects** (Mermaid 11): `id@{ shape: cyl, label: "Orders DB" }`. The label is read; the shapes `cyl`, `cylinder`, `database`, `db`, `das`, `h-cyl` and `lin-cyl` make the element a `database`.
+
+Fixture: [flowchart-shape-object](../packages/core/test/fixtures/model/mermaid/flowchart-shape-object.mmd).
+
+**Links.** Every link type is a relation, whatever its style: `-->`, `---`, `-.->`, `==>`, `<-->`, `--o`, `--x`, `~~~`, and longer forms such as `--->`. Labels are read from both forms, `-- text -->` and `-->|text|`. Edge ids (`e1@-->`) are ignored.
+
+Fixture: [flowchart-links](../packages/core/test/fixtures/model/mermaid/flowchart-links.mmd).
+
+**Chains and groups.** `a --> b --> c` gives two relations. `a & b --> c` gives one relation from each of `a` and `b`.
+
+Fixture: [flowchart-chains](../packages/core/test/fixtures/model/mermaid/flowchart-chains.mmd).
+
+**Several statements per line.** Statements can be separated by `;`, including on the header line (`graph LR; a --> b`).
+
+Fixture: [flowchart-header-statements](../packages/core/test/fixtures/model/mermaid/flowchart-header-statements.mmd).
+
+**Subgraphs.** A subgraph is a `boundary` element; the nodes declared inside it get it as their parent, and subgraphs nest. The label is read from `subgraph id [Label]`, or the whole title for `subgraph On Premises`. A subgraph can be the end of a link.
+
+Fixture: [flowchart-subgraphs](../packages/core/test/fixtures/model/mermaid/flowchart-subgraphs.mmd).
+
+**Ignored.** Frontmatter, `%%` comments and directives, and the styling and interaction statements `classDef`, `class`, `style`, `linkStyle`, `click`, `direction`, `accTitle` and `accDescr` carry no model and are not reported.
+
+Fixture: [flowchart-ignored](../packages/core/test/fixtures/model/mermaid/flowchart-ignored.mmd).
+
+**Skipped.** Any other statement that does not parse as nodes and links, and an `end` without a subgraph, is reported as skipped. The rest of the diagram is still read.
+
+Fixture: [flowchart-skipped](../packages/core/test/fixtures/model/mermaid/flowchart-skipped.mmd).
+
+### Sequence diagram
+
+**Participants.** `participant` and `actor` declare elements, with `as` for a display label. `actor` is a `person`. The type in `participant Db@{ "type": "database" }` sets the kind for `database`, `queue` and `boundary` (and `actor`, which is a `person`); other types leave an `element`. `create participant` is read like `participant`.
+
+Fixture: [sequence-participants](../packages/core/test/fixtures/model/mermaid/sequence-participants.mmd).
+
+**Messages.** Every arrow is a relation, with the message text as its label: `->`, `-->`, `->>`, `-->>`, `<<->>`, `<<-->>`, `-x`, `--x`, `-)`, `--)`. Activation markers (`->>+`, `-->>-`) are ignored. A participant used in a message without being declared is declared implicitly, with its id as the label.
+
+Fixture: [sequence-messages](../packages/core/test/fixtures/model/mermaid/sequence-messages.mmd).
+
+**Blocks.** Messages inside `loop`, `alt`/`else`, `opt`, `par`/`and`, `critical`/`option`, `break`, `rect` and `box` are read as if the block were not there. Notes, `title`, `autonumber`, `activate`, `deactivate` and `destroy` are ignored. Any other line that is not a participant or a message is reported as skipped.
+
+Fixture: [sequence-blocks](../packages/core/test/fixtures/model/mermaid/sequence-blocks.mmd).
+
+## PlantUML
+
+A diagram between `@startuml` and `@enduml` is read with one grammar for component, deployment and sequence diagrams: declarations, nesting with `{ }`, and arrows. C4-PlantUML macros are read on top of it.
+
+**Outside the subset.** A different start tag (`@startgantt`, `@startmindmap`, …) or a statement that belongs to another diagram type makes the whole diagram unsupported: `class`, `enum` and friends (class diagram), `state` or `[*]` (state), `start`, `stop`, `if (…)` and `:action;` (activity), `object` and `map` (object), `robust` and `concise` (timing).
+
+Fixtures: [unsupported-class](../packages/core/test/fixtures/model/plantuml/unsupported-class.puml), [unsupported-state](../packages/core/test/fixtures/model/plantuml/unsupported-state.puml), [unsupported-activity](../packages/core/test/fixtures/model/plantuml/unsupported-activity.puml), [unsupported-gantt](../packages/core/test/fixtures/model/plantuml/unsupported-gantt.puml).
+
+### Component and deployment
+
+**Declarations.** An element keyword followed by a name declares an element. The kind follows from the keyword:
+
+| Keyword                                                                                                                                                      | Kind                                                                   |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------- |
+| `actor`, `person`                                                                                                                                            | `person`                                                               |
+| `component`, `[Name]`                                                                                                                                        | `component`                                                            |
+| `database`, `storage`                                                                                                                                        | `database`                                                             |
+| `queue`                                                                                                                                                      | `queue`                                                                |
+| `node`                                                                                                                                                       | `node`                                                                 |
+| `package`, `folder`, `frame`, `together`                                                                                                                     | `boundary`                                                             |
+| `rectangle`, `cloud`, `card`                                                                                                                                 | `boundary` when they enclose `{ }` other elements, `element` otherwise |
+| `participant`, `boundary`, `control`, `entity`, `collections`, `interface`, `() Name`, `artifact`, `file`, `agent`, `stack`, `usecase`, `hexagon`, `process` | `element`                                                              |
+
+The label is the quoted part: `component "Order Service" as Orders` and `component Orders as "Order Service"` both give the label `Order Service`. With two bare names, `component Gateway as GW`, the first is the label and the second the alias. Stereotypes (`<<edge>>`), colors (`#lightblue`), tags and links after the name are ignored.
+
+Fixture: [component-declarations](../packages/core/test/fixtures/model/plantuml/component-declarations.puml).
+
+**Nesting.** Elements declared inside a `{ }` block get the enclosing element as their parent, at any depth. Anonymous groups (`together {`, `rectangle {`) do not become elements, and their content keeps the parent from outside.
+
+Fixture: [deployment-nesting](../packages/core/test/fixtures/model/plantuml/deployment-nesting.puml).
+
+**Arrows.** Every arrow is a relation, whatever its line style (`-`, `--`, `.`, `..`, `=`, `~`), head (`>`, `>>`, `|>`, `o`, `*`, `#`, `+`, …), color (`-[#red]->`) or direction hint (`-up->`, `-l->`). The text after `:` is the label. An arrow pointing left (`A <-- B`, `A <|-- B`) is a relation from `B` to `A`. The ends of an arrow can be aliases, `[Bracketed components]`, `() "Interfaces"`, `:Actors:` or `"Quoted names"`; the last four declare the element if it is new.
+
+Fixture: [component-relations](../packages/core/test/fixtures/model/plantuml/component-relations.puml).
+
+### Sequence
+
+**Participants and messages.** Participants use the same declarations as above (`actor`, `participant`, `database`, `queue`, …; `order 10` is ignored). Messages are arrows: `->`, `-->`, `->>`, `->x`, and arrows pointing left. Activation shortcuts after the target (`++`, `--`, `**`, `!!`) are ignored. A participant used in a message without being declared is declared implicitly.
+
+Fixture: [sequence](../packages/core/test/fixtures/model/plantuml/sequence.puml).
+
+**Blocks.** Messages inside `alt`/`else`, `opt`, `loop`, `par`, `break`, `critical`, `group` and `box` are read as if the block were not there. Separators (`== Phase ==`, `...`, `|||`), `activate`, `deactivate`, `destroy`, `return`, `autonumber`, `ref over` and notes (one-line and multi-line, `note`, `hnote`, `rnote`) are ignored. Messages from or to outside the diagram (`[-> A`, `A ->]`) have no second element and are ignored.
+
+Fixture: [sequence-blocks](../packages/core/test/fixtures/model/plantuml/sequence-blocks.puml).
+
+### C4-PlantUML
+
+**Elements.** The element macros are read with their alias, label, technology and description:
+
+| Macros                                                                                  | Kind        |
+| --------------------------------------------------------------------------------------- | ----------- |
+| `Person`, `Person_Ext`                                                                  | `person`    |
+| `System`, `System_Ext`                                                                  | `system`    |
+| `Container`, `Container_Ext`                                                            | `container` |
+| `Component`, `Component_Ext`                                                            | `component` |
+| `SystemDb`, `ContainerDb`, `ComponentDb` and their `_Ext`                               | `database`  |
+| `SystemQueue`, `ContainerQueue`, `ComponentQueue` and their `_Ext`                      | `queue`     |
+| `Deployment_Node`, `Deployment_Node_L`, `Deployment_Node_R`, `Node`, `Node_L`, `Node_R` | `node`      |
+| `Boundary`, `Enterprise_Boundary`, `System_Boundary`, `Container_Boundary`              | `boundary`  |
+
+For `Person` and `System`, the third argument is the description. For containers, components and nodes, the third is the technology and the fourth the description. Named arguments (`$techn=`, `$descr=`, `$type=`) override the positions.
+
+Fixtures: [c4-context](../packages/core/test/fixtures/model/plantuml/c4-context.puml), [c4-container](../packages/core/test/fixtures/model/plantuml/c4-container.puml).
+
+**Nesting.** A boundary or a node followed by `{` is the parent of what it encloses, at any depth.
+
+Fixture: [c4-deployment](../packages/core/test/fixtures/model/plantuml/c4-deployment.puml).
+
+**Relations.** `Rel` and `BiRel`, with or without a direction suffix (`Rel_D`, `Rel_Up`, `Rel_Neighbor`, …), are relations with a label and a technology (third and fourth argument, or `$techn=`). `Rel_Back` and `Rel_Back_Neighbor` point from the second argument to the first. `BiRel` is one relation, from the first argument to the second.
+
+Fixtures: [c4-context](../packages/core/test/fixtures/model/plantuml/c4-context.puml), [c4-container](../packages/core/test/fixtures/model/plantuml/c4-container.puml).
+
+### Ignored and skipped
+
+**Ignored.** Comments (`'` and `/' … '/`), preprocessor lines (`!include`, `!define`, `!pragma`), `skinparam` (including blocks), `<style>` blocks, `title`, `header`, `footer`, `legend` and `caption` (one-line and multi-line), notes, `hide`, `show`, `scale`, layout directions, and the C4 layout and style macros (`LAYOUT_*`, `SHOW_LEGEND`, `Lay_*`, `AddElementTag`, `UpdateRelStyle`, …) carry no model and are not reported.
+
+Fixture: [ignored](../packages/core/test/fixtures/model/plantuml/ignored.puml).
+
+**Skipped.** Any other line, and a `}` that closes nothing, is reported as skipped. The rest of the diagram is still read.
+
+Fixture: [skipped](../packages/core/test/fixtures/model/plantuml/skipped.puml).
+
+## Known limitations
+
+- **Mermaid labels with nested brackets must be quoted.** `a(Foo (bar))` is cut at the first `)`; write `a("Foo (bar)")`.
+- **One element per line in PlantUML.** Statements are read line by line; a declaration or an arrow split over several lines is reported as skipped.
+- **No `!include` resolution.** Elements declared in an included file are not part of the model of the diagram that includes it. Relations to them still create the elements, with their alias as the label.
+- **No procedures or variables.** PlantUML `!procedure`, `!function` and `$variables` are not expanded.
+
+The subset grows over time. If a diagram you rely on is reported as skipped or unsupported, open an issue with the snippet.

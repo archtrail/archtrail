@@ -34,6 +34,31 @@ for (const [format, extensions] of Object.entries(FORMATS)) {
   });
 }
 
+describe('docs/supported-syntax.md', () => {
+  const doc = readFileSync(
+    fileURLToPath(new URL('../../../docs/supported-syntax.md', import.meta.url)),
+    'utf8',
+  );
+  const linked = new Set(
+    [...doc.matchAll(/\]\(\.\.\/packages\/core\/test\/fixtures\/model\/([\w/.-]+)\)/g)].map(
+      (match) => match[1],
+    ),
+  );
+  const fixtures = Object.entries(FORMATS).flatMap(([format, extensions]) =>
+    readdirSync(join(FIXTURES, format))
+      .filter((file) => (extensions as readonly string[]).includes(extname(file)))
+      .map((file) => `${format}/${file}`),
+  );
+
+  it('links every fixture', () => {
+    expect(fixtures.filter((fixture) => !linked.has(fixture))).toEqual([]);
+  });
+
+  it('links only fixtures that exist', () => {
+    expect([...linked].filter((link) => !fixtures.includes(link as string))).toEqual([]);
+  });
+});
+
 describe('extractModel', () => {
   it('reports lines of the source file, not of the diagram code', () => {
     const result = extractModel({ format: 'mermaid', code: 'flowchart LR\n  a --> b', line: 10 });
