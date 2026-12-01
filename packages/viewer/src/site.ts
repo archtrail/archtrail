@@ -7,13 +7,22 @@ import { fileURLToPath } from 'node:url';
 import {
   buildProjectModel,
   createManifest,
+  type DiagramModelSummary,
   type DiagramSource,
   type DiagramVersion,
   type ElementIdentity,
+  type ProjectElement,
   type RepositoryInfo,
 } from '@archtrail/core';
 import type { PlantUmlRenderer } from './plantuml.js';
-import { type DiagramRender, diagramPage, type HistoryEntry, indexPage } from './templates.js';
+import {
+  type DiagramRender,
+  diagramPage,
+  elementPage,
+  elementsPage,
+  type HistoryEntry,
+  indexPage,
+} from './templates.js';
 
 export interface BuildSiteOptions {
   diagrams: readonly DiagramSource[];
@@ -66,6 +75,8 @@ export interface BuildSiteResult {
   errors: RenderError[];
   /** Distinct diagram versions written for the history panels. Identical code is stored once. */
   versions: number;
+  /** Element pages written: one per element of the model. */
+  elements: number;
 }
 
 const VIEWER_VERSION: string = JSON.parse(
@@ -111,6 +122,8 @@ export async function buildSite(options: BuildSiteOptions): Promise<BuildSiteRes
 
   const pagesDir = join(outDir, 'd');
   await mkdir(pagesDir, { recursive: true });
+  const model = buildProjectModel(diagrams, options.identity);
+  const elementsByKey = new Map(model.elements.map((element) => [element.key, element]));
   await mkdir(join(outDir, 'assets', 'fonts'), { recursive: true });
   await Promise.all(
     ASSET_FILES.map((file) => copyFile(join(ASSETS_DIR, file), join(outDir, 'assets', file))),
@@ -155,6 +168,7 @@ export async function buildSite(options: BuildSiteOptions): Promise<BuildSiteRes
       diagram,
       render,
       ...(entries && { history: entries }),
+      elements: elementsOf(model.diagrams.get(diagram.id), elementsByKey),
     });
     await writeFile(join(pagesDir, `${diagram.id}.html`), page);
   }
@@ -168,14 +182,33 @@ export async function buildSite(options: BuildSiteOptions): Promise<BuildSiteRes
     );
   }
 
-  await writeFile(join(outDir, 'index.html'), indexPage({ title, accent: themeColor, diagrams }));
+  await writeFile(
+    join(outDir, 'index.html'),
+    indexPage({ title, accent: themeColor, diagrams, model }),
+  );
+  await writeFile(
+    join(outDir, 'elements.html'),
+    elementsPage({ title, accent: themeColor, model }),
+  );
+  if (model.elements.length > 0) {
+    const elementsDir = join(outDir, 'e');
+    await mkdir(elementsDir, { recursive: true });
+    await Promise.all(
+      model.elements.map((element) =>
+        writeFile(
+          join(elementsDir, `${element.key}.html`),
+          elementPage({ siteTitle: title, accent: themeColor, element, model, diagrams }),
+        ),
+      ),
+    );
+  }
   const manifest = createManifest({
     diagrams,
     title,
     generatorVersion: options.generatorVersion ?? VIEWER_VERSION,
     ...(options.repository && { repository: options.repository }),
     ...(history && { history }),
-    model: buildProjectModel(diagrams, options.identity),
+    model,
   });
   await writeFile(
     join(outDir, 'architecture.json'),
@@ -185,9 +218,22 @@ export async function buildSite(options: BuildSiteOptions): Promise<BuildSiteRes
 
   return {
     pages: diagrams.length,
+    elements: model.elements.length,
     errors,
     versions: [...versionFiles.keys()].filter((file) => file.endsWith('.txt')).length,
   };
+}
+
+/** The diagram's elements, in the order they appear in it. */
+function elementsOf(
+  summary: DiagramModelSummary | undefined,
+  byKey: ReadonlyMap<string, ProjectElement>,
+): ProjectElement[] {
+  if (!summary?.supported) return [];
+  return summary.elements.flatMap((key) => {
+    const element = byKey.get(key);
+    return element ? [element] : [];
+  });
 }
 
 async function currentRender(

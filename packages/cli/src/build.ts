@@ -136,6 +136,7 @@ function buildSummary(
 
   const rows = [
     ['Diagram pages', String(result.pages)],
+    ['Element pages', String(result.elements)],
     ['Mermaid', String(count('mermaid'))],
     [
       'PlantUML',

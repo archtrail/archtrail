@@ -56,13 +56,16 @@ describe('buildSite', () => {
   it('writes the index, one page per diagram, assets and a manifest', async () => {
     const result = await buildSite({ diagrams, outDir, title: 'Acme', plantuml: fakePlantUml });
 
-    expect(result).toEqual({ pages: 2, errors: [], versions: 0 });
+    expect(result).toEqual({ pages: 2, elements: 2, errors: [], versions: 0 });
     expect((await readdir(outDir)).sort()).toEqual([
       'architecture.json',
       'assets',
       'd',
+      'e',
+      'elements.html',
       'index.html',
     ]);
+    expect((await readdir(join(outDir, 'e'))).sort()).toEqual(['a.html', 'b.html']);
     expect((await readdir(join(outDir, 'd'))).sort()).toEqual([
       'payments-flow.html',
       'platform-context.html',
@@ -133,7 +136,7 @@ describe('buildSite', () => {
 
     expect(JSON.parse(await read('architecture.json')).diagrams[0]).toMatchObject(metadata);
     const index = await read('index.html');
-    expect(index).toMatch(/data-search="[^"]*payments-team payments pci core"/);
+    expect(index).toMatch(/data-search="[^"]*payments-team payments pci core a b"/);
   });
 
   it('uses only relative links, so the site works under any base path', async () => {
@@ -388,5 +391,118 @@ describe('buildSite with history', () => {
     expect(page).not.toContain('id="history"');
     expect(page).not.toContain('data-action="history"');
     await expect(versionsDir()).rejects.toThrow();
+  });
+});
+
+describe('buildSite with a model', () => {
+  const checkout = diagram({
+    id: 'checkout',
+    title: 'Checkout',
+    path: 'payments/checkout.mmd',
+    category: 'payments',
+    code: 'flowchart LR\n  web[Web App] -->|pays| pay[Payment Service]\n  pay -->|SQL| db[(Orders DB)]',
+    metadata: { owner: 'payments-team', domain: 'payments', tags: ['pci'] },
+  });
+  const context = diagram({
+    id: 'context',
+    title: 'Context',
+    path: 'platform/context.mmd',
+    category: 'platform',
+    code: 'flowchart LR\n  web[Web App] --> pay[payment service]\n  plan[Payment Service]',
+    metadata: { owner: 'platform-team' },
+  });
+  const plan = diagram({
+    id: 'plan',
+    title: 'Plan',
+    path: 'plan.mmd',
+    code: 'gantt\n  title Plan',
+  });
+  const build = () => buildSite({ diagrams: [checkout, context, plan], outDir });
+
+  it('writes a page per element: where it appears, and what it relates to', async () => {
+    const result = await build();
+    expect(result.elements).toBe(3);
+    expect((await readdir(join(outDir, 'e'))).sort()).toEqual([
+      'orders-db.html',
+      'payment-service.html',
+      'web-app.html',
+    ]);
+
+    const page = await read('e/payment-service.html');
+    expect(page).toContain('<h1>Payment Service</h1>');
+    expect(page).toContain('Element · 2 diagrams · 2 relations');
+    expect(page).toContain('href="../d/checkout.html"');
+    expect(page).toContain('payments/checkout.mmd:2');
+    expect(page).toContain('platform/context.mmd:2 · as “payment service”');
+    expect(page).toMatch(/<dt class="label">Also written as<\/dt><dd>payment service<\/dd>/);
+    expect(page).toMatch(/<dt class="label">Owners<\/dt><dd>payments-team, platform-team<\/dd>/);
+    // Outgoing first, then incoming, each linking to the other element and the diagrams.
+    const targets = [...page.matchAll(/class="relation-target" href="([^"]+)"/g)].map((m) => m[1]);
+    expect(targets).toEqual(['orders-db.html', 'web-app.html']);
+    expect(page).toContain('<span class="relation-details">SQL</span>');
+    expect(page).toContain('<span class="relation-details">pays</span>');
+    expect(page).toMatch(
+      /in <a class="where-link" href="..\/d\/checkout.html">Checkout<\/a>, <a class="where-link" href="..\/d\/context.html">Context<\/a>/,
+    );
+  });
+
+  it('lists every element by kind', async () => {
+    await build();
+    const page = await read('elements.html');
+    expect(page).toContain('3 elements · 2 relations');
+    const names = [...page.matchAll(/class="element-name">([^<]*)</g)].map((m) => m[1]);
+    expect(names).toEqual(['Orders DB', 'Payment Service', 'Web App']);
+    expect(page).toContain('href="e/orders-db.html"');
+  });
+
+  it('makes diagrams findable by element, and filterable by owner, domain and tag', async () => {
+    await build();
+    const index = await read('index.html');
+    expect(index).toContain('<a class="count-link" href="elements.html">3 elements</a>');
+    expect(index).toMatch(
+      /data-search="[^"]*checkout[^"]*orders db payment service payment service web app"/,
+    );
+    expect(index).toContain(
+      'data-id="checkout" data-owner="payments-team" data-domain="payments" data-tags="[&quot;pci&quot;]"',
+    );
+    expect(index).toContain('data-diagrams="checkout context"');
+    const options = (name: string) =>
+      [
+        ...(index.match(new RegExp(`data-filter="${name}">([^]*?)</select>`))?.[1] ?? '').matchAll(
+          /value="([^"]*)"/g,
+        ),
+      ].map((m) => m[1]);
+    expect(options('owner')).toEqual(['', 'payments-team', 'platform-team']);
+    expect(options('domain')).toEqual(['', 'payments']);
+    expect(options('tag')).toEqual(['', 'pci']);
+  });
+
+  it('leaves filters out when no diagram has metadata', async () => {
+    await buildSite({ diagrams: [diagram({})], outDir });
+    expect(await read('index.html')).not.toContain('class="filters"');
+  });
+
+  it('lists a diagram’s elements in a panel, linking to their pages', async () => {
+    await build();
+    const page = await read('d/context.html');
+    expect(page).toContain('data-action="elements"');
+    const links = [...page.matchAll(/class="element-link" href="([^"]+)"/g)].map((m) => m[1]);
+    expect(links).toEqual(['../e/web-app.html', '../e/payment-service.html']);
+    expect(await read('d/plan.html')).not.toContain('data-action="elements"');
+  });
+
+  it('escapes element names and keeps every page self-contained', async () => {
+    const evil = diagram({
+      id: 'evil',
+      code: 'flowchart LR\n  a["Tom & Jerry <3"] --> b',
+    });
+    await buildSite({ diagrams: [evil], outDir });
+    for (const file of ['index.html', 'elements.html', 'e/b.html', 'e/tom-jerry-3.html']) {
+      const page = await read(file);
+      expect(page).not.toContain('Jerry <3');
+      expect(page).toContain('Tom &amp; Jerry &lt;3');
+      expect(page).toContain('http-equiv="Content-Security-Policy"');
+      expect(page).not.toMatch(/(?:href|src)="\//);
+    }
   });
 });

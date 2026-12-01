@@ -1,4 +1,10 @@
-import type { DiagramFormat, DiagramSource } from '@archtrail/core';
+import type {
+  DiagramFormat,
+  DiagramSource,
+  ElementKind,
+  ProjectElement,
+  ProjectModel,
+} from '@archtrail/core';
 import { html, type Raw, raw } from './html.js';
 
 const FORMAT_LABELS: Readonly<Record<DiagramFormat, string>> = {
@@ -64,6 +70,20 @@ function favicon(accent: string): string {
   return `data:image/svg+xml,${encodeURIComponent(svg)}`;
 }
 
+const KIND_LABELS: Readonly<Record<ElementKind, string>> = {
+  person: 'Person',
+  system: 'System',
+  container: 'Container',
+  component: 'Component',
+  database: 'Database',
+  queue: 'Queue',
+  node: 'Node',
+  boundary: 'Boundary',
+  element: 'Element',
+};
+
+const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
+
 /** Grid-line letters for sections, as on a drawing set: A, B, …, Z, AA, AB, … */
 function gridLetter(index: number): string {
   let n = index;
@@ -117,12 +137,20 @@ export interface IndexPageOptions {
   title: string;
   accent: string;
   diagrams: readonly DiagramSource[];
+  /** Elements to search, and to add to each diagram's search text. */
+  model?: ProjectModel;
 }
 
-export function indexPage({ title, accent, diagrams }: IndexPageOptions): string {
+export function indexPage({ title, accent, diagrams, model }: IndexPageOptions): string {
   const categories = groupByCategory(diagrams);
-  const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
-  const count = `${plural(diagrams.length, 'diagram')} · ${plural(categories.length, 'section')}`;
+  const sheets = sheetNumbers(diagrams);
+  const elements = model?.elements ?? [];
+  const elementsOf = elementsByDiagram(elements);
+  const count = html`${plural(diagrams.length, 'diagram')} · ${plural(categories.length, 'section')}${
+    elements.length > 0
+      ? html` · <a class="count-link" href="elements.html">${plural(elements.length, 'element')}</a>`
+      : ''
+  }`;
 
   const content =
     diagrams.length === 0
@@ -130,20 +158,31 @@ export function indexPage({ title, accent, diagrams }: IndexPageOptions): string
       : html`
 <div class="search">
   <div class="search-field">
-    <input id="search" type="search" placeholder="Search diagrams…" aria-label="Search diagrams" autocomplete="off">
+    <input id="search" type="search" placeholder="Search diagrams and elements…" aria-label="Search diagrams and elements" autocomplete="off">
     <kbd class="search-kbd" aria-hidden="true">/</kbd>
   </div>
   <span id="search-count" class="muted" aria-live="polite"></span>
 </div>
+${filters(diagrams)}
+${
+  elements.length > 0
+    ? html`<section id="element-results" class="element-results" hidden aria-labelledby="element-results-title">
+  <h2 id="element-results-title" class="label">Elements <span id="element-count" class="count"></span></h2>
+  <ul class="element-list">
+    ${elements.map((element) => elementRow(element, 'e/', true))}
+  </ul>
+</section>`
+    : ''
+}
 ${categories.map(([category, items], section) => {
   const letter = gridLetter(section);
   return html`
 <section class="category" data-category>
   <h2><span class="grid-bubble" aria-hidden="true">${letter}</span><span class="category-name">${category}</span><span class="count">${items.length}</span></h2>
   <ul class="cards">
-    ${items.map((d, i) => {
-      const sheet = `${letter}-${101 + i}`;
-      return html`<li class="card" data-search="${searchText(sheet, d)}">
+    ${items.map((d) => {
+      const sheet = sheets.get(d.id) ?? '';
+      return html`<li class="card" data-search="${searchText(sheet, d, elementsOf.get(d.id))}" data-id="${d.id}"${filterData(d)}>
       <a href="d/${d.id}.html">
         <span class="card-sheet">${sheet}</span>
         <span class="badge" data-format="${d.format}">${FORMAT_LABELS[d.format]}</span>
@@ -174,15 +213,96 @@ ${categories.map(([category, items], section) => {
   ${themeButton}
 </header>
 <main class="container">${content}</main>
-<footer class="site-footer">
+${titleBlock(title, [
+  ['Sheets', diagrams.length],
+  ['Sections', categories.length],
+])}`,
+  });
+}
+
+/** Title block: the box in the corner of every drawing sheet. */
+function titleBlock(project: string, cells: readonly [string, number][]): Raw {
+  return html`<footer class="site-footer">
   <dl class="title-block">
-    <div class="tb-project"><dt>Project</dt><dd>${title}</dd></div>
-    <div><dt>Sheets</dt><dd>${diagrams.length}</dd></div>
-    <div><dt>Sections</dt><dd>${categories.length}</dd></div>
+    <div class="tb-project"><dt>Project</dt><dd>${project}</dd></div>
+    ${cells.map(([label, value]) => html`<div><dt>${label}</dt><dd>${value}</dd></div>`)}
     <div class="tb-drawn"><dt>Drawn with</dt><dd><a class="built-with" href="https://github.com/archtrail/archtrail">${MARK_SMALL}<span>archtrail</span></a></dd></div>
   </dl>
-</footer>`,
+</footer>`;
+}
+
+/** Owner, domain and tag filters, for the values the diagrams use. Absent when none do. */
+function filters(diagrams: readonly DiagramSource[]): Raw | '' {
+  const values = (pick: (d: DiagramSource) => readonly string[]) =>
+    [...new Set(diagrams.flatMap(pick))].sort((a, b) => a.localeCompare(b));
+  const groups = [
+    ['owner', 'Owner', values((d) => (d.metadata?.owner ? [d.metadata.owner] : []))],
+    ['domain', 'Domain', values((d) => (d.metadata?.domain ? [d.metadata.domain] : []))],
+    ['tag', 'Tag', values((d) => d.metadata?.tags ?? [])],
+  ] as const;
+  if (groups.every(([, , options]) => options.length === 0)) return '';
+  return html`<div class="filters" role="group" aria-label="Filters">
+  ${groups.map(([name, label, options]) =>
+    options.length === 0
+      ? ''
+      : html`<label class="filter"><span class="label">${label}</span><select data-filter="${name}">
+      <option value="">All</option>
+      ${options.map((option) => html`<option value="${option}">${option}</option>`)}
+    </select></label>`,
+  )}
+</div>`;
+}
+
+function filterData(d: DiagramSource): Raw {
+  const { owner, domain, tags } = d.metadata ?? {};
+  return html`${owner ? html` data-owner="${owner}"` : ''}${domain ? html` data-domain="${domain}"` : ''}${
+    tags?.length ? html` data-tags="${JSON.stringify(tags)}"` : ''
+  }`;
+}
+
+/** A link to an element's page. `search` adds what the index search and filters need. */
+function elementRow(element: ProjectElement, base: string, search = false): Raw {
+  const diagrams = element.occurrences.map((occurrence) => occurrence.diagram);
+  const data = search
+    ? html` data-search="${elementSearchText(element)}" data-diagrams="${diagrams.join(' ')}" hidden`
+    : '';
+  return html`<li class="element-row"${data}>
+      <a class="element-link" href="${base}${element.key}.html">
+        <span class="element-name">${element.label}</span>
+        <span class="badge" data-kind="${element.kind}">${KIND_LABELS[element.kind]}</span>
+        <span class="element-meta">${plural(new Set(diagrams).size, 'diagram')}</span>
+      </a>
+    </li>`;
+}
+
+function elementSearchText(element: ProjectElement): string {
+  return [element.label, ...element.names, element.key, element.technology ?? '']
+    .join(' ')
+    .toLowerCase();
+}
+
+/** Diagram id → labels and other names of its elements. */
+function elementsByDiagram(elements: readonly ProjectElement[]): Map<string, string[]> {
+  const byDiagram = new Map<string, string[]>();
+  for (const element of elements) {
+    for (const { diagram } of element.occurrences) {
+      const names = byDiagram.get(diagram) ?? [];
+      names.push(element.label, ...element.names);
+      byDiagram.set(diagram, names);
+    }
+  }
+  return byDiagram;
+}
+
+/** Sheet numbers, as on the index: the section letter and 101, 102, … within it. */
+function sheetNumbers(diagrams: readonly DiagramSource[]): Map<string, string> {
+  const sheets = new Map<string, string>();
+  groupByCategory(diagrams).forEach(([, items], section) => {
+    items.forEach((d, i) => {
+      sheets.set(d.id, `${gridLetter(section)}-${101 + i}`);
+    });
   });
+  return sheets;
 }
 
 export type DiagramRender =
@@ -212,6 +332,8 @@ export interface DiagramPageOptions {
   render: DiagramRender;
   /** Newest first; the first entry is the version the page shows. */
   history?: readonly HistoryEntry[];
+  /** The diagram's elements, each linking to its page. */
+  elements?: readonly ProjectElement[];
 }
 
 export function diagramPage({
@@ -220,6 +342,7 @@ export function diagramPage({
   diagram,
   render,
   history,
+  elements = [],
 }: DiagramPageOptions): string {
   const showSource = render.kind === 'error';
 
@@ -256,11 +379,27 @@ export function diagramPage({
         ? html`<button type="button" class="icon-btn icon-btn-wide" data-action="history" title="Version history (h)" aria-label="Version history, ${history.length} ${history.length === 1 ? 'version' : 'versions'}" aria-pressed="false" aria-controls="history">Rev <span class="count">${history.length}</span></button>`
         : ''
     }
+    ${
+      elements.length > 0
+        ? html`<button type="button" class="icon-btn icon-btn-wide" data-action="elements" title="Elements in this diagram (e)" aria-label="Elements in this diagram, ${elements.length}" aria-pressed="false" aria-controls="elements">Elements <span class="count">${elements.length}</span></button>`
+        : ''
+    }
     ${themeButton}
   </div>
 </header>
 <main class="viewer">
   ${history ? historyPanel(history) : ''}
+  ${
+    elements.length > 0
+      ? html`<aside id="elements" class="panel" hidden aria-label="Elements in this diagram">
+    <h2>Elements <span class="count">${elements.length}</span></h2>
+    <p class="muted panel-hint">Where else each one appears</p>
+    <ul class="element-list panel-list">
+      ${elements.map((element) => elementRow(element, '../e/'))}
+    </ul>
+  </aside>`
+      : ''
+  }
   <div id="canvas" class="canvas" tabindex="0" aria-label="Diagram canvas. Drag to pan, scroll to zoom.">
     <div id="version-banner" class="version-banner" hidden>
       <span id="version-banner-text"></span>
@@ -319,10 +458,195 @@ function groupByCategory(diagrams: readonly DiagramSource[]): [string, DiagramSo
   return [...groups.entries()].sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
 }
 
-/** Everything a search term can match on a card, metadata included, lower-cased. */
-function searchText(sheet: string, d: DiagramSource): string {
+/**
+ * Everything a search term can match on a card, lower-cased: metadata, and the names of
+ * the diagram's elements.
+ */
+function searchText(sheet: string, d: DiagramSource, elements: readonly string[] = []): string {
   const { owner = '', domain = '', tags = [] } = d.metadata ?? {};
-  return [sheet, d.title, d.category, d.path, d.format, owner, domain, ...tags]
+  return [sheet, d.title, d.category, d.path, d.format, owner, domain, ...tags, ...elements]
     .join(' ')
     .toLowerCase();
+}
+
+export interface ElementPageOptions {
+  siteTitle: string;
+  accent: string;
+  element: ProjectElement;
+  model: ProjectModel;
+  diagrams: readonly DiagramSource[];
+}
+
+/** An element's page: where it appears, what it is called there, and what it talks to. */
+export function elementPage({
+  siteTitle,
+  accent,
+  element,
+  model,
+  diagrams,
+}: ElementPageOptions): string {
+  const byId = new Map(diagrams.map((d) => [d.id, d]));
+  const sheets = sheetNumbers(diagrams);
+  const labels = new Map(model.elements.map((e) => [e.key, e]));
+  const appearances = element.occurrences.flatMap((occurrence) => {
+    const diagram = byId.get(occurrence.diagram);
+    return diagram ? [{ occurrence, diagram }] : [];
+  });
+  const metadata = (pick: (d: DiagramSource) => readonly string[]) => [
+    ...new Set(appearances.flatMap(({ diagram }) => pick(diagram))),
+  ];
+  const facts: [string, readonly string[]][] = [
+    ['Also written as', element.names],
+    ['Technology', element.technology ? [element.technology] : []],
+    ['Owners', metadata((d) => (d.metadata?.owner ? [d.metadata.owner] : []))],
+    ['Domains', metadata((d) => (d.metadata?.domain ? [d.metadata.domain] : []))],
+    ['Tags', metadata((d) => d.metadata?.tags ?? [])],
+  ];
+
+  const outgoing = model.relations.filter((r) => r.from === element.key);
+  const incoming = model.relations.filter((r) => r.to === element.key && r.from !== element.key);
+  const relationRow = (direction: 'out' | 'in', other: string, relation: (typeof outgoing)[0]) => {
+    const target = labels.get(other);
+    const details = [
+      ...new Set(
+        relation.occurrences.flatMap((o) =>
+          [o.label, o.technology].filter((x): x is string => x !== undefined),
+        ),
+      ),
+    ];
+    const where = [...new Set(relation.occurrences.map((o) => o.diagram))].flatMap((id) => {
+      const d = byId.get(id);
+      return d ? [d] : [];
+    });
+    return html`<li class="relation">
+      <span class="relation-dir" title="${direction === 'out' ? 'Uses' : 'Used by'}">${direction === 'out' ? '→' : '←'}</span>
+      <a class="relation-target" href="${other}.html">${target?.label ?? other}</a>
+      <span class="relation-details">${details.join(' · ')}</span>
+      <span class="relation-where muted">in ${where.map(
+        (d, i) =>
+          html`${i > 0 ? ', ' : ''}<a class="where-link" href="../d/${d.id}.html">${d.title}</a>`,
+      )}</span>
+    </li>`;
+  };
+  const relationCount = outgoing.length + incoming.length;
+  const subtitle = [
+    KIND_LABELS[element.kind],
+    plural(appearances.length, 'diagram'),
+    plural(relationCount, 'relation'),
+  ].join(' · ');
+
+  return layout({
+    pageTitle: `${element.label} · ${siteTitle}`,
+    accent,
+    assets: '../assets/',
+    bodyClass: 'page-index page-element',
+    body: html`
+<header class="site-header">
+  <div class="site-brand">
+    ${MARK}
+    <div>
+      <nav class="crumbs" aria-label="Breadcrumb"><a class="crumb" href="../index.html">${siteTitle}</a> / <a class="crumb" href="../elements.html">Elements</a></nav>
+      <h1>${element.label}</h1>
+      <p class="muted">${subtitle}</p>
+    </div>
+  </div>
+  ${themeButton}
+</header>
+<main class="container">
+  ${element.description ? html`<p class="element-description">${element.description}</p>` : ''}
+  ${
+    facts.some(([, values]) => values.length > 0)
+      ? html`<dl class="facts">${facts.map(([label, values]) =>
+          values.length === 0
+            ? ''
+            : html`<div><dt class="label">${label}</dt><dd>${values.join(', ')}</dd></div>`,
+        )}</dl>`
+      : ''
+  }
+  <section class="category">
+    <h2><span class="grid-bubble" aria-hidden="true">A</span><span class="category-name">Appears in</span><span class="count">${appearances.length}</span></h2>
+    <ul class="cards">
+      ${appearances.map(
+        ({ occurrence, diagram }) => html`<li class="card">
+        <a href="../d/${diagram.id}.html">
+          <span class="card-sheet">${sheets.get(diagram.id) ?? ''}</span>
+          <span class="badge" data-format="${diagram.format}">${FORMAT_LABELS[diagram.format]}</span>
+          <span class="card-title">${diagram.title}</span>
+          <span class="card-path">${diagram.path}:${occurrence.line}${
+            occurrence.label === element.label ? '' : html` · as “${occurrence.label}”`
+          }</span>
+        </a>
+      </li>`,
+      )}
+    </ul>
+  </section>
+  <section class="category">
+    <h2><span class="grid-bubble" aria-hidden="true">B</span><span class="category-name">Relations</span><span class="count">${relationCount}</span></h2>
+    ${
+      relationCount === 0
+        ? html`<p class="empty">No diagram draws an arrow to or from ${element.label}.</p>`
+        : html`<ul class="relations">
+      ${outgoing.map((r) => relationRow('out', r.to, r))}
+      ${incoming.map((r) => relationRow('in', r.from, r))}
+    </ul>`
+    }
+  </section>
+</main>
+${titleBlock(siteTitle, [
+  ['Sheets', appearances.length],
+  ['Relations', relationCount],
+])}`,
+  });
+}
+
+export interface ElementsPageOptions {
+  title: string;
+  accent: string;
+  model: ProjectModel;
+}
+
+/** Every element of the site, grouped by kind. */
+export function elementsPage({ title, accent, model }: ElementsPageOptions): string {
+  const groups = new Map<ElementKind, ProjectElement[]>();
+  for (const kind of Object.keys(KIND_LABELS) as ElementKind[]) groups.set(kind, []);
+  for (const element of model.elements) groups.get(element.kind)?.push(element);
+  const sections = [...groups].filter(([, items]) => items.length > 0);
+
+  return layout({
+    pageTitle: `Elements · ${title}`,
+    accent,
+    assets: 'assets/',
+    bodyClass: 'page-index page-elements',
+    body: html`
+<header class="site-header">
+  <div class="site-brand">
+    ${MARK}
+    <div>
+      <nav class="crumbs" aria-label="Breadcrumb"><a class="crumb" href="index.html">${title}</a></nav>
+      <h1>Elements</h1>
+      <p class="muted">${plural(model.elements.length, 'element')} · ${plural(model.relations.length, 'relation')}</p>
+    </div>
+  </div>
+  ${themeButton}
+</header>
+<main class="container">
+  ${
+    sections.length === 0
+      ? html`<p class="empty">No elements yet. They come from flowcharts, sequence, component, deployment and C4 diagrams.</p>`
+      : sections.map(
+          ([kind, items], section) => html`
+  <section class="category">
+    <h2><span class="grid-bubble" aria-hidden="true">${gridLetter(section)}</span><span class="category-name">${KIND_LABELS[kind]}</span><span class="count">${items.length}</span></h2>
+    <ul class="element-list">
+      ${items.map((element) => elementRow(element, 'e/'))}
+    </ul>
+  </section>`,
+        )
+  }
+</main>
+${titleBlock(title, [
+  ['Elements', model.elements.length],
+  ['Relations', model.relations.length],
+])}`,
+  });
 }
