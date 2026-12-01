@@ -8,7 +8,7 @@
 </p>
 
 <p align="center">
-  <strong>Architecture as code: diagrams next to your code, visual diffs in every pull request, one catalog for your whole organization.</strong>
+  <strong>Architecture changes get reviewed like code: diagrams next to your code, visual diffs in every pull request, one catalog for your whole organization.</strong>
 </p>
 
 <p align="center">
@@ -27,9 +27,9 @@
 
 ## What is archtrail?
 
-archtrail turns the PlantUML and Mermaid diagrams in your repository into a website your whole team can browse: every diagram on its own page, searchable, with its complete history from git.
+archtrail brings architecture into code review. Change a diagram in a pull request and everyone sees what changed in the architecture, who changed it and why, in the same place they review the code.
 
-You keep writing diagrams the way you already do, in plain text files next to your code. archtrail finds them, renders them and publishes them, so architecture documentation is reviewed and versioned like code instead of going stale in a wiki.
+You keep writing diagrams the way you already do: PlantUML and Mermaid, in plain text files next to your code. archtrail finds them, renders them and publishes them as a website your whole team can browse, every diagram on its own page, searchable, with its complete history from git. Architecture documentation is reviewed and versioned like code instead of going stale in a wiki.
 
 <p align="center">
   <a href="https://archtrail.github.io/archtrail/">
@@ -170,13 +170,13 @@ Revision history needs the full git history. In CI, check out with `fetch-depth:
 
 archtrail is built in small, usable releases. The [roadmap](ROADMAP.md) has the full plan, with what "done" means for each step.
 
-| Release  | What it adds                                                                                                                                                 |
-| -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| **v0.1** | ✅ The static site, revision history from git, the live demo                                                                                                 |
-| **v0.2** | 🚧 The CLI (`build` ✅, `validate` ✅, `init` ✅, `serve --watch` ✅), the config file ✅, standalone binaries and a Docker image: no Node.js or Java needed |
-| **v0.3** | A model of each diagram: which components and relations it contains. Ask "where does `Auth Service` appear?"                                                 |
-| **v0.4** | Review: a pull request comment showing what changed in the architecture, with before/after images and the changed components marked                          |
-| **v0.5** | A hub that collects the diagrams of many repositories into one catalog and dependency graph                                                                  |
+| Release  | What it adds                                                                                                                                                                       |
+| -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **v0.1** | ✅ The static site, revision history from git, the live demo                                                                                                                       |
+| **v0.2** | 🚧 The CLI (`build` ✅, `validate` ✅, `init` ✅, `serve --watch` ✅), the config file ✅, standalone binaries and a Docker image: no Node.js or Java needed                       |
+| **v0.3** | A model of each diagram: which components and relations it contains. Ask "where does `Auth Service` appear?" Decisions (ADRs) linked to the diagrams they shaped                   |
+| **v0.4** | Review: a pull request comment showing what changed in the architecture, with before/after images and the changed components marked. An audit trail of who changed and approved it |
+| **v0.5** | A hub that collects the diagrams of many repositories into one catalog and dependency graph, also available to AI coding agents over MCP                                           |
 
 archtrail works in any project, whatever its language. It reads diagrams, not code, and will ship as a standalone binary and a Docker image, so Java, Python, Go or .NET teams never need Node.js.
 
