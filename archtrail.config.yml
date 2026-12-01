@@ -1,0 +1,4 @@
+# Builds the demo site: `pnpm demo`, or `archtrail build` from the repository root.
+source: examples/diagrams
+out: _site
+title: archtrail demo

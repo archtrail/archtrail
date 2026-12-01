@@ -101,7 +101,7 @@ describe('build', () => {
 
     expect(await main(['build', '--no-history'], io())).toBe(1);
     expect(err).toContain(
-      'warning: PlantUML rendering skipped: pass --plantuml-jar or --plantuml-server.',
+      'warning: PlantUML rendering skipped: pass --plantuml-jar or --plantuml-server, or set plantuml in the config file.',
     );
     expect(err.some((line) => line.startsWith('error: seq.puml:'))).toBe(true);
   });

@@ -39,6 +39,7 @@
   },
   "dependencies": {
     "@archtrail/core": "workspace:*",
-    "@archtrail/viewer": "workspace:*"
+    "@archtrail/viewer": "workspace:*",
+    "yaml": "2.9.1"
   }
 }

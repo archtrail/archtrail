@@ -81,7 +81,7 @@ archtrail works in any project, whatever its language: besides npm, the CLI will
 
 The demo site is built from [`examples/diagrams`](examples/diagrams) on every push to `main`: https://archtrail.github.io/archtrail/
 
-Build it locally with `pnpm demo`, which runs `archtrail build examples/diagrams` (set `PLANTUML_JAR` to render PlantUML diagrams).
+Build it locally with `pnpm demo`, which runs `archtrail build` with the repository's [`archtrail.config.yml`](archtrail.config.yml) (set `PLANTUML_JAR` to render PlantUML diagrams).
 
 ## Contributing
 

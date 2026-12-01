@@ -1,0 +1,154 @@
+import { access, readFile } from 'node:fs/promises';
+import { dirname, join, resolve } from 'node:path';
+import { parse as parseYaml } from 'yaml';
+
+/** Config file names looked up in the working directory, in this order. */
+export const CONFIG_FILES = [
+  'archtrail.config.yml',
+  'archtrail.config.yaml',
+  'archtrail.config.json',
+] as const;
+
+/** `archtrail.config.*` after validation. Paths are absolute, resolved against the file's directory. */
+export interface ArchtrailConfig {
+  /** The config file this was read from. */
+  file: string;
+  source?: string;
+  out?: string;
+  title?: string;
+  theme?: { color?: string };
+  ignore?: string[];
+  history?: boolean;
+  plantuml?: { jar?: string; server?: string };
+}
+
+/**
+ * Reads `explicitPath`, or the first of {@link CONFIG_FILES} found in `cwd`.
+ * Returns `undefined` when no path is given and no config file exists.
+ *
+ * @throws When the file cannot be read or parsed, or does not match the expected shape.
+ */
+export async function loadConfig(
+  cwd: string,
+  explicitPath?: string,
+): Promise<ArchtrailConfig | undefined> {
+  const file = explicitPath === undefined ? await findConfig(cwd) : resolve(cwd, explicitPath);
+  if (file === undefined) return undefined;
+
+  let text: string;
+  try {
+    text = await readFile(file, 'utf8');
+  } catch (error) {
+    throw new Error(`Cannot read config file: ${file}`, { cause: error });
+  }
+
+  let data: unknown;
+  try {
+    data = file.endsWith('.json') ? JSON.parse(text) : parseYaml(text);
+  } catch (error) {
+    throw new Error(`Invalid config file ${file}: ${(error as Error).message}`, { cause: error });
+  }
+  return validateConfig(data ?? {}, file);
+}
+
+async function findConfig(cwd: string): Promise<string | undefined> {
+  const found: string[] = [];
+  for (const name of CONFIG_FILES) {
+    const file = join(cwd, name);
+    if (await exists(file)) found.push(file);
+  }
+  if (found.length > 1) {
+    throw new Error(`Found more than one config file, keep only one: ${found.join(', ')}`);
+  }
+  return found[0];
+}
+
+async function exists(file: string): Promise<boolean> {
+  try {
+    await access(file);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** Validates parsed config data. Unknown keys are errors, so a typo never goes unnoticed. */
+export function validateConfig(data: unknown, file: string): ArchtrailConfig {
+  const fail = (message: string): never => {
+    throw new Error(`Invalid config file ${file}: ${message}`);
+  };
+  const base = dirname(file);
+  const root = record(data, 'the top level', fail);
+  checkKeys(root, ['source', 'out', 'title', 'theme', 'ignore', 'history', 'plantuml'], '', fail);
+
+  const config: ArchtrailConfig = { file };
+  const source = string(root.source, 'source', fail);
+  if (source !== undefined) config.source = resolve(base, source);
+  const out = string(root.out, 'out', fail);
+  if (out !== undefined) config.out = resolve(base, out);
+  const title = string(root.title, 'title', fail);
+  if (title !== undefined) config.title = title;
+
+  if (root.theme !== undefined) {
+    const theme = record(root.theme, '"theme"', fail);
+    checkKeys(theme, ['color'], 'theme.', fail);
+    const color = string(theme.color, 'theme.color', fail);
+    config.theme = color === undefined ? {} : { color };
+  }
+
+  if (root.ignore !== undefined) {
+    if (!Array.isArray(root.ignore) || root.ignore.some((item) => typeof item !== 'string')) {
+      fail('"ignore" must be a list of glob patterns');
+    }
+    config.ignore = root.ignore as string[];
+  }
+
+  if (root.history !== undefined) {
+    if (typeof root.history !== 'boolean') fail('"history" must be true or false');
+    config.history = root.history as boolean;
+  }
+
+  if (root.plantuml !== undefined) {
+    const plantuml = record(root.plantuml, '"plantuml"', fail);
+    checkKeys(plantuml, ['jar', 'server'], 'plantuml.', fail);
+    const jar = string(plantuml.jar, 'plantuml.jar', fail);
+    const server = string(plantuml.server, 'plantuml.server', fail);
+    if (jar !== undefined && server !== undefined) {
+      fail('set either "plantuml.jar" or "plantuml.server", not both');
+    }
+    config.plantuml = {
+      ...(jar !== undefined && { jar: resolve(base, jar) }),
+      ...(server !== undefined && { server }),
+    };
+  }
+
+  return config;
+}
+
+type Fail = (message: string) => never;
+
+function record(value: unknown, what: string, fail: Fail): Record<string, unknown> {
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) {
+    fail(`${what} must be a mapping of keys to values`);
+  }
+  return value as Record<string, unknown>;
+}
+
+function checkKeys(
+  value: Record<string, unknown>,
+  known: readonly string[],
+  prefix: string,
+  fail: Fail,
+): void {
+  for (const key of Object.keys(value)) {
+    if (!known.includes(key)) {
+      fail(`unknown key "${prefix}${key}". Known keys: ${known.map((k) => prefix + k).join(', ')}`);
+    }
+  }
+}
+
+function string(value: unknown, key: string, fail: Fail): string | undefined {
+  if (value === undefined) return undefined;
+  if (typeof value !== 'string' || value.trim() === '') fail(`"${key}" must be a non-empty string`);
+  return value as string;
+}
