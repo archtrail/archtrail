@@ -5,10 +5,39 @@ Command-line interface for archtrail. Builds a static, interactive site from arc
 > Early development. Commands and options may change before v1.0.
 
 ```sh
+archtrail init                        # example diagram, config file, GitHub workflow
+archtrail validate                    # check the diagrams
 archtrail build                       # docs/architecture → _site
 archtrail build diagrams -o public --title "Payments Architecture"
 archtrail build --plantuml-jar ./plantuml.jar
 ```
+
+## `archtrail init`
+
+Sets up archtrail in the current directory. Existing files are left alone unless you pass `--force`.
+
+```text
+$ archtrail init
+  create  docs/architecture/overview.md
+  create  archtrail.config.yml
+  create  .github/workflows/architecture.yml
+  update  .gitignore (_site/)
+```
+
+| File                                 | What it is                                                                                    |
+| ------------------------------------ | --------------------------------------------------------------------------------------------- |
+| `docs/architecture/overview.md`      | An example Mermaid diagram in Markdown, to replace with your own                              |
+| `archtrail.config.yml`               | Source directory, output directory and title, with the other settings commented out           |
+| `.github/workflows/architecture.yml` | Validates diagrams on pull requests; builds and publishes to GitHub Pages on pushes to `main` |
+
+The workflow runs archtrail from its Docker image (`ghcr.io/archtrail/archtrail`), which includes Java and PlantUML, so it works in a repository of any language. To publish, set **Settings > Pages > Source** to **GitHub Actions**.
+
+| Option           | Description                                                         |
+| ---------------- | ------------------------------------------------------------------- |
+| `--source <dir>` | Diagrams directory (default `docs/architecture`)                    |
+| `-t`, `--title`  | Site title (default: the directory name followed by "Architecture") |
+| `--no-workflow`  | Do not create the GitHub Actions workflow                           |
+| `-f`, `--force`  | Overwrite files that already exist                                  |
 
 ## `archtrail build [dir]`
 
