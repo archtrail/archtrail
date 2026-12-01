@@ -2,6 +2,7 @@
 // Plain browser JavaScript, no build step.
 
 const THEME_KEY = 'archtrail-theme';
+const MERMAID_MODULE = new URL('mermaid/mermaid.esm.min.mjs', import.meta.url).href;
 const root = document.documentElement;
 
 function setTheme(theme) {
@@ -104,7 +105,8 @@ function createDisplay(stage, view) {
   let token = 0;
 
   const loadMermaid = () => {
-    mermaidModule ??= import(mermaidTarget.dataset.mermaidSrc).then((m) => m.default);
+    // Bundled with the site (assets/mermaid/), so pages work offline and under a strict CSP.
+    mermaidModule ??= import(MERMAID_MODULE).then((m) => m.default);
     mermaidModule.catch(() => {
       mermaidModule = null; // allow a retry on the next render
     });
@@ -117,7 +119,8 @@ function createDisplay(stage, view) {
     try {
       mermaid = await loadMermaid();
     } catch {
-      if (mine === token) showError('Mermaid could not be loaded. Check your network connection.');
+      if (mine === token)
+        showError('Mermaid could not be loaded: assets/mermaid/ is missing from the site.');
       return;
     }
     if (mine !== token) return;
