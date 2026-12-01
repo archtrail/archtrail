@@ -25,9 +25,9 @@ archtrail grows in small, usable releases. Each milestone has a clear "done when
 - [x] `archtrail build`: replaces `scripts/build-demo.mjs`; the demo is built with the CLI
 - `archtrail serve --watch`: local preview with live reload
 - `archtrail init`: scaffolds `docs/architecture/`, an example diagram and a workflow
-- `archtrail validate`: syntax errors, required metadata, duplicate titles
+- [x] `archtrail validate`: syntax errors, duplicate titles
 - [x] Configuration file (`archtrail.config.*`): sources, ignore patterns, title, theme, renderer
-- Diagram metadata (owner, domain, tags) via frontmatter or `architecture.yml`
+- Diagram metadata (owner, domain, tags) via frontmatter or `architecture.yml`, with `validate` checking required fields
 - First version of the `architecture.json` manifest, with a `schemaVersion` field from day one
 - Pluggable rendering, the same choice for both formats:
   - `local`: PlantUML through the JAR (needs Java); Mermaid through a headless browser, downloaded on first use

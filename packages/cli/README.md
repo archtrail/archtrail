@@ -54,12 +54,41 @@ plantuml: # one of:
 
 The config file is YAML or JSON on purpose: any project can use it, whatever its language.
 
+## `archtrail validate [dir]`
+
+Checks diagrams without building a site. Run it in CI or a pre-commit hook to catch mistakes before they reach the published site.
+
+```text
+$ archtrail validate
+payments/flow.mmd: warning [mermaid-type] Unknown Mermaid diagram type "flowchat". The first line should name the type, such as flowchart or sequenceDiagram.
+payments/refund.puml: error [plantuml-markers] @startuml has no @enduml.
+✗ 1 error, 1 warning in 6 diagrams
+```
+
+| Rule               | Severity | Finds                                                                  |
+| ------------------ | -------- | ---------------------------------------------------------------------- |
+| `empty`            | error    | A diagram with no content, or only front matter and comments           |
+| `plantuml-markers` | error    | `@startuml` without `@enduml`, or mismatched markers                   |
+| `plantuml-markers` | warning  | No `@startuml`/`@enduml` at all (some renderers need them)             |
+| `plantuml-render`  | error    | A PlantUML syntax error. Only with a jar or server configured          |
+| `mermaid-type`     | warning  | A first line that is not a known Mermaid diagram type, often a typo    |
+| `duplicate-title`  | warning  | Two diagrams with the same title, which makes search results ambiguous |
+
+It reads the same config file and takes the same `--plantuml-jar`, `--plantuml-server` and `--config` options as `build`.
+
+| Option     | Description                                                     |
+| ---------- | --------------------------------------------------------------- |
+| `--strict` | Fail on warnings too                                            |
+| `--json`   | Print `{ valid, diagrams, rendered, errors, warnings, issues }` |
+
+Mermaid syntax inside a diagram is not checked yet: Mermaid renders in the browser, and a build-time Mermaid renderer is on the [roadmap](../../ROADMAP.md).
+
 ## Exit codes
 
-| Code | Meaning                                                      |
-| ---- | ------------------------------------------------------------ |
-| `0`  | Site built                                                   |
-| `1`  | Site built, but some diagrams failed to render; or a failure |
-| `2`  | Wrong usage: unknown command or option                       |
+| Code | Meaning                                                                                                             |
+| ---- | ------------------------------------------------------------------------------------------------------------------- |
+| `0`  | Site built                                                                                                          |
+| `1`  | `build`: some diagrams failed to render. `validate`: errors found (or warnings, with `--strict`). Any other failure |
+| `2`  | Wrong usage: unknown command or option                                                                              |
 
 License: Apache-2.0
