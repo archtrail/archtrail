@@ -34,7 +34,8 @@ Consequences worth knowing:
 
 - **Give elements labels.** A Mermaid node written only as `a --> b` has the label `a`. It links to other diagrams only through an element also labelled `a`.
 - **Inside one diagram, elements with the same key merge.** The first declaration wins for the label, the kind and the line.
-- **Different names stay different.** `PostgreSQL` in one diagram and `Orders DB` in another are two elements. Declaring that they are the same thing is planned (synonyms in `architecture.yml`).
+- **Different names stay different.** `PostgreSQL` in one diagram and `Orders DB` in another are two elements, unless `architecture.yml` lists one as a synonym of the other.
+- **Typos are caught.** `archtrail validate` warns when names in different diagrams look like a typo of each other ("Payment Service" and "Payment Servce"). See [element names](../packages/cli/README.md#element-names) for synonyms and for names that only look alike.
 
 ## Mermaid
 
@@ -169,7 +170,7 @@ Fixtures: [c4-context](../packages/core/test/fixtures/model/plantuml/c4-context.
 
 ### Ignored and skipped
 
-**Ignored.** Comments (`'` and `/' … '/`), preprocessor lines (`!include`, `!define`, `!pragma`), `skinparam` (including blocks), `<style>` blocks, `title`, `header`, `footer`, `legend` and `caption` (one-line and multi-line), notes, `hide`, `show`, `scale`, layout directions, and the C4 layout and style macros (`LAYOUT_*`, `SHOW_LEGEND`, `Lay_*`, `AddElementTag`, `UpdateRelStyle`, …) carry no model and are not reported.
+**Ignored.** Other diagrams in the same file (`@startmindmap` … `@endmindmap` after the `@startuml` one), comments (`'` and `/' … '/`), preprocessor lines (`!include`, `!define`, `!pragma`), `skinparam` (including blocks), `<style>` blocks, `title`, `header`, `footer`, `legend` and `caption` (one-line and multi-line), notes, `hide`, `show`, `scale`, layout directions, and the C4 layout and style macros (`LAYOUT_*`, `SHOW_LEGEND`, `Lay_*`, `AddElementTag`, `UpdateRelStyle`, …) carry no model and are not reported.
 
 Fixture: [ignored](../packages/core/test/fixtures/model/plantuml/ignored.puml).
 

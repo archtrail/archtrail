@@ -1,6 +1,14 @@
+import { extractModel } from './extract.js';
+import { checkElementNames, type ElementIdentity, EMPTY_IDENTITY } from './identity.js';
+import type { DiagramModel } from './model.js';
 import type { DiagramMetadata, DiagramSource } from './types.js';
 
-export type IssueSeverity = 'error' | 'warning';
+/**
+ * `error` and `warning` are problems to fix (`warning` fails only in strict mode);
+ * `info` is something worth knowing that needs no action, such as a diagram outside the
+ * syntax subset.
+ */
+export type IssueSeverity = 'error' | 'warning' | 'info';
 
 /** A problem found in a diagram source, without rendering it. */
 export interface ValidationIssue {
@@ -15,6 +23,9 @@ export interface ValidationIssue {
   line?: number;
   message: string;
 }
+
+const SUPPORTED_SYNTAX_URL =
+  'https://github.com/archtrail/archtrail/blob/main/docs/supported-syntax.md';
 
 /**
  * Mermaid diagram types, lower-cased, as the first keyword of a diagram.
@@ -64,18 +75,21 @@ const MERMAID_TYPES = new Set([
 /**
  * Checks diagram sources for problems that can be found without rendering:
  * required metadata, empty diagrams, unbalanced PlantUML `@start`/`@end` markers, unknown Mermaid
- * diagram types and titles used by more than one diagram.
+ * diagram types and titles used by more than one diagram. It also extracts each
+ * diagram's model, and reports statements left out of it, diagrams outside the syntax
+ * subset, and element names that look like typos of each other across diagrams.
  *
  * Syntax errors inside a diagram are only found by rendering it; the CLI's
  * `validate` command does that for PlantUML when a renderer is configured.
  *
- * @returns Issues in the order of `diagrams`, then duplicate titles.
+ * @returns Issues in the order of `diagrams`, then duplicate titles, then element names.
  */
 export function validateDiagrams(
   diagrams: readonly DiagramSource[],
   options: ValidateOptions = {},
 ): ValidationIssue[] {
   const issues: ValidationIssue[] = [];
+  const models: { diagram: DiagramSource; model: DiagramModel }[] = [];
   for (const diagram of diagrams) {
     const report = (severity: IssueSeverity, rule: string, message: string) =>
       issues.push({ severity, rule, ...locate(diagram), message });
@@ -95,16 +109,40 @@ export function validateDiagrams(
       report('error', 'empty', 'The diagram is empty.');
       continue;
     }
+    const before = issues.length;
     if (diagram.format === 'plantuml') checkPlantUmlMarkers(diagram.code, report);
     else checkMermaidType(diagram.code, report);
+    // A diagram with a structural error already has an issue that says more.
+    if (issues.slice(before).some((issue) => issue.severity === 'error')) continue;
+
+    const result = extractModel(diagram);
+    if (result.supported) {
+      models.push({ diagram, model: result.model });
+      for (const { line, text } of result.model.skipped) {
+        issues.push({
+          severity: 'warning',
+          rule: 'model-skipped',
+          id: diagram.id,
+          path: diagram.path,
+          line,
+          message: `Not part of the model: "${text}". The diagram still renders, but archtrail does not know which elements or relations this line adds. Supported syntax: ${SUPPORTED_SYNTAX_URL}`,
+        });
+      }
+    } else if (issues.length === before) {
+      // An unknown Mermaid type is already reported as a warning.
+      report('info', 'model-unsupported', `No model: ${result.reason}. The diagram still renders.`);
+    }
   }
   issues.push(...duplicateTitles(diagrams));
+  issues.push(...checkElementNames(models, options.identity ?? EMPTY_IDENTITY));
   return issues;
 }
 
 export interface ValidateOptions {
   /** Metadata fields every diagram must have, e.g. `['owner']`. */
   requiredMetadata?: readonly (keyof DiagramMetadata)[];
+  /** Synonyms and distinct names, from `discoverProject`. */
+  identity?: ElementIdentity;
 }
 
 type Report = (severity: IssueSeverity, rule: string, message: string) => void;

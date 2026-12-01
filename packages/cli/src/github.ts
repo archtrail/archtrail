@@ -16,7 +16,8 @@ export function annotation(issue: ValidationIssue, file: string): string {
     ...(issue.line === undefined ? [] : [`line=${issue.line}`]),
     `title=${escapeProperty(`archtrail ${issue.rule}`)}`,
   ];
-  return `::${issue.severity} ${properties.join(',')}::${escapeData(issue.message)}`;
+  const command = issue.severity === 'info' ? 'notice' : issue.severity;
+  return `::${command} ${properties.join(',')}::${escapeData(issue.message)}`;
 }
 
 /**
@@ -56,7 +57,7 @@ export function issueTable(
   if (issues.length === 0) return '';
   const rows = issues.slice(0, SUMMARY_ISSUE_LIMIT).map((issue) => {
     const location = issue.line === undefined ? pathOf(issue) : `${pathOf(issue)}:${issue.line}`;
-    const icon = issue.severity === 'error' ? '❌' : '⚠️';
+    const icon = { error: '❌', warning: '⚠️', info: 'ℹ️' }[issue.severity];
     return `| ${icon} ${issue.severity} | \`${cell(location)}\` | \`${cell(issue.rule)}\` | ${cell(issue.message)} |`;
   });
   const more =

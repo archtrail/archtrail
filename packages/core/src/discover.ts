@@ -2,6 +2,7 @@ import type { Dirent } from 'node:fs';
 import { readdir, readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { compileIgnore } from './glob.js';
+import { createIdentity, type ElementIdentity } from './identity.js';
 import {
   applyMetadata,
   frontmatterMetadata,
@@ -33,6 +34,8 @@ export interface DiscoveredProject {
   diagrams: DiagramSource[];
   /** Problems in `architecture.yml` files and Markdown front matter. */
   issues: ValidationIssue[];
+  /** Synonyms and distinct names from the `elements:` sections of `architecture.yml` files. */
+  identity: ElementIdentity;
 }
 
 const DEFAULT_IGNORED_DIRS = ['node_modules', 'dist', 'build', 'coverage'] as const;
@@ -76,8 +79,12 @@ export async function discoverProject(
     metadata.push(parseMetadataFile(file, content, reporter(file)));
   }
 
+  const identity = createIdentity(
+    metadata.flatMap(({ path, elements }) => (elements ? [{ path, elements }] : [])),
+    (path, message) => issues.push({ severity: 'error', rule: 'elements', path, message }),
+  );
   const applied = applyMetadata(withUniqueIds(diagrams), metadata, frontmatter);
-  return { diagrams: applied.diagrams, issues: [...issues, ...applied.issues] };
+  return { diagrams: applied.diagrams, issues: [...issues, ...applied.issues], identity };
 }
 
 /**

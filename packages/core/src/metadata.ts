@@ -1,5 +1,6 @@
 import { posix } from 'node:path';
 import { parse as parseYaml } from 'yaml';
+import { type ElementsConfig, parseElementsConfig } from './identity.js';
 import type { DiagramMetadata, DiagramSource } from './types.js';
 import type { ValidationIssue } from './validate.js';
 
@@ -18,6 +19,8 @@ export interface MetadataFile {
   defaults: DiagramMetadata;
   /** Per-file metadata, keyed by path relative to the root. */
   files: Map<string, DiagramMetadata>;
+  /** Synonyms and distinct names, for the whole project. */
+  elements?: ElementsConfig;
 }
 
 type Report = (message: string) => void;
@@ -32,6 +35,9 @@ type Report = (message: string) => void;
  * diagrams:
  *   refund.puml:
  *     owner: refunds-team
+ * elements:
+ *   synonyms:
+ *     Orders DB: [PostgreSQL]
  * ```
  */
 export function parseMetadataFile(path: string, content: string, report: Report): MetadataFile {
@@ -50,8 +56,9 @@ export function parseMetadataFile(path: string, content: string, report: Report)
     return result;
   }
 
-  const { diagrams, ...defaults } = data;
+  const { diagrams, elements, ...defaults } = data;
   result.defaults = readMetadata(defaults, '', report);
+  if (elements !== undefined) result.elements = parseElementsConfig(elements, report);
   if (diagrams === undefined) return result;
   if (!isRecord(diagrams)) {
     report('"diagrams" must map file names to metadata.');
@@ -87,7 +94,8 @@ export function readMetadata(
         report(`"${prefix}tags" must be a list of non-empty strings.`);
       }
     } else {
-      report(`Unknown key "${prefix}${key}". Known keys: ${METADATA_FIELDS.join(', ')}.`);
+      const known = prefix === '' ? [...METADATA_FIELDS, 'diagrams', 'elements'] : METADATA_FIELDS;
+      report(`Unknown key "${prefix}${key}". Known keys: ${known.join(', ')}.`);
     }
   }
   return metadata;

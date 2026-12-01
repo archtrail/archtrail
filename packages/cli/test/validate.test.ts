@@ -58,7 +58,7 @@ describe('validate', () => {
     await write('typo.mmd', 'flowchat TD\n  A-->B\n');
     expect(await main(['validate', '--json'], io())).toBe(0);
     const result = JSON.parse(out.join('\n'));
-    expect(result).toMatchObject({ valid: true, diagrams: 2, errors: 0, warnings: 1 });
+    expect(result).toMatchObject({ valid: true, diagrams: 2, errors: 0, warnings: 1, notes: 0 });
     expect(result.issues[0]).toMatchObject({ rule: 'mermaid-type', path: 'typo.mmd' });
   });
 
@@ -94,7 +94,7 @@ describe('validate', () => {
 
     expect(await main(['validate'], io())).toBe(1);
     expect(out).toEqual([
-      'architecture.yml: error [metadata] Unknown key "teem". Known keys: owner, domain, tags.',
+      'architecture.yml: error [metadata] Unknown key "teem". Known keys: owner, domain, tags, diagrams, elements.',
       'flow.mmd:1: error [missing-metadata] No owner. Set it in an architecture.yml file or, for Markdown, in the front matter.',
       '✗ 2 errors, 0 warnings in 2 diagrams',
     ]);
@@ -104,7 +104,7 @@ describe('validate', () => {
     await write('architecture.yml', 'teem: typo\n');
     expect(await main(['build', '--no-history'], io())).toBe(0);
     expect(err).toContain(
-      'warning: architecture.yml: Unknown key "teem". Known keys: owner, domain, tags.',
+      'warning: architecture.yml: Unknown key "teem". Known keys: owner, domain, tags, diagrams, elements.',
     );
   });
 
@@ -125,6 +125,31 @@ describe('validate', () => {
     expect(out[0]).toMatch(
       /^::warning file=docs\/architecture\/a%2Cb\.mmd,line=1,title=archtrail mermaid-type::/,
     );
+  });
+
+  it('reports look-alike element names, unless architecture.yml declares them distinct', async () => {
+    await write('a.mmd', 'flowchart LR\n  pay[Payment Service] --> db[(Orders DB)]\n');
+    await write('b.mmd', 'flowchart LR\n  pay[Payment Servce]\n');
+    expect(await main(['validate', '--strict'], io())).toBe(1);
+    expect(out[0]).toMatch(/^b\.mmd:2: warning \[similar-elements\] "Payment Servce" looks like/);
+
+    out = [];
+    await write(
+      'architecture.yml',
+      'elements:\n  distinct:\n    - [Payment Service, Payment Servce]\n',
+    );
+    expect(await main(['validate', '--strict'], io())).toBe(0);
+    expect(out).toEqual(['✓ 0 errors, 0 warnings in 3 diagrams']);
+  });
+
+  it('notes diagrams without a model, without failing', async () => {
+    await write('plan.mmd', 'gantt\n  title Plan\n');
+    const env = { GITHUB_WORKSPACE: cwd };
+    expect(await main(['validate', '--strict', '-f', 'github'], io(env))).toBe(0);
+    expect(out).toEqual([
+      '::notice file=docs/architecture/plan.mmd,line=1,title=archtrail model-unsupported::No model: Mermaid "gantt" diagrams are outside the supported syntax subset (flowchart, sequenceDiagram). The diagram still renders.',
+      '✓ 0 errors, 0 warnings, 1 note in 2 diagrams',
+    ]);
   });
 
   it('rejects unknown and contradicting formats', async () => {

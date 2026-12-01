@@ -14,6 +14,12 @@ export {
   readDiagramHistory,
 } from './history.js';
 export {
+  type ElementIdentity,
+  type ElementsConfig,
+  looksAlike,
+  resolveKey,
+} from './identity.js';
+export {
   type CreateManifestOptions,
   createManifest,
   MANIFEST_SCHEMA_VERSION,

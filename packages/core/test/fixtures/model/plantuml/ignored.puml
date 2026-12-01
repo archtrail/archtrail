@@ -33,3 +33,7 @@ component A
 component B
 A --> B
 @enduml
+@startmindmap
+* Another diagram in the same file
+** is not part of this model
+@endmindmap

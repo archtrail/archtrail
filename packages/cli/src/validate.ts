@@ -17,7 +17,9 @@ export const VALIDATE_HELP = `Usage: archtrail validate [dir] [options]
 Checks the diagrams in <dir> (default: ${DEFAULT_SOURCE_DIR}) without building a site:
 invalid metadata, missing required metadata (metadata.required in the config file),
 empty diagrams, unbalanced PlantUML @start/@end markers, unknown Mermaid diagram
-types and duplicate titles. With a renderer, diagrams are also rendered, which finds
+types and duplicate titles. It also reads the elements and relations of each diagram
+and reports lines it could not read, diagrams outside the supported syntax (as notes)
+and element names that look like typos of each other across diagrams. With a renderer, diagrams are also rendered, which finds
 syntax errors: PlantUML with the jar, PlantUML server or Kroki; Mermaid with Kroki, or
 next to a jar in a headless browser (ARCHTRAIL_BROWSER, a Chrome or Edge on the machine,
 or Chrome Headless Shell downloaded on first use).
@@ -59,14 +61,12 @@ export async function validateCommand(args: string[], io: CliIo): Promise<number
   }
 
   const format = outputFormat(values);
-  const { config, sourceDir, diagrams, metadataIssues, plantuml, mermaid } = await loadProject(
-    values,
-    positionals,
-    io,
-  );
+  const { config, sourceDir, diagrams, metadataIssues, identity, plantuml, mermaid } =
+    await loadProject(values, positionals, io);
   const issues = [
     ...metadataIssues,
     ...validateDiagrams(diagrams, {
+      identity,
       ...(config?.metadata?.required && { requiredMetadata: config.metadata.required }),
     }),
   ];
@@ -82,17 +82,20 @@ export async function validateCommand(args: string[], io: CliIo): Promise<number
     io.stderr(`warning: ${PLANTUML_SKIPPED} PlantUML syntax was not checked.`);
   }
 
-  const errors = issues.filter((issue) => issue.severity === 'error').length;
-  const warnings = issues.length - errors;
+  const count = (severity: ValidationIssue['severity']) =>
+    issues.filter((issue) => issue.severity === severity).length;
+  const errors = count('error');
+  const warnings = count('warning');
+  const notes = count('info');
   const failed = errors > 0 || (values.strict === true && warnings > 0);
 
-  const result = summary(diagrams.length, errors, warnings, failed);
+  const result = summary(diagrams.length, errors, warnings, notes, failed);
   const repoPath = (issue: ValidationIssue) => workspacePath(join(sourceDir, issue.path), io);
 
   if (format === 'json') {
     io.stdout(
       JSON.stringify(
-        { valid: !failed, diagrams: diagrams.length, rendered, errors, warnings, issues },
+        { valid: !failed, diagrams: diagrams.length, rendered, errors, warnings, notes, issues },
         null,
         2,
       ),
@@ -172,8 +175,15 @@ function sortByPath(issues: readonly ValidationIssue[]): ValidationIssue[] {
   return [...issues].sort((a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0));
 }
 
-function summary(diagrams: number, errors: number, warnings: number, failed: boolean): string {
+function summary(
+  diagrams: number,
+  errors: number,
+  warnings: number,
+  notes: number,
+  failed: boolean,
+): string {
   const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
-  const counts = `${plural(errors, 'error')}, ${plural(warnings, 'warning')} in ${plural(diagrams, 'diagram')}`;
+  const notesText = notes > 0 ? `, ${plural(notes, 'note')}` : '';
+  const counts = `${plural(errors, 'error')}, ${plural(warnings, 'warning')}${notesText} in ${plural(diagrams, 'diagram')}`;
   return failed ? `✗ ${counts}` : `✓ ${counts}`;
 }
