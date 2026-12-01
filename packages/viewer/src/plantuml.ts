@@ -4,8 +4,8 @@ import { createReadStream } from 'node:fs';
 import { resolve as resolvePath } from 'node:path';
 import { deflateRawSync } from 'node:zlib';
 
-/** Turns PlantUML source into an SVG document. */
-export interface PlantUmlRenderer {
+/** Turns diagram source (PlantUML or Mermaid, depending on the renderer) into an SVG document. */
+export interface DiagramRenderer {
   readonly name: string;
   render(code: string): Promise<string>;
   /**
@@ -14,7 +14,12 @@ export interface PlantUmlRenderer {
    * tools or versions apart. Without it, a renderer's output is not cached on disk.
    */
   cacheKey?(): Promise<string>;
+  /** Releases what the renderer holds, such as a browser. */
+  close?(): Promise<void>;
 }
+
+/** A renderer for PlantUML source. */
+export type PlantUmlRenderer = DiagramRenderer;
 
 export interface JavaPlantUmlOptions {
   /** Path to `plantuml.jar`. */
@@ -102,6 +107,8 @@ export function serverPlantUmlRenderer(options: ServerPlantUmlOptions): PlantUml
 export interface KrokiOptions {
   /** Base URL of a Kroki server, e.g. `http://localhost:8000`. */
   serverUrl: string;
+  /** Which diagram language the renderer takes. @defaultValue `'plantuml'` */
+  diagramType?: 'plantuml' | 'mermaid';
   /** Override for tests. @defaultValue global `fetch` */
   fetch?: typeof fetch;
   /** Abort a request after this many milliseconds. @defaultValue `60000` */
@@ -114,17 +121,18 @@ export interface KrokiOptions {
  * (`docker run -p 8000:8000 yuzutech/kroki`): with a public server, the diagram source
  * is sent to a third party.
  */
-export function krokiRenderer(options: KrokiOptions): PlantUmlRenderer {
+export function krokiRenderer(options: KrokiOptions): DiagramRenderer {
   const baseUrl = options.serverUrl.replace(/\/+$/, '');
   const fetchImpl = options.fetch ?? fetch;
   const timeoutMs = options.timeoutMs ?? 60_000;
+  const type = options.diagramType ?? 'plantuml';
 
   return {
     name: 'kroki',
-    cacheKey: async () => `kroki:${baseUrl}`,
+    cacheKey: async () => (type === 'plantuml' ? `kroki:${baseUrl}` : `kroki-${type}:${baseUrl}`),
     render: async (code) => {
       // POST, not the GET form with the diagram in the URL: no length limit.
-      const response = await fetchImpl(`${baseUrl}/plantuml/svg`, {
+      const response = await fetchImpl(`${baseUrl}/${type}/svg`, {
         method: 'POST',
         headers: { 'Content-Type': 'text/plain; charset=utf-8', Accept: 'image/svg+xml' },
         body: code,

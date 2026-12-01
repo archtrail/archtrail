@@ -50,6 +50,7 @@ export function cachedRenderer(
     name: renderer.name,
     stats,
     ...(renderer.cacheKey && { cacheKey: renderer.cacheKey.bind(renderer) }),
+    ...(renderer.close && { close: renderer.close.bind(renderer) }),
     render: async (code) => {
       const key = await keyOf(code);
       if (key === undefined) {

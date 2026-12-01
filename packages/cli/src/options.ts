@@ -2,8 +2,10 @@ import { resolve } from 'node:path';
 import { type ParseArgsConfig, parseArgs } from 'node:util';
 import { type DiagramSource, discoverProject, type ValidationIssue } from '@archtrail/core';
 import {
+  browserMermaidRenderer,
   type CachedPlantUmlRenderer,
   cachedRenderer,
+  type DiagramRenderer,
   javaPlantUmlRenderer,
   krokiRenderer,
   type PlantUmlRenderer,
@@ -70,6 +72,11 @@ export interface Project {
   metadataIssues: ValidationIssue[];
   /** Reads and writes the render cache, unless it is turned off. */
   plantuml: CachedPlantUmlRenderer | PlantUmlRenderer | undefined;
+  /**
+   * Renders Mermaid at build time, with the same choice as PlantUML: a browser for a local
+   * jar, Kroki for Kroki. The browser only starts on the first render; close it when done.
+   */
+  mermaid: DiagramRenderer | undefined;
   /** Render cache directory, when rendering is configured and the cache is on. */
   cacheDir: string | undefined;
 }
@@ -105,16 +112,20 @@ export async function loadProject(
     config?.source ??
     resolve(io.cwd, DEFAULT_SOURCE_DIR);
 
-  const renderer = plantUmlRenderer(values, config, io);
+  const choice = chooseRenderer(values, config, io);
+  const renderer = choice && plantUmlRenderer(choice, values, config);
   const cacheDir = renderer ? renderCacheDir(values, config, io) : undefined;
-  const plantuml = renderer && cacheDir ? cachedRenderer(renderer, { dir: cacheDir }) : renderer;
+  const cached = <T extends DiagramRenderer>(r: T | undefined) =>
+    r && cacheDir ? cachedRenderer(r, { dir: cacheDir }) : r;
+  const plantuml = cached(renderer);
+  const mermaid = cached(choice && mermaidRenderer(choice, io));
 
   const { diagrams, issues: metadataIssues } = await discoverProject(sourceDir, {
     ...(config?.ignore && { ignore: config.ignore }),
   });
   if (diagrams.length === 0) io.stderr(`warning: no diagrams found in ${sourceDir}`);
 
-  return { config, sourceDir, diagrams, metadataIssues, plantuml, cacheDir };
+  return { config, sourceDir, diagrams, metadataIssues, plantuml, mermaid, cacheDir };
 }
 
 type RendererChoice =
@@ -128,12 +139,10 @@ type RendererChoice =
  * lower one entirely, so a CI-wide default can be overridden per call.
  */
 function plantUmlRenderer(
+  choice: RendererChoice,
   values: SourceValues,
   config: ArchtrailConfig | undefined,
-  io: CliIo,
-): PlantUmlRenderer | undefined {
-  const choice = chooseRenderer(values, config, io);
-  if (!choice) return undefined;
+): PlantUmlRenderer {
   if (choice.kind === 'jar') return javaPlantUmlRenderer({ jarPath: choice.path });
 
   checkPublicServer(choice.url, values['allow-public-server'] ?? config?.allowPublicServer);
@@ -169,6 +178,21 @@ function chooseRenderer(
   if (config?.plantuml?.server) return { kind: 'plantuml-server', url: config.plantuml.server };
   if (config?.kroki?.server) return { kind: 'kroki', url: config.kroki.server };
   return undefined;
+}
+
+/**
+ * The Mermaid renderer that goes with the PlantUML choice: a headless browser next to a
+ * local jar (ARCHTRAIL_BROWSER, a browser on the machine, or a download on first use),
+ * Kroki next to Kroki. A PlantUML server cannot render Mermaid.
+ */
+function mermaidRenderer(choice: RendererChoice, io: CliIo): DiagramRenderer | undefined {
+  if (choice.kind === 'kroki')
+    return krokiRenderer({ serverUrl: choice.url, diagramType: 'mermaid' });
+  if (choice.kind === 'plantuml-server') return undefined;
+  return browserMermaidRenderer({
+    ...(io.env.ARCHTRAIL_BROWSER && { executablePath: io.env.ARCHTRAIL_BROWSER }),
+    onDownload: (message) => io.stderr(message),
+  });
 }
 
 /** Refuses a public rendering server unless the user allowed it explicitly. */

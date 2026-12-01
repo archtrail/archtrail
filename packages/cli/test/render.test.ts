@@ -38,7 +38,8 @@ beforeEach(async () => {
     });
     request.on('end', () => {
       received.push(body);
-      if (request.method !== 'POST' || request.url !== '/plantuml/svg' || body.includes('broken')) {
+      const known = ['/plantuml/svg', '/mermaid/svg'].includes(request.url ?? '');
+      if (request.method !== 'POST' || !known || body.includes('broken')) {
         response.writeHead(400, { 'Content-Type': 'text/plain' }).end('Syntax Error?');
         return;
       }
@@ -75,6 +76,20 @@ describe('rendering with Kroki', () => {
     expect(out).toContain(
       'bad.puml:1: error [plantuml-render] Kroki responded with HTTP 400: Syntax Error?',
     );
+  });
+
+  it('checks Mermaid syntax through Kroki in validate, unless --no-mermaid', async () => {
+    await writeFile(join(cwd, 'docs/architecture/ok.mmd'), 'flowchart TD\n  A-->B\n');
+    await writeFile(join(cwd, 'docs/architecture/bad.mmd'), 'flowchart TD\n  broken-->\n');
+    expect(await main(['validate', '--kroki', krokiUrl, '--no-cache'], io())).toBe(1);
+    expect(out).toContain(
+      'bad.mmd:1: error [mermaid-render] Kroki responded with HTTP 400: Syntax Error?',
+    );
+    expect(received).toContain('flowchart TD\n  A-->B');
+
+    out = [];
+    expect(await main(['validate', '--kroki', krokiUrl, '--no-mermaid'], io())).toBe(0);
+    expect(out.join('\n')).not.toContain('mermaid-render');
   });
 
   it('refuses two renderers on the command line', async () => {

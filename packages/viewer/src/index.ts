@@ -1,5 +1,13 @@
 export { escapeHtml } from './html.js';
 export {
+  type BrowserMermaidOptions,
+  browserMermaidRenderer,
+  type ClosableRenderer,
+  findBrowser,
+  systemBrowser,
+} from './mermaid.js';
+export {
+  type DiagramRenderer,
   encodePlantUml,
   type JavaPlantUmlOptions,
   javaPlantUmlRenderer,
