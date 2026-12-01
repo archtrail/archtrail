@@ -1,19 +1,27 @@
 import type { DiagramFormat, DiagramSource } from '@archtrail/core';
 import { html, type Raw, raw } from './html.js';
 
-/** Pinned so a rebuilt site never changes behaviour because of a new Mermaid release. */
-export const MERMAID_URL = 'https://cdn.jsdelivr.net/npm/mermaid@11.4.1/dist/mermaid.esm.min.mjs';
-
 const FORMAT_LABELS: Readonly<Record<DiagramFormat, string>> = {
   mermaid: 'Mermaid',
   plantuml: 'PlantUML',
 };
 
-/** Runs before first paint so the page never flashes the wrong theme. */
-const THEME_BOOTSTRAP =
-  "(()=>{let t;try{t=localStorage.getItem('archtrail-theme')}catch{}" +
-  "document.documentElement.dataset.theme=t==='dark'||t==='light'?t:" +
-  "(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light')})()";
+/**
+ * Every page loads only its own files: no CDN, no inline scripts. Inline styles stay
+ * allowed because Mermaid writes a `<style>` element into each SVG it renders, and the
+ * page sets its accent colour in a `style` attribute.
+ */
+export const CONTENT_SECURITY_POLICY = [
+  "default-src 'self'",
+  "script-src 'self'",
+  "style-src 'self' 'unsafe-inline'",
+  "img-src 'self' data:",
+  "font-src 'self'",
+  "connect-src 'self'",
+  "object-src 'none'",
+  "base-uri 'none'",
+  "form-action 'none'",
+].join('; ');
 
 /** The arch every archtrail mark is drawn on (see brand/). */
 const ARCH_PATH = 'M9 56V33a23 23 0 0 1 46 0v23';
@@ -91,7 +99,8 @@ function layout({ pageTitle, accent, assets, bodyClass, body }: LayoutOptions): 
 <meta name="theme-color" content="#14171a" media="(prefers-color-scheme: dark)">
 <link rel="icon" href="${favicon(accent)}">
 <title>${pageTitle}</title>
-<script>${raw(THEME_BOOTSTRAP)}</script>
+<meta http-equiv="Content-Security-Policy" content="${CONTENT_SECURITY_POLICY}">
+<script src="${assets}theme.js"></script>
 <link rel="stylesheet" href="${assets}viewer.css">
 <script type="module" src="${assets}viewer.js"></script>
 </head>
@@ -218,7 +227,7 @@ export function diagramPage({
   if (render.kind === 'image') {
     stage = html`<img class="diagram-img" src="${render.src}" alt="${diagram.title}">`;
   } else if (render.kind === 'mermaid') {
-    stage = html`<div id="mermaid-target" data-mermaid-src="${MERMAID_URL}"></div>`;
+    stage = html`<div id="mermaid-target"></div>`;
   } else {
     stage = html``;
   }

@@ -36,6 +36,7 @@
     "typecheck": "tsc -p tsconfig.json --noEmit"
   },
   "dependencies": {
-    "@archtrail/core": "workspace:*"
+    "@archtrail/core": "workspace:*",
+    "mermaid": "12.4.1"
   }
 }

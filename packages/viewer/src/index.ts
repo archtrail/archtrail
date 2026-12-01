@@ -13,4 +13,4 @@ export {
   buildSite,
   type RenderError,
 } from './site.js';
-export { MERMAID_URL } from './templates.js';
+export { CONTENT_SECURITY_POLICY } from './templates.js';

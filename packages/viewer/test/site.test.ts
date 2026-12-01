@@ -70,6 +70,8 @@ describe('buildSite', () => {
     ]);
     expect((await readdir(join(outDir, 'assets'))).sort()).toEqual([
       'fonts',
+      'mermaid',
+      'theme.js',
       'viewer.css',
       'viewer.js',
     ]);
@@ -139,6 +141,41 @@ describe('buildSite', () => {
     const page = await read('d/payments-flow.html');
     expect(page).toContain('id="mermaid-target"');
     expect(page).toContain('flowchart TD\n  A--&gt;B');
+  });
+
+  it('bundles Mermaid with the site, without source maps', async () => {
+    await buildSite({ diagrams, outDir, plantuml: fakePlantUml });
+
+    const mermaidDir = join(outDir, 'assets', 'mermaid');
+    const entry = await readFile(join(mermaidDir, 'mermaid.esm.min.mjs'), 'utf8');
+    // Every chunk the entry module imports is there.
+    const imports = [...entry.matchAll(/from"\.\/(chunks\/[^"]+\.mjs)"/g)].map((m) => m[1]);
+    expect(imports.length).toBeGreaterThan(0);
+    for (const chunk of new Set(imports)) {
+      await expect(readFile(join(mermaidDir, chunk as string))).resolves.toBeDefined();
+    }
+    const chunks = await readdir(join(mermaidDir, 'chunks', 'mermaid.esm.min'));
+    expect(chunks.some((file) => file.endsWith('.map'))).toBe(false);
+    expect(await readFile(join(mermaidDir, 'LICENSE.txt'), 'utf8')).toContain('MIT');
+  });
+
+  it('leaves Mermaid out of sites without Mermaid diagrams', async () => {
+    await buildSite({ diagrams: diagrams.slice(1), outDir, plantuml: fakePlantUml });
+    expect(await readdir(join(outDir, 'assets'))).not.toContain('mermaid');
+  });
+
+  it('loads nothing from other origins and runs no inline scripts', async () => {
+    await buildSite({ diagrams, outDir, plantuml: fakePlantUml });
+
+    for (const file of ['index.html', 'd/payments-flow.html', 'd/platform-context.html']) {
+      const page = await read(file);
+      expect(page).toContain('http-equiv="Content-Security-Policy"');
+      expect(page).toContain('script-src &#39;self&#39;');
+      expect(page).not.toMatch(/<script(?![^>]*\ssrc=)[^>]*>/);
+      expect(page).not.toMatch(/(?:<link[^>]*href|src)="https?:/);
+    }
+    const viewerJs = await read('assets/viewer.js');
+    expect(viewerJs).not.toMatch(/https?:\/\/(?!www\.w3\.org)/);
   });
 
   it('escapes titles, paths and code', async () => {

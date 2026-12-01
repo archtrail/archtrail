@@ -1,7 +1,8 @@
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
-import { copyFile, mkdir, writeFile } from 'node:fs/promises';
-import { join } from 'node:path';
+import { copyFile, cp, mkdir, writeFile } from 'node:fs/promises';
+import { createRequire } from 'node:module';
+import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
   createManifest,
@@ -65,6 +66,7 @@ const VIEWER_VERSION: string = JSON.parse(
 ).version;
 const ASSETS_DIR = fileURLToPath(new URL('../assets/', import.meta.url));
 const ASSET_FILES = [
+  'theme.js',
   'viewer.css',
   'viewer.js',
   'fonts/archivo-latin.woff2',
@@ -76,6 +78,8 @@ const ASSET_FILES = [
   'fonts/OFL-Archivo.txt',
   'fonts/OFL-IBM-Plex-Mono.txt',
 ] as const;
+/** The Mermaid package the viewer ships with. Its ESM build is copied into each site. */
+const MERMAID_DIR = dirname(createRequire(import.meta.url).resolve('mermaid/package.json'));
 const HEX_COLOR = /^#(?:[0-9a-f]{3}|[0-9a-f]{4}|[0-9a-f]{6}|[0-9a-f]{8})$/i;
 /** Version files, relative to the diagram pages directory. */
 const VERSIONS_DIR = 'v';
@@ -104,6 +108,9 @@ export async function buildSite(options: BuildSiteOptions): Promise<BuildSiteRes
   await Promise.all(
     ASSET_FILES.map((file) => copyFile(join(ASSETS_DIR, file), join(outDir, 'assets', file))),
   );
+  if (diagrams.some((diagram) => diagram.format === 'mermaid')) {
+    await copyMermaid(join(outDir, 'assets', 'mermaid'));
+  }
 
   // Every distinct PlantUML source (current and historical) is rendered once.
   const plantumlCodes = new Map<string, string>();
@@ -234,6 +241,24 @@ function historyEntries(
     entries.unshift({ subject: 'Uncommitted changes', ...entry(diagram.code) });
   }
   return entries;
+}
+
+/**
+ * Copies Mermaid's minified ESM build: the entry module plus the chunks it loads on demand,
+ * one per diagram type, so a page downloads only what its diagram needs. Source maps are
+ * left out; they would triple the size of every site.
+ */
+async function copyMermaid(dest: string): Promise<void> {
+  const dist = join(MERMAID_DIR, 'dist');
+  await mkdir(dest, { recursive: true });
+  await Promise.all([
+    copyFile(join(dist, 'mermaid.esm.min.mjs'), join(dest, 'mermaid.esm.min.mjs')),
+    copyFile(join(MERMAID_DIR, 'LICENSE'), join(dest, 'LICENSE.txt')),
+    cp(join(dist, 'chunks', 'mermaid.esm.min'), join(dest, 'chunks', 'mermaid.esm.min'), {
+      recursive: true,
+      filter: (source) => !source.endsWith('.map'),
+    }),
+  ]);
 }
 
 async function renderPlantUml(renderer: PlantUmlRenderer, code: string): Promise<RenderOutcome> {
