@@ -1,7 +1,7 @@
 import { mkdtemp, readdir, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import type { DiagramSource } from '@archtrail/core';
+import type { DiagramSource, DiagramVersion } from '@archtrail/core';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { buildSite, escapeHtml, type PlantUmlRenderer } from '../src/index.js';
 
@@ -56,7 +56,7 @@ describe('buildSite', () => {
   it('writes the index, one page per diagram, assets and a JSON listing', async () => {
     const result = await buildSite({ diagrams, outDir, title: 'Acme', plantuml: fakePlantUml });
 
-    expect(result).toEqual({ pages: 2, errors: [] });
+    expect(result).toEqual({ pages: 2, errors: [], versions: 0 });
     expect((await readdir(outDir)).sort()).toEqual(['assets', 'd', 'diagrams.json', 'index.html']);
     expect((await readdir(join(outDir, 'd'))).sort()).toEqual([
       'payments-flow.html',
@@ -157,5 +157,146 @@ describe('buildSite', () => {
     await expect(
       buildSite({ diagrams, outDir, themeColor: 'red; background: url(x)' }),
     ).rejects.toThrow(/hex color/);
+  });
+});
+
+describe('buildSite with history', () => {
+  const version = (
+    code: string,
+    n: number,
+    overrides: Partial<DiagramVersion> = {},
+  ): DiagramVersion => ({
+    commit: `${String(n).repeat(7)}${'0'.repeat(33)}`,
+    date: `2026-01-0${n}T10:00:00+02:00`,
+    author: 'Ada',
+    subject: `commit ${n}`,
+    code,
+    ...overrides,
+  });
+
+  const flow = diagram({ code: 'flowchart TD\n  A-->C' });
+  const context = diagram({
+    id: 'context',
+    title: 'Context',
+    format: 'plantuml',
+    path: 'context.puml',
+    code: '@startuml\nA -> C\n@enduml',
+  });
+
+  const versionsDir = () => readdir(join(outDir, 'd', 'v'));
+
+  it('adds a history panel with one entry per version, newest first', async () => {
+    const history = new Map([
+      ['flow', [version('flowchart TD\n  A-->C', 2), version('flowchart TD\n  A-->B', 1)]],
+    ]);
+    const result = await buildSite({ diagrams: [flow], outDir, history });
+
+    expect(result.versions).toBe(2);
+    expect((await versionsDir()).sort()).toHaveLength(2);
+
+    const page = await read('d/flow.html');
+    expect(page).toContain('data-action="history"');
+    expect(page).toContain('id="history"');
+    const subjects = [...page.matchAll(/class="history-subject">([^<]*)</g)].map((m) => m[1]);
+    expect(subjects).toEqual(['commit 2', 'commit 1']);
+    expect(page).toContain(
+      '<code>2222222</code> · Ada · <time datetime="2026-01-02T10:00:00+02:00">2026-01-02</time>',
+    );
+    expect(page).toMatch(/id="version-0" class="history-item" aria-selected="true"/);
+    expect(page).not.toContain('Uncommitted changes');
+  });
+
+  it('writes each version source to a file the page links to', async () => {
+    const history = new Map([
+      ['flow', [version('flowchart TD\n  A-->C', 2), version('flowchart TD\n  A-->B', 1)]],
+    ]);
+    await buildSite({ diagrams: [flow], outDir, history });
+
+    const page = await read('d/flow.html');
+    const files = [...page.matchAll(/data-code="(v\/[0-9a-f]{16}\.txt)"/g)].map((m) => m[1] ?? '');
+    expect(files).toHaveLength(2);
+    expect(await read(join('d', files[0] ?? ''))).toBe('flowchart TD\n  A-->C');
+    expect(await read(join('d', files[1] ?? ''))).toBe('flowchart TD\n  A-->B');
+  });
+
+  it('lists uncommitted changes first when the working copy differs', async () => {
+    const history = new Map([['flow', [version('flowchart TD\n  A-->B', 1)]]]);
+    await buildSite({ diagrams: [flow], outDir, history });
+
+    const page = await read('d/flow.html');
+    const subjects = [...page.matchAll(/class="history-subject">([^<]*)</g)].map((m) => m[1]);
+    expect(subjects).toEqual(['Uncommitted changes', 'commit 1']);
+    expect(page).toContain('Working copy, not committed yet');
+  });
+
+  it('pre-renders every PlantUML version once, and keeps old failures out of errors', async () => {
+    const calls: string[] = [];
+    const counting: PlantUmlRenderer = {
+      name: 'counting',
+      render: async (code) => {
+        calls.push(code);
+        return fakePlantUml.render(code);
+      },
+    };
+    const history = new Map([
+      [
+        'context',
+        [
+          version('@startuml\nA -> C\n@enduml', 3),
+          version('@startuml\nbroken\n@enduml', 2),
+          version('@startuml\nA -> B\n@enduml', 1),
+        ],
+      ],
+    ]);
+    // Same code as the current version: shares its render.
+    const copy = { ...context, id: 'copy', path: 'copy.puml' };
+
+    const result = await buildSite({
+      diagrams: [context, copy],
+      outDir,
+      plantuml: counting,
+      history,
+    });
+
+    expect(calls).toHaveLength(3);
+    expect(result.errors).toEqual([]);
+    expect((await versionsDir()).filter((f) => f.endsWith('.svg'))).toHaveLength(2);
+
+    const page = await read('d/context.html');
+    expect([...page.matchAll(/data-image="v\/[0-9a-f]{16}\.svg"/g)]).toHaveLength(2);
+    expect(page).toContain('data-error="Syntax error on line 2"');
+    expect(page).toContain('class="history-item has-error"');
+  });
+
+  it('marks PlantUML versions as failed when no renderer is configured', async () => {
+    const history = new Map([['context', [version(context.code, 1)]]]);
+    await buildSite({ diagrams: [context], outDir, history });
+
+    expect(await read('d/context.html')).toMatch(
+      /data-error="PlantUML rendering is not configured/,
+    );
+  });
+
+  it('escapes commit details', async () => {
+    const history = new Map([
+      [
+        'flow',
+        [version(flow.code, 1, { subject: '<script>alert(1)</script>', author: '"><img src=x>' })],
+      ],
+    ]);
+    await buildSite({ diagrams: [flow], outDir, history });
+
+    const page = await read('d/flow.html');
+    expect(page).not.toContain('<script>alert');
+    expect(page).not.toContain('<img src=x>');
+  });
+
+  it('has no history panel when no history is given', async () => {
+    await buildSite({ diagrams: [flow], outDir });
+
+    const page = await read('d/flow.html');
+    expect(page).not.toContain('id="history"');
+    expect(page).not.toContain('data-action="history"');
+    await expect(versionsDir()).rejects.toThrow();
   });
 });
