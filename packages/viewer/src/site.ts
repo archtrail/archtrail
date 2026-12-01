@@ -12,7 +12,10 @@ export interface BuildSiteOptions {
   outDir: string;
   /** @defaultValue `'Architecture Diagrams'` */
   title?: string;
-  /** Accent color as a hex value. @defaultValue `'#4f46e5'` */
+  /**
+   * Accent colour as a hex value: marks the current version, the selection and links.
+   * @defaultValue `'#d23a26'` (redline)
+   */
   themeColor?: string;
   /**
    * Renders PlantUML diagrams at build time. Without one, PlantUML pages show the
@@ -48,7 +51,18 @@ export interface BuildSiteResult {
 }
 
 const ASSETS_DIR = fileURLToPath(new URL('../assets/', import.meta.url));
-const ASSET_FILES = ['viewer.css', 'viewer.js'] as const;
+const ASSET_FILES = [
+  'viewer.css',
+  'viewer.js',
+  'fonts/archivo-latin.woff2',
+  'fonts/archivo-latin-ext.woff2',
+  'fonts/plex-mono-400-latin.woff2',
+  'fonts/plex-mono-400-latin-ext.woff2',
+  'fonts/plex-mono-500-latin.woff2',
+  'fonts/plex-mono-500-latin-ext.woff2',
+  'fonts/OFL-Archivo.txt',
+  'fonts/OFL-IBM-Plex-Mono.txt',
+] as const;
 const HEX_COLOR = /^#(?:[0-9a-f]{3}|[0-9a-f]{4}|[0-9a-f]{6}|[0-9a-f]{8})$/i;
 /** Version files, relative to the diagram pages directory. */
 const VERSIONS_DIR = 'v';
@@ -61,19 +75,19 @@ export async function buildSite(options: BuildSiteOptions): Promise<BuildSiteRes
     diagrams,
     outDir,
     title = 'Architecture Diagrams',
-    themeColor = '#4f46e5',
+    themeColor = '#d23a26',
     plantuml,
     concurrency = 4,
     history,
   } = options;
 
   if (!HEX_COLOR.test(themeColor)) {
-    throw new Error(`themeColor must be a hex color such as #4f46e5, got: ${themeColor}`);
+    throw new Error(`themeColor must be a hex color such as #d23a26, got: ${themeColor}`);
   }
 
   const pagesDir = join(outDir, 'd');
   await mkdir(pagesDir, { recursive: true });
-  await mkdir(join(outDir, 'assets'), { recursive: true });
+  await mkdir(join(outDir, 'assets', 'fonts'), { recursive: true });
   await Promise.all(
     ASSET_FILES.map((file) => copyFile(join(ASSETS_DIR, file), join(outDir, 'assets', file))),
   );

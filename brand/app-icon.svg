@@ -1,17 +1,17 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none" role="img" aria-label="archtrail">
   <title>archtrail</title>
-  <rect width="64" height="64" rx="14" fill="#4f46e5"/>
+  <rect width="64" height="64" rx="12" fill="#1d2124"/>
   <g transform="translate(11 9) scale(.66)">
-  <path d="M9 56V33a23 23 0 0 1 46 0v23" stroke="#fff" stroke-opacity="0.25" stroke-width="2.5"/>
-  <circle cx="9.00" cy="56.00" r="2.70" fill="#fff" fill-opacity="0.50"/>
-  <circle cx="9.00" cy="42.84" r="2.91" fill="#fff" fill-opacity="0.56"/>
-  <circle cx="9.24" cy="29.70" r="3.13" fill="#fff" fill-opacity="0.63"/>
-  <circle cx="14.65" cy="17.90" r="3.34" fill="#fff" fill-opacity="0.69"/>
-  <circle cx="25.59" cy="10.91" r="3.55" fill="#fff" fill-opacity="0.75"/>
-  <circle cx="38.56" cy="10.96" r="3.76" fill="#fff" fill-opacity="0.81"/>
-  <circle cx="49.45" cy="18.02" r="3.98" fill="#fff" fill-opacity="0.88"/>
-  <circle cx="54.78" cy="29.85" r="4.19" fill="#fff" fill-opacity="0.94"/>
-  <circle cx="55.00" cy="43.00" r="4.40" fill="#fff"/>
-  <circle cx="55" cy="56" r="7.5" fill="#fbbf24"/>
+  <path d="M9 56V33a23 23 0 0 1 46 0v23" stroke="#f3f4f1" stroke-opacity="0.25" stroke-width="2.5"/>
+  <circle cx="9.00" cy="56.00" r="2.70" fill="#f3f4f1" fill-opacity="0.50"/>
+  <circle cx="9.00" cy="42.84" r="2.91" fill="#f3f4f1" fill-opacity="0.56"/>
+  <circle cx="9.24" cy="29.70" r="3.13" fill="#f3f4f1" fill-opacity="0.63"/>
+  <circle cx="14.65" cy="17.90" r="3.34" fill="#f3f4f1" fill-opacity="0.69"/>
+  <circle cx="25.59" cy="10.91" r="3.55" fill="#f3f4f1" fill-opacity="0.75"/>
+  <circle cx="38.56" cy="10.96" r="3.76" fill="#f3f4f1" fill-opacity="0.81"/>
+  <circle cx="49.45" cy="18.02" r="3.98" fill="#f3f4f1" fill-opacity="0.88"/>
+  <circle cx="54.78" cy="29.85" r="4.19" fill="#f3f4f1" fill-opacity="0.94"/>
+  <circle cx="55.00" cy="43.00" r="4.40" fill="#f3f4f1"/>
+  <circle cx="55" cy="56" r="7.5" fill="#d23a26"/>
   </g>
 </svg>

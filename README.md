@@ -13,8 +13,8 @@
 
 <p align="center">
   <a href="https://github.com/archtrail/archtrail/actions/workflows/ci.yml"><img src="https://github.com/archtrail/archtrail/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
-  <a href="LICENSE"><img src="https://img.shields.io/badge/License-Apache_2.0-4f46e5.svg" alt="License: Apache-2.0"></a>
-  <a href="https://archtrail.github.io/archtrail/"><img src="https://img.shields.io/badge/demo-live-f59e0b.svg" alt="Live demo"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-Apache_2.0-1d2124.svg" alt="License: Apache-2.0"></a>
+  <a href="https://archtrail.github.io/archtrail/"><img src="https://img.shields.io/badge/demo-live-d23a26.svg" alt="Live demo"></a>
 </p>
 
 <p align="center">
