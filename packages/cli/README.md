@@ -59,7 +59,7 @@ Finds every diagram under `dir` (default `docs/architecture`) and writes the sit
 
 Without a renderer, PlantUML pages show their source and an error; Mermaid always renders in the browser.
 
-### Rendering PlantUML
+### Rendering
 
 Pick one renderer:
 
@@ -68,6 +68,8 @@ Pick one renderer:
 | `--plantuml-jar`    | Java, and Graphviz for most diagram types | No                               |
 | `--kroki`           | A [Kroki](https://kroki.io) server        | Only to the Kroki server you run |
 | `--plantuml-server` | A PlantUML server                         | Only to the server you run       |
+
+The site always renders Mermaid in the browser. `validate` also renders Mermaid at build time, to find syntax errors, with the same choice: Kroki next to `--kroki`, and a headless browser next to a jar. The browser is `$ARCHTRAIL_BROWSER`, else Chrome or Edge installed on the machine, else Chrome Headless Shell, downloaded once to `~/.cache/archtrail/browsers`. A PlantUML server cannot render Mermaid; `--no-mermaid` skips the check.
 
 Kroki needs no Java or Graphviz where the site is built: run `docker run -p 8000:8000 yuzutech/kroki`, or a `yuzutech/kroki` service container in CI, and pass `--kroki http://localhost:8000`.
 
@@ -195,6 +197,7 @@ payments/refund.puml:1: error [plantuml-markers] @startuml has no @enduml.
 | `plantuml-markers` | error    | `@startuml` without `@enduml`, or mismatched markers                     |
 | `plantuml-markers` | warning  | No `@startuml`/`@enduml` at all (some renderers need them)               |
 | `plantuml-render`  | error    | A PlantUML syntax error. Only with a renderer configured                 |
+| `mermaid-render`   | error    | A Mermaid syntax error. Only with Kroki or a jar (headless browser)      |
 | `mermaid-type`     | warning  | A first line that is not a known Mermaid diagram type, often a typo      |
 | `duplicate-title`  | warning  | Two diagrams with the same title, which makes search results ambiguous   |
 
@@ -222,7 +225,7 @@ With `--format github`, issues become [workflow annotations](https://docs.github
 
 The workflow written by `archtrail init` already does this.
 
-Mermaid syntax inside a diagram is not checked yet: Mermaid renders in the browser, and a build-time Mermaid renderer is on the [roadmap](../../ROADMAP.md).
+With `--no-mermaid`, Mermaid diagrams are not rendered, only checked for a known diagram type.
 
 ## Exit codes
 

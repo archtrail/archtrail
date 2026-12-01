@@ -1,6 +1,6 @@
 import { join } from 'node:path';
 import { type DiagramSource, type ValidationIssue, validateDiagrams } from '@archtrail/core';
-import type { PlantUmlRenderer } from '@archtrail/viewer';
+import type { DiagramRenderer } from '@archtrail/viewer';
 import { annotation, issueTable, workspacePath, writeJobSummary } from './github.js';
 import { type CliIo, UsageError } from './io.js';
 import {
@@ -17,11 +17,14 @@ export const VALIDATE_HELP = `Usage: archtrail validate [dir] [options]
 Checks the diagrams in <dir> (default: ${DEFAULT_SOURCE_DIR}) without building a site:
 invalid metadata, missing required metadata (metadata.required in the config file),
 empty diagrams, unbalanced PlantUML @start/@end markers, unknown Mermaid diagram
-types and duplicate titles. With a PlantUML jar or server, PlantUML diagrams are
-also rendered, which finds syntax errors.
+types and duplicate titles. With a renderer, diagrams are also rendered, which finds
+syntax errors: PlantUML with the jar, PlantUML server or Kroki; Mermaid with Kroki, or
+next to a jar in a headless browser (ARCHTRAIL_BROWSER, a Chrome or Edge on the machine,
+or Chrome Headless Shell downloaded on first use).
 
 Options:
       --strict               Fail on warnings too
+      --no-mermaid           Do not render Mermaid to check its syntax
   -f, --format <name>        Output format (default: text):
                                text    one line per issue, then a summary
                                json    the whole result as JSON
@@ -38,6 +41,7 @@ Exit code 1 when there are errors (or warnings, with --strict).`;
 const VALIDATE_OPTIONS = {
   ...SOURCE_OPTIONS,
   strict: { type: 'boolean' },
+  mermaid: { type: 'boolean' },
   format: { type: 'string', short: 'f' },
   json: { type: 'boolean' },
 } as const;
@@ -55,7 +59,7 @@ export async function validateCommand(args: string[], io: CliIo): Promise<number
   }
 
   const format = outputFormat(values);
-  const { config, sourceDir, diagrams, metadataIssues, plantuml } = await loadProject(
+  const { config, sourceDir, diagrams, metadataIssues, plantuml, mermaid } = await loadProject(
     values,
     positionals,
     io,
@@ -66,7 +70,14 @@ export async function validateCommand(args: string[], io: CliIo): Promise<number
       ...(config?.metadata?.required && { requiredMetadata: config.metadata.required }),
     }),
   ];
-  const rendered = plantuml ? await renderPlantUml(diagrams, issues, plantuml) : 0;
+  let rendered = plantuml ? await renderAll(diagrams, issues, plantuml, 'plantuml') : 0;
+  if (mermaid && values.mermaid !== false) {
+    try {
+      rendered += await renderAll(diagrams, issues, mermaid, 'mermaid');
+    } finally {
+      await mermaid.close?.();
+    }
+  }
   if (!plantuml && diagrams.some((diagram) => diagram.format === 'plantuml')) {
     io.stderr(`warning: ${PLANTUML_SKIPPED} PlantUML syntax was not checked.`);
   }
@@ -102,9 +113,7 @@ export async function validateCommand(args: string[], io: CliIo): Promise<number
       '### archtrail validate',
       '',
       result,
-      ...(rendered > 0
-        ? ['', `${rendered} PlantUML diagrams rendered to check their syntax.`]
-        : []),
+      ...(rendered > 0 ? ['', `${rendered} diagrams rendered to check their syntax.`] : []),
       '',
       issueTable(sortByPath(issues), repoPath),
     ].join('\n'),
@@ -124,17 +133,18 @@ function outputFormat(values: { format?: string | undefined; json?: boolean | un
   return format as Format;
 }
 
-/** Renders every PlantUML diagram, adding a `plantuml-render` error for each failure. */
-async function renderPlantUml(
+/** Renders every diagram of `format`, adding a `<format>-render` error for each failure. */
+async function renderAll(
   diagrams: readonly DiagramSource[],
   issues: ValidationIssue[],
-  renderer: PlantUmlRenderer,
+  renderer: DiagramRenderer,
+  format: DiagramSource['format'],
 ): Promise<number> {
   // Diagrams that already failed a structural check would only fail again.
   const broken = new Set(
     issues.filter((issue) => issue.severity === 'error').map((issue) => issue.id),
   );
-  const queue = diagrams.filter((d) => d.format === 'plantuml' && !broken.has(d.id));
+  const queue = diagrams.filter((d) => d.format === format && !broken.has(d.id));
   const total = queue.length;
 
   const worker = async () => {
@@ -144,7 +154,7 @@ async function renderPlantUml(
       } catch (error) {
         issues.push({
           severity: 'error',
-          rule: 'plantuml-render',
+          rule: `${format}-render`,
           id: diagram.id,
           path: diagram.path,
           ...(diagram.line !== undefined && { line: diagram.line }),

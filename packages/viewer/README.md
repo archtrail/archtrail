@@ -51,6 +51,8 @@ PlantUML SVGs are embedded as images, so any script inside them never runs.
 
 Sites load nothing from other origins, so they work offline and behind a firewall. Every page sets a Content Security Policy (`CONTENT_SECURITY_POLICY`) that allows scripts only from the site itself: no CDN, no inline scripts. Inline styles stay allowed, because Mermaid writes a `<style>` element into each SVG. Mermaid's ESM build (about 5.6 MB, without source maps) is copied only into sites that have Mermaid diagrams, and a page downloads only the chunks its diagram type needs.
 
+For build-time Mermaid (syntax checks now, visual diffs later), `browserMermaidRenderer()` renders in headless Chrome with the bundled Mermaid version, the same SVG the site shows, and `krokiRenderer({ serverUrl, diagramType: 'mermaid' })` through Kroki. Close the browser renderer with `close()` when done.
+
 `cachedRenderer(renderer, { dir })` keeps rendered SVGs on disk, keyed by the code and the renderer's `cacheKey()`, so unchanged diagrams are not rendered again across builds. Failures are not cached. `pruneRenderCache(dir, days)` removes entries unused for that long.
 
 A diagram that fails to render still gets a page, showing the error and its source. `buildSite` returns every failure in `errors`.
