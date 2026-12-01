@@ -1,0 +1,18 @@
+@startuml
+component "Order Service" as Orders
+component Payments as "Payment Service"
+component Billing
+component Gateway as GW <<edge>> #lightblue
+[Web App] as Web
+[Back Office]
+() "Payments API" as PayApi
+() Events
+database "Orders DB" as OrdersDB
+queue "Order Events" as Bus
+interface REST
+actor Customer
+person "Support Agent" as Agent
+cloud "Payment Provider" as PSP
+storage Archive
+artifact "app.jar" as Jar
+@enduml

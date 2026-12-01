@@ -1,0 +1,115 @@
+{
+  "supported": true,
+  "model": {
+    "elements": [
+      {
+        "key": "order-service",
+        "label": "Order Service",
+        "alias": "Orders",
+        "kind": "component",
+        "line": 2
+      },
+      {
+        "key": "payment-service",
+        "label": "Payment Service",
+        "alias": "Payments",
+        "kind": "component",
+        "line": 3
+      },
+      {
+        "key": "billing",
+        "label": "Billing",
+        "kind": "component",
+        "line": 4
+      },
+      {
+        "key": "gateway",
+        "label": "Gateway",
+        "alias": "GW",
+        "kind": "component",
+        "line": 5
+      },
+      {
+        "key": "web-app",
+        "label": "Web App",
+        "alias": "Web",
+        "kind": "component",
+        "line": 6
+      },
+      {
+        "key": "back-office",
+        "label": "Back Office",
+        "kind": "component",
+        "line": 7
+      },
+      {
+        "key": "payments-api",
+        "label": "Payments API",
+        "alias": "PayApi",
+        "kind": "element",
+        "line": 8
+      },
+      {
+        "key": "events",
+        "label": "Events",
+        "kind": "element",
+        "line": 9
+      },
+      {
+        "key": "orders-db",
+        "label": "Orders DB",
+        "alias": "OrdersDB",
+        "kind": "database",
+        "line": 10
+      },
+      {
+        "key": "order-events",
+        "label": "Order Events",
+        "alias": "Bus",
+        "kind": "queue",
+        "line": 11
+      },
+      {
+        "key": "rest",
+        "label": "REST",
+        "kind": "element",
+        "line": 12
+      },
+      {
+        "key": "customer",
+        "label": "Customer",
+        "kind": "person",
+        "line": 13
+      },
+      {
+        "key": "support-agent",
+        "label": "Support Agent",
+        "alias": "Agent",
+        "kind": "person",
+        "line": 14
+      },
+      {
+        "key": "payment-provider",
+        "label": "Payment Provider",
+        "alias": "PSP",
+        "kind": "element",
+        "line": 15
+      },
+      {
+        "key": "archive",
+        "label": "Archive",
+        "kind": "database",
+        "line": 16
+      },
+      {
+        "key": "app-jar",
+        "label": "app.jar",
+        "alias": "Jar",
+        "kind": "element",
+        "line": 17
+      }
+    ],
+    "relations": [],
+    "skipped": []
+  }
+}

@@ -1,0 +1,23 @@
+@startuml
+node "Kubernetes Cluster" as K8s {
+  node "orders-pod" as Pod {
+    component "Order Service" as Orders
+  }
+  database "PostgreSQL" as Db
+}
+rectangle "Commerce Platform" {
+  component Web
+}
+cloud "AWS" {
+  storage "S3 Bucket" as S3
+}
+package Shared {
+  [Logging]
+}
+together {
+  component A
+  component B
+}
+Orders --> Db
+Web --> Orders
+@enduml

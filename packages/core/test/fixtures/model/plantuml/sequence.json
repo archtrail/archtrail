@@ -1,0 +1,102 @@
+{
+  "supported": true,
+  "model": {
+    "elements": [
+      {
+        "key": "customer",
+        "label": "Customer",
+        "alias": "C",
+        "kind": "person",
+        "line": 3
+      },
+      {
+        "key": "web-app",
+        "label": "Web App",
+        "alias": "Web",
+        "kind": "element",
+        "line": 4
+      },
+      {
+        "key": "orders",
+        "label": "Orders",
+        "kind": "element",
+        "line": 5
+      },
+      {
+        "key": "orders-db",
+        "label": "Orders DB",
+        "alias": "Db",
+        "kind": "database",
+        "line": 6
+      },
+      {
+        "key": "events",
+        "label": "Events",
+        "kind": "queue",
+        "line": 7
+      },
+      {
+        "key": "payments",
+        "label": "Payments",
+        "kind": "element",
+        "line": 16
+      }
+    ],
+    "relations": [
+      {
+        "from": "customer",
+        "to": "web-app",
+        "label": "Place order",
+        "line": 8
+      },
+      {
+        "from": "web-app",
+        "to": "orders",
+        "label": "POST /orders",
+        "line": 9
+      },
+      {
+        "from": "orders",
+        "to": "orders-db",
+        "label": "INSERT",
+        "line": 10
+      },
+      {
+        "from": "orders-db",
+        "to": "orders",
+        "line": 11
+      },
+      {
+        "from": "orders",
+        "to": "events",
+        "label": "OrderPlaced",
+        "line": 12
+      },
+      {
+        "from": "orders",
+        "to": "web-app",
+        "label": "201 Created",
+        "line": 13
+      },
+      {
+        "from": "orders",
+        "to": "web-app",
+        "label": "late reply",
+        "line": 14
+      },
+      {
+        "from": "orders",
+        "to": "orders",
+        "label": "validate",
+        "line": 15
+      },
+      {
+        "from": "web-app",
+        "to": "payments",
+        "label": "implicit participant",
+        "line": 16
+      }
+    ],
+    "skipped": []
+  }
+}

@@ -1,0 +1,175 @@
+{
+  "supported": true,
+  "model": {
+    "elements": [
+      {
+        "key": "web",
+        "label": "Web",
+        "kind": "element",
+        "line": 2
+      },
+      {
+        "key": "orders",
+        "label": "Orders",
+        "kind": "element",
+        "line": 2
+      },
+      {
+        "key": "payments",
+        "label": "Payments",
+        "kind": "element",
+        "line": 3
+      },
+      {
+        "key": "fraud",
+        "label": "Fraud",
+        "kind": "element",
+        "line": 4
+      },
+      {
+        "key": "ledger",
+        "label": "Ledger",
+        "kind": "element",
+        "line": 5
+      },
+      {
+        "key": "events",
+        "label": "Events",
+        "kind": "element",
+        "line": 6
+      },
+      {
+        "key": "cache",
+        "label": "Cache",
+        "kind": "element",
+        "line": 7
+      },
+      {
+        "key": "search",
+        "label": "Search",
+        "kind": "element",
+        "line": 8
+      },
+      {
+        "key": "registry",
+        "label": "Registry",
+        "kind": "element",
+        "line": 9
+      },
+      {
+        "key": "invoicing",
+        "label": "Invoicing",
+        "kind": "element",
+        "line": 10
+      },
+      {
+        "key": "billing",
+        "label": "Billing",
+        "kind": "element",
+        "line": 10
+      },
+      {
+        "key": "web-app",
+        "label": "Web App",
+        "kind": "component",
+        "line": 11
+      },
+      {
+        "key": "order-service",
+        "label": "Order Service",
+        "kind": "component",
+        "line": 11
+      },
+      {
+        "key": "payments-api",
+        "label": "Payments API",
+        "kind": "element",
+        "line": 12
+      },
+      {
+        "key": "customer",
+        "label": "Customer",
+        "kind": "person",
+        "line": 13
+      },
+      {
+        "key": "mobile-app",
+        "label": "Mobile App",
+        "kind": "element",
+        "line": 14
+      }
+    ],
+    "relations": [
+      {
+        "from": "web",
+        "to": "orders",
+        "line": 2
+      },
+      {
+        "from": "orders",
+        "to": "payments",
+        "label": "authorize",
+        "line": 3
+      },
+      {
+        "from": "orders",
+        "to": "fraud",
+        "label": "screen",
+        "line": 4
+      },
+      {
+        "from": "ledger",
+        "to": "payments",
+        "label": "posts to",
+        "line": 5
+      },
+      {
+        "from": "orders",
+        "to": "events",
+        "line": 6
+      },
+      {
+        "from": "orders",
+        "to": "cache",
+        "line": 7
+      },
+      {
+        "from": "orders",
+        "to": "search",
+        "line": 8
+      },
+      {
+        "from": "orders",
+        "to": "registry",
+        "line": 9
+      },
+      {
+        "from": "invoicing",
+        "to": "billing",
+        "line": 10
+      },
+      {
+        "from": "web-app",
+        "to": "order-service",
+        "label": "HTTPS",
+        "line": 11
+      },
+      {
+        "from": "payments-api",
+        "to": "payments",
+        "line": 12
+      },
+      {
+        "from": "customer",
+        "to": "web-app",
+        "line": 13
+      },
+      {
+        "from": "mobile-app",
+        "to": "web",
+        "line": 14
+      }
+    ],
+    "skipped": []
+  }
+}

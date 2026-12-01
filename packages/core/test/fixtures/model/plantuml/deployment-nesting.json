@@ -1,0 +1,103 @@
+{
+  "supported": true,
+  "model": {
+    "elements": [
+      {
+        "key": "kubernetes-cluster",
+        "label": "Kubernetes Cluster",
+        "alias": "K8s",
+        "kind": "node",
+        "line": 2
+      },
+      {
+        "key": "orders-pod",
+        "label": "orders-pod",
+        "alias": "Pod",
+        "kind": "node",
+        "line": 3,
+        "parent": "kubernetes-cluster"
+      },
+      {
+        "key": "order-service",
+        "label": "Order Service",
+        "alias": "Orders",
+        "kind": "component",
+        "line": 4,
+        "parent": "orders-pod"
+      },
+      {
+        "key": "postgresql",
+        "label": "PostgreSQL",
+        "alias": "Db",
+        "kind": "database",
+        "line": 6,
+        "parent": "kubernetes-cluster"
+      },
+      {
+        "key": "commerce-platform",
+        "label": "Commerce Platform",
+        "kind": "boundary",
+        "line": 8
+      },
+      {
+        "key": "web",
+        "label": "Web",
+        "kind": "component",
+        "line": 9,
+        "parent": "commerce-platform"
+      },
+      {
+        "key": "aws",
+        "label": "AWS",
+        "kind": "boundary",
+        "line": 11
+      },
+      {
+        "key": "s3-bucket",
+        "label": "S3 Bucket",
+        "alias": "S3",
+        "kind": "database",
+        "line": 12,
+        "parent": "aws"
+      },
+      {
+        "key": "shared",
+        "label": "Shared",
+        "kind": "boundary",
+        "line": 14
+      },
+      {
+        "key": "logging",
+        "label": "Logging",
+        "kind": "component",
+        "line": 15,
+        "parent": "shared"
+      },
+      {
+        "key": "a",
+        "label": "A",
+        "kind": "component",
+        "line": 18
+      },
+      {
+        "key": "b",
+        "label": "B",
+        "kind": "component",
+        "line": 19
+      }
+    ],
+    "relations": [
+      {
+        "from": "order-service",
+        "to": "postgresql",
+        "line": 21
+      },
+      {
+        "from": "web",
+        "to": "order-service",
+        "line": 22
+      }
+    ],
+    "skipped": []
+  }
+}

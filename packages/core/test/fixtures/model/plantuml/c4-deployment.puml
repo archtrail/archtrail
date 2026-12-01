@@ -1,0 +1,12 @@
+@startuml
+!include <C4/C4_Deployment>
+Deployment_Node(aws, "AWS", "Amazon Web Services") {
+  Deployment_Node_L(eks, "EKS", "Kubernetes 1.30") {
+    Container(api, "Orders API", "Java")
+  }
+  Node(rds, "RDS", "PostgreSQL 16") {
+    ContainerDb(db, "Orders DB", "PostgreSQL")
+  }
+}
+Rel(api, db, "Reads", "JDBC")
+@enduml

@@ -1,0 +1,23 @@
+@startuml
+!include <C4/C4_Container>
+Person(customer, "Customer")
+System_Boundary(shop, "Online Shop") {
+  Container(web, "Web App", "React", "Storefront")
+  Container(api, "Orders API", "Java, Spring Boot", "Takes orders")
+  ContainerDb(db, "Orders DB", "PostgreSQL", "Stores orders")
+  ContainerQueue(events, "Order Events", "Kafka")
+  Container_Boundary(payments, "Payments") {
+    Component(auth, "Authorizer", "Java")
+    ComponentDb(ledger, "Ledger", "PostgreSQL")
+  }
+}
+Container_Ext(psp, "Payment Provider", $descr="External PSP", $techn="REST")
+Rel(customer, web, "Uses", "HTTPS")
+Rel(web, api, "Calls", "JSON/HTTPS")
+Rel_R(api, db, "Reads and writes", "JDBC")
+Rel(api, events, "Publishes")
+Rel(api, auth, "Authorizes payment")
+Rel(auth, psp, "Charges card")
+AddElementTag("legacy", $bgColor="#999")
+UpdateRelStyle(web, api, $textColor="red")
+@enduml

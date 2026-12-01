@@ -1,0 +1,51 @@
+{
+  "supported": true,
+  "model": {
+    "elements": [
+      {
+        "key": "a",
+        "label": "A",
+        "kind": "component",
+        "line": 2
+      },
+      {
+        "key": "b",
+        "label": "B",
+        "kind": "element",
+        "line": 3
+      },
+      {
+        "key": "c",
+        "label": "C",
+        "kind": "element",
+        "line": 7
+      }
+    ],
+    "relations": [
+      {
+        "from": "a",
+        "to": "b",
+        "line": 3
+      },
+      {
+        "from": "b",
+        "to": "c",
+        "line": 7
+      }
+    ],
+    "skipped": [
+      {
+        "line": 4,
+        "text": "this is not valid"
+      },
+      {
+        "line": 5,
+        "text": "}"
+      },
+      {
+        "line": 6,
+        "text": "component \"Unclosed"
+      }
+    ]
+  }
+}

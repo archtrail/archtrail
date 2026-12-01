@@ -29,6 +29,9 @@ export interface ModelElement {
   kind: ElementKind;
   /** Key of the enclosing boundary (subgraph, package, system boundary). */
   parent?: string;
+  /** Technology, when the diagram states one (C4 `$techn`). */
+  technology?: string;
+  description?: string;
   /** Line of the source file where the element first appears. */
   line: number;
 }
@@ -39,7 +42,8 @@ export interface ModelRelation {
   from: string;
   /** Key of the target element. */
   to: string;
-  label?: string | undefined;
+  label?: string;
+  technology?: string;
   /** Line of the source file where the relation is declared. */
   line: number;
 }
@@ -66,28 +70,24 @@ export type ModelResult =
   | { supported: true; model: DiagramModel }
   | { supported: false; reason: string };
 
-interface NodeDraft {
-  id: string;
-  label?: string | undefined;
-  kind?: ElementKind | undefined;
-  parent?: string | undefined;
-  line: number;
-}
-
-interface RelationDraft {
-  from: string;
-  to: string;
-  label?: string | undefined;
-  line: number;
-}
-
 export interface Declaration {
   label?: string | undefined;
   kind?: ElementKind | undefined;
   /** Local id of the enclosing boundary. */
   parent?: string | undefined;
+  technology?: string | undefined;
+  description?: string | undefined;
   line: number;
 }
+
+export interface RelationDetails {
+  label?: string | undefined;
+  technology?: string | undefined;
+  line: number;
+}
+
+type NodeDraft = Declaration & { id: string };
+type RelationDraft = RelationDetails & { from: string; to: string };
 
 /**
  * Collects elements by their local id (the id used inside one diagram) and resolves
@@ -108,9 +108,9 @@ export class ModelBuilder {
     }
     if (declaration.label !== undefined) existing.label = declaration.label;
     if (declaration.kind !== undefined) existing.kind = declaration.kind;
-    if (existing.parent === undefined && declaration.parent !== undefined) {
-      existing.parent = declaration.parent;
-    }
+    existing.parent ??= declaration.parent;
+    existing.technology ??= declaration.technology;
+    existing.description ??= declaration.description;
     return id;
   }
 
@@ -119,10 +119,10 @@ export class ModelBuilder {
   }
 
   /** Adds a relation between two local ids, declaring either end if it is new. */
-  relate(from: string, to: string, label: string | undefined, line: number): void {
-    if (!this.nodes.has(from)) this.declare(from, { line });
-    if (!this.nodes.has(to)) this.declare(to, { line });
-    this.relations.push({ from, to, line, ...(label && { label }) });
+  relate(from: string, to: string, details: RelationDetails): void {
+    if (!this.nodes.has(from)) this.declare(from, { line: details.line });
+    if (!this.nodes.has(to)) this.declare(to, { line: details.line });
+    this.relations.push({ from, to, ...details });
   }
 
   skip(line: number, text: string): void {
@@ -145,6 +145,8 @@ export class ModelBuilder {
         label,
         ...(node.id !== label && { alias: node.id }),
         kind: node.kind ?? 'element',
+        ...(node.technology && { technology: node.technology }),
+        ...(node.description && { description: node.description }),
         line: node.line,
       });
     }
@@ -157,10 +159,11 @@ export class ModelBuilder {
 
     return {
       elements: [...elements.values()],
-      relations: this.relations.map(({ from, to, label, line }) => ({
+      relations: this.relations.map(({ from, to, label, technology, line }) => ({
         from: keyOf.get(from) ?? toId(from),
         to: keyOf.get(to) ?? toId(to),
         ...(label && { label }),
+        ...(technology && { technology }),
         line,
       })),
       skipped: this.skipped,

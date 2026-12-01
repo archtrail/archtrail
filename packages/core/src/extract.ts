@@ -1,5 +1,6 @@
 import { extractMermaidModel } from './mermaid-model.js';
 import type { ModelResult } from './model.js';
+import { extractPlantumlModel } from './plantuml-model.js';
 import type { DiagramSource } from './types.js';
 
 /**
@@ -12,5 +13,5 @@ export function extractModel(
 ): ModelResult {
   const firstLine = diagram.line ?? 1;
   if (diagram.format === 'mermaid') return extractMermaidModel(diagram.code, firstLine);
-  return { supported: false, reason: 'PlantUML model extraction is not supported yet' };
+  return extractPlantumlModel(diagram.code, firstLine);
 }

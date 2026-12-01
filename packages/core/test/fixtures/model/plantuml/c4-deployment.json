@@ -1,0 +1,61 @@
+{
+  "supported": true,
+  "model": {
+    "elements": [
+      {
+        "key": "aws",
+        "label": "AWS",
+        "alias": "aws",
+        "kind": "node",
+        "technology": "Amazon Web Services",
+        "line": 3
+      },
+      {
+        "key": "eks",
+        "label": "EKS",
+        "alias": "eks",
+        "kind": "node",
+        "technology": "Kubernetes 1.30",
+        "line": 4,
+        "parent": "aws"
+      },
+      {
+        "key": "orders-api",
+        "label": "Orders API",
+        "alias": "api",
+        "kind": "container",
+        "technology": "Java",
+        "line": 5,
+        "parent": "eks"
+      },
+      {
+        "key": "rds",
+        "label": "RDS",
+        "alias": "rds",
+        "kind": "node",
+        "technology": "PostgreSQL 16",
+        "line": 7,
+        "parent": "aws"
+      },
+      {
+        "key": "orders-db",
+        "label": "Orders DB",
+        "alias": "db",
+        "kind": "database",
+        "technology": "PostgreSQL",
+        "line": 8,
+        "parent": "rds"
+      }
+    ],
+    "relations": [
+      {
+        "from": "orders-api",
+        "to": "orders-db",
+        "label": "Reads",
+        "technology": "JDBC",
+        "line": 11
+      }
+    ],
+    "skipped": []
+  }
+}

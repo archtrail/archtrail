@@ -1,0 +1,7 @@
+@startuml
+class Order {
+  id: String
+}
+class Line
+Order *-- Line
+@enduml

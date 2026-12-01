@@ -1,0 +1,15 @@
+@startuml
+Web --> Orders
+Orders -> Payments : authorize
+Orders ..> Fraud : screen
+Payments <-- Ledger : posts to
+Orders -[#red]-> Events
+Orders -up-> Cache
+Orders -left- Search
+Orders --o Registry
+Billing <|-- Invoicing
+[Web App] --> [Order Service] : HTTPS
+() "Payments API" - Payments
+:Customer: --> [Web App]
+"Mobile App" --> Web
+@enduml

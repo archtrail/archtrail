@@ -1,0 +1,87 @@
+{
+  "supported": true,
+  "model": {
+    "elements": [
+      {
+        "key": "customer",
+        "label": "Customer",
+        "alias": "customer",
+        "kind": "person",
+        "description": "A customer of the shop",
+        "line": 5
+      },
+      {
+        "key": "support-agent",
+        "label": "Support Agent",
+        "alias": "agent",
+        "kind": "person",
+        "line": 6
+      },
+      {
+        "key": "online-shop",
+        "label": "Online Shop",
+        "alias": "shop",
+        "kind": "system",
+        "description": "Lets customers buy things",
+        "line": 7
+      },
+      {
+        "key": "payment-provider",
+        "label": "Payment Provider",
+        "alias": "psp",
+        "kind": "system",
+        "description": "Card payments",
+        "line": 8
+      },
+      {
+        "key": "data-warehouse",
+        "label": "Data Warehouse",
+        "alias": "dw",
+        "kind": "database",
+        "line": 9
+      },
+      {
+        "key": "event-bus",
+        "label": "Event Bus",
+        "alias": "bus",
+        "kind": "queue",
+        "line": 10
+      }
+    ],
+    "relations": [
+      {
+        "from": "customer",
+        "to": "online-shop",
+        "label": "Buys from",
+        "technology": "HTTPS",
+        "line": 11
+      },
+      {
+        "from": "online-shop",
+        "to": "payment-provider",
+        "label": "Takes payments using",
+        "line": 12
+      },
+      {
+        "from": "online-shop",
+        "to": "support-agent",
+        "label": "Notifies",
+        "line": 13
+      },
+      {
+        "from": "online-shop",
+        "to": "data-warehouse",
+        "label": "Syncs",
+        "line": 14
+      },
+      {
+        "from": "online-shop",
+        "to": "event-bus",
+        "label": "Publishes",
+        "technology": "Kafka",
+        "line": 15
+      }
+    ],
+    "skipped": []
+  }
+}

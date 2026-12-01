@@ -48,10 +48,15 @@ describe('extractModel', () => {
     expect(result.supported && result.model.elements[0]).toMatchObject({ key: 'a', line: 2 });
   });
 
-  it('does not extract PlantUML yet', () => {
-    expect(extractModel({ format: 'plantuml', code: '@startuml\n@enduml' })).toEqual({
-      supported: false,
-      reason: 'PlantUML model extraction is not supported yet',
+  it('reports PlantUML lines of the source file', () => {
+    const result = extractModel({
+      format: 'plantuml',
+      code: '@startuml\nA -> B\n@enduml',
+      line: 5,
+    });
+    expect(result).toMatchObject({
+      supported: true,
+      model: { relations: [{ from: 'a', to: 'b', line: 6 }] },
     });
   });
 });
@@ -61,7 +66,7 @@ describe('ModelBuilder', () => {
     const builder = new ModelBuilder();
     builder.declare('pay', { label: 'Payment Service', line: 1 });
     builder.declare('payments', { label: 'payment  service', kind: 'container', line: 2 });
-    builder.relate('pay', 'payments', 'self', 3);
+    builder.relate('pay', 'payments', { label: 'self', line: 3 });
     expect(builder.build()).toEqual({
       elements: [
         {
@@ -81,7 +86,7 @@ describe('ModelBuilder', () => {
     const builder = new ModelBuilder();
     builder.declare('box', { label: 'Box', kind: 'boundary', line: 1 });
     builder.declare('other', { label: 'Other', kind: 'boundary', line: 1 });
-    builder.relate('a', 'b', undefined, 2);
+    builder.relate('a', 'b', { line: 2 });
     builder.declare('a', { label: 'Alpha', parent: 'box', line: 3 });
     builder.declare('a', { parent: 'other', line: 4 });
     const { elements } = builder.build();
