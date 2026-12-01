@@ -1,0 +1,13 @@
+flowchart TB
+    subgraph cloud[Cloud Platform]
+        api[API]
+        subgraph data [Data Tier]
+            db[(Database)]
+        end
+    end
+    subgraph On Premises
+        legacy[Legacy ERP]
+    end
+    api --> db
+    api --> legacy
+    client[Client] --> cloud

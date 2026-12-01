@@ -1,0 +1,15 @@
+---
+title: Ignored statements
+config:
+  theme: neutral
+---
+%%{init: {"flowchart": {"curve": "basis"}}}%%
+flowchart LR
+    %% a comment
+    a[A] --> b[B]; b --> c[C]
+    classDef important fill:#f96
+    class a important
+    style b fill:#bbf
+    linkStyle 0 stroke:#ff3
+    click a "https://example.com"
+    accTitle: Accessible title

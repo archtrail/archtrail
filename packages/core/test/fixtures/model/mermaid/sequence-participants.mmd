@@ -1,0 +1,8 @@
+sequenceDiagram
+    actor User
+    participant Web as Web App
+    participant API
+    participant DB@{ "type": "database" } as Orders DB
+    participant Bus@{ "type": "queue" }
+    create participant Worker as Background Worker
+    User->>Web: Open page

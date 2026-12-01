@@ -1,0 +1,29 @@
+{
+  "supported": true,
+  "model": {
+    "elements": [
+      {
+        "key": "start",
+        "label": "Start",
+        "alias": "a",
+        "kind": "element",
+        "line": 1
+      },
+      {
+        "key": "finish",
+        "label": "Finish",
+        "alias": "b",
+        "kind": "element",
+        "line": 1
+      }
+    ],
+    "relations": [
+      {
+        "from": "start",
+        "to": "finish",
+        "line": 1
+      }
+    ],
+    "skipped": []
+  }
+}

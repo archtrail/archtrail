@@ -1,0 +1,97 @@
+{
+  "supported": true,
+  "model": {
+    "elements": [
+      {
+        "key": "web",
+        "label": "Web",
+        "alias": "a",
+        "kind": "element",
+        "line": 2
+      },
+      {
+        "key": "api",
+        "label": "API",
+        "alias": "b",
+        "kind": "element",
+        "line": 2
+      },
+      {
+        "key": "db",
+        "label": "DB",
+        "alias": "c",
+        "kind": "database",
+        "line": 2
+      },
+      {
+        "key": "x",
+        "label": "x",
+        "kind": "element",
+        "line": 3
+      },
+      {
+        "key": "y",
+        "label": "y",
+        "kind": "element",
+        "line": 3
+      },
+      {
+        "key": "z",
+        "label": "z",
+        "kind": "element",
+        "line": 3
+      },
+      {
+        "key": "p",
+        "label": "p",
+        "kind": "element",
+        "line": 4
+      },
+      {
+        "key": "q",
+        "label": "q",
+        "kind": "element",
+        "line": 4
+      },
+      {
+        "key": "r",
+        "label": "r",
+        "kind": "element",
+        "line": 4
+      }
+    ],
+    "relations": [
+      {
+        "from": "web",
+        "to": "api",
+        "line": 2
+      },
+      {
+        "from": "api",
+        "to": "db",
+        "line": 2
+      },
+      {
+        "from": "x",
+        "to": "z",
+        "line": 3
+      },
+      {
+        "from": "y",
+        "to": "z",
+        "line": 3
+      },
+      {
+        "from": "p",
+        "to": "q",
+        "line": 4
+      },
+      {
+        "from": "p",
+        "to": "r",
+        "line": 4
+      }
+    ],
+    "skipped": []
+  }
+}

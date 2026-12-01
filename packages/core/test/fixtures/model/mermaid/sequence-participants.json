@@ -1,0 +1,55 @@
+{
+  "supported": true,
+  "model": {
+    "elements": [
+      {
+        "key": "user",
+        "label": "User",
+        "kind": "person",
+        "line": 2
+      },
+      {
+        "key": "web-app",
+        "label": "Web App",
+        "alias": "Web",
+        "kind": "element",
+        "line": 3
+      },
+      {
+        "key": "api",
+        "label": "API",
+        "kind": "element",
+        "line": 4
+      },
+      {
+        "key": "orders-db",
+        "label": "Orders DB",
+        "alias": "DB",
+        "kind": "database",
+        "line": 5
+      },
+      {
+        "key": "bus",
+        "label": "Bus",
+        "kind": "queue",
+        "line": 6
+      },
+      {
+        "key": "background-worker",
+        "label": "Background Worker",
+        "alias": "Worker",
+        "kind": "element",
+        "line": 7
+      }
+    ],
+    "relations": [
+      {
+        "from": "user",
+        "to": "web-app",
+        "label": "Open page",
+        "line": 8
+      }
+    ],
+    "skipped": []
+  }
+}

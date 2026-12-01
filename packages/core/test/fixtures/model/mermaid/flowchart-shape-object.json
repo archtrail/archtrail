@@ -1,0 +1,29 @@
+{
+  "supported": true,
+  "model": {
+    "elements": [
+      {
+        "key": "orders-db",
+        "label": "Orders DB",
+        "alias": "orders",
+        "kind": "database",
+        "line": 2
+      },
+      {
+        "key": "api",
+        "label": "API",
+        "alias": "api",
+        "kind": "element",
+        "line": 3
+      }
+    ],
+    "relations": [
+      {
+        "from": "api",
+        "to": "orders-db",
+        "line": 4
+      }
+    ],
+    "skipped": []
+  }
+}

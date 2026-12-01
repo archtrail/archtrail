@@ -1,0 +1,4 @@
+{
+  "supported": false,
+  "reason": "Mermaid \"gantt\" diagrams are outside the supported syntax subset (flowchart, sequenceDiagram)"
+}

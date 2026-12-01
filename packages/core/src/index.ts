@@ -4,6 +4,7 @@ export {
   discoverDiagrams,
   discoverProject,
 } from './discover.js';
+export { extractModel } from './extract.js';
 export { compileIgnore } from './glob.js';
 export {
   type DiagramHistory,
@@ -24,6 +25,14 @@ export {
   METADATA_FILES,
   type MetadataField,
 } from './metadata.js';
+export type {
+  DiagramModel,
+  ElementKind,
+  ModelElement,
+  ModelRelation,
+  ModelResult,
+  SkippedStatement,
+} from './model.js';
 export { DEFAULT_CATEGORY, isDiagramFile, parseDiagramFile, toId } from './parse.js';
 export { type RepositoryInfo, readRepositoryInfo, toWebUrl } from './repository.js';
 export type { DiagramFormat, DiagramMetadata, DiagramSource } from './types.js';
