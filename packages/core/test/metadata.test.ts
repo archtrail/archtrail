@@ -100,7 +100,7 @@ describe('metadata', () => {
     expect(issues).toEqual([
       expect.stringMatching(/^error notes\.md: Invalid front matter/),
       'error architecture.yml: "owner" must be a non-empty string.',
-      'error architecture.yml: Unknown key "team". Known keys: owner, domain, tags.',
+      'error architecture.yml: Unknown key "team". Known keys: owner, domain, tags, diagrams, elements.',
       expect.stringMatching(/^error broken\/architecture\.yaml: Invalid YAML/),
       'error list/architecture.yml: Expected a mapping of keys to values.',
       'warning architecture.yml: "diagrams" names gone.mmd, which is not a diagram file in this directory.',
@@ -121,6 +121,48 @@ describe('metadata', () => {
       'error architecture.yml: "diagrams" must map file names to metadata.',
       'error sub/architecture.yml: "diagrams.a.mmd" must be a mapping with owner, domain, tags.',
       'error sub/architecture.yml: "diagrams.b.mmd.tags" must be a list of non-empty strings.',
+    ]);
+  });
+});
+
+describe('elements', () => {
+  it('reads synonyms and distinct names from every architecture.yml, for the whole project', async () => {
+    await write('architecture.yml', 'elements:\n  synonyms:\n    Orders DB: [PostgreSQL]\n');
+    await write(
+      'payments/architecture.yml',
+      'owner: payments-team\nelements:\n  distinct:\n    - [Web App, Web API]\n',
+    );
+    await write('payments/flow.mmd', 'flowchart TD');
+    const { diagrams, issues, identity } = await discoverProject(root);
+    expect(issues).toEqual([]);
+    expect(diagrams[0]?.metadata).toEqual({ owner: 'payments-team' });
+    expect(identity.synonyms).toEqual(new Map([['postgresql', 'orders-db']]));
+    expect(identity.distinct).toEqual(new Set(['web-api web-app']));
+    expect(identity.groups.map((group) => group.path)).toEqual([
+      'architecture.yml',
+      'payments/architecture.yml',
+    ]);
+  });
+
+  it('reports invalid and contradicting entries', async () => {
+    await write(
+      'architecture.yml',
+      'elements:\n  synonyms:\n    Orders DB: [PostgreSQL]\n    Ledger: [PostgreSQL]\n  distinct: Web App\n',
+    );
+    await write('flow.mmd', 'flowchart TD');
+    const { issues } = await discoverProject(root);
+    expect(issues.map((issue) => `${issue.severity} ${issue.rule} ${issue.path}`)).toEqual([
+      'error metadata architecture.yml',
+      'error elements architecture.yml',
+    ]);
+  });
+
+  it('is not a per-diagram key', async () => {
+    await write('architecture.yml', 'diagrams:\n  flow.mmd:\n    elements: {}\n');
+    await write('flow.mmd', 'flowchart TD');
+    const { issues } = await metadataOf();
+    expect(issues).toEqual([
+      'error architecture.yml: Unknown key "diagrams.flow.mmd.elements". Known keys: owner, domain, tags.',
     ]);
   });
 });

@@ -51,6 +51,8 @@ interface SourceLine {
 /** Multi-line constructs that carry no model: skipped from start to end. */
 const BLOCKS: readonly [RegExp, RegExp][] = [
   [/^\/'/, /'\/\s*$/],
+  // Another diagram in the same file (`@startmindmap` … `@endmindmap`).
+  [/^@start(?!uml\b)\w+/i, /^@end\w+/i],
   // `note left of A` without `: text` and without a quoted text runs to `end note`.
   [/^[hr]?note\b[^:"]*$/i, /^end\s?[hr]?note\b/i],
   [
@@ -65,7 +67,7 @@ const BLOCKS: readonly [RegExp, RegExp][] = [
 
 const IGNORED = new RegExp(
   [
-    String.raw`^@(?:start|end)uml\b`,
+    String.raw`^@(?:start|end)\w+`,
     "^'",
     String.raw`^\/'.*'\/$`,
     '^!',

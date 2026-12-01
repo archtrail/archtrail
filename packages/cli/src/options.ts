@@ -1,6 +1,11 @@
 import { resolve } from 'node:path';
 import { type ParseArgsConfig, parseArgs } from 'node:util';
-import { type DiagramSource, discoverProject, type ValidationIssue } from '@archtrail/core';
+import {
+  type DiagramSource,
+  discoverProject,
+  type ElementIdentity,
+  type ValidationIssue,
+} from '@archtrail/core';
 import {
   browserMermaidRenderer,
   type CachedPlantUmlRenderer,
@@ -70,6 +75,8 @@ export interface Project {
   diagrams: DiagramSource[];
   /** Problems in metadata files and front matter. */
   metadataIssues: ValidationIssue[];
+  /** Synonyms and distinct element names from `architecture.yml` files. */
+  identity: ElementIdentity;
   /** Reads and writes the render cache, unless it is turned off. */
   plantuml: CachedPlantUmlRenderer | PlantUmlRenderer | undefined;
   /**
@@ -120,12 +127,16 @@ export async function loadProject(
   const plantuml = cached(renderer);
   const mermaid = cached(choice && mermaidRenderer(choice, io));
 
-  const { diagrams, issues: metadataIssues } = await discoverProject(sourceDir, {
+  const {
+    diagrams,
+    issues: metadataIssues,
+    identity,
+  } = await discoverProject(sourceDir, {
     ...(config?.ignore && { ignore: config.ignore }),
   });
   if (diagrams.length === 0) io.stderr(`warning: no diagrams found in ${sourceDir}`);
 
-  return { config, sourceDir, diagrams, metadataIssues, plantuml, mermaid, cacheDir };
+  return { config, sourceDir, diagrams, metadataIssues, identity, plantuml, mermaid, cacheDir };
 }
 
 type RendererChoice =

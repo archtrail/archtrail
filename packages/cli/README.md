@@ -157,6 +157,20 @@ When several sources set the same field, the most specific wins, field by field:
 
 To require a field on every diagram, list it under `metadata.required` in the config file; `validate` then fails on diagrams without it.
 
+### Element names
+
+archtrail knows an element by its name: "Payment Service" in a Mermaid flowchart and in a PlantUML sequence diagram are the same element (see [identity](../../docs/supported-syntax.md#identity-how-diagrams-link-up)). `validate` warns when two diagrams use names that look like a typo of each other, such as "Payment Service" and "Payment Servce". To settle a warning, fix the name, or say what the names mean under `elements:` in any `architecture.yml`:
+
+```yaml
+elements:
+  synonyms: # the same element under other names
+    Orders DB: [PostgreSQL, orders-db]
+  distinct: # different elements, even though the names look alike
+    - [Web App, Web API]
+```
+
+`elements:` applies to the whole project, whichever folder the file is in, since an element has one identity across all diagrams. Names are compared ignoring case, accents and punctuation. Two names used together in one diagram are never reported: the author clearly meant two elements. Entries that no diagram uses are reported, so the list does not go stale.
+
 ## `archtrail serve [dir]`
 
 Builds the site, serves it on <http://127.0.0.1:4000> and rebuilds it whenever a diagram changes. Open pages reload by themselves, so you can keep the browser next to your editor while you draw.
@@ -189,28 +203,33 @@ payments/refund.puml:1: error [plantuml-markers] @startuml has no @enduml.
 ✗ 1 error, 1 warning in 6 diagrams
 ```
 
-| Rule               | Severity | Finds                                                                    |
-| ------------------ | -------- | ------------------------------------------------------------------------ |
-| `metadata`         | error    | An invalid `architecture.yml` or front matter, see [Metadata](#metadata) |
-| `missing-metadata` | error    | A diagram without a field listed in `metadata.required`                  |
-| `empty`            | error    | A diagram with no content, or only front matter and comments             |
-| `plantuml-markers` | error    | `@startuml` without `@enduml`, or mismatched markers                     |
-| `plantuml-markers` | warning  | No `@startuml`/`@enduml` at all (some renderers need them)               |
-| `plantuml-render`  | error    | A PlantUML syntax error. Only with a renderer configured                 |
-| `mermaid-render`   | error    | A Mermaid syntax error. Only with Kroki or a jar (headless browser)      |
-| `mermaid-type`     | warning  | A first line that is not a known Mermaid diagram type, often a typo      |
-| `duplicate-title`  | warning  | Two diagrams with the same title, which makes search results ambiguous   |
+| Rule                | Severity | Finds                                                                                                                              |
+| ------------------- | -------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| `metadata`          | error    | An invalid `architecture.yml` or front matter, see [Metadata](#metadata)                                                           |
+| `missing-metadata`  | error    | A diagram without a field listed in `metadata.required`                                                                            |
+| `empty`             | error    | A diagram with no content, or only front matter and comments                                                                       |
+| `plantuml-markers`  | error    | `@startuml` without `@enduml`, or mismatched markers                                                                               |
+| `plantuml-markers`  | warning  | No `@startuml`/`@enduml` at all (some renderers need them)                                                                         |
+| `plantuml-render`   | error    | A PlantUML syntax error. Only with a renderer configured                                                                           |
+| `mermaid-render`    | error    | A Mermaid syntax error. Only with Kroki or a jar (headless browser)                                                                |
+| `mermaid-type`      | warning  | A first line that is not a known Mermaid diagram type, often a typo                                                                |
+| `duplicate-title`   | warning  | Two diagrams with the same title, which makes search results ambiguous                                                             |
+| `similar-elements`  | warning  | Element names in different diagrams that look like a typo of each other, see [Element names](#element-names)                       |
+| `model-skipped`     | warning  | A line in a diagram that archtrail could not read as elements or relations, see [supported syntax](../../docs/supported-syntax.md) |
+| `elements`          | error    | Contradicting `elements:` entries, such as a name that is a synonym of two others                                                  |
+| `unused-elements`   | warning  | An `elements:` entry that no diagram uses                                                                                          |
+| `model-unsupported` | info     | A diagram type outside the supported syntax, such as a Gantt chart: it renders, but has no elements or relations. Never fails      |
 
 It reads the same config file and takes the same renderer, cache and `--config` options as `build`, and shares the render cache with it: diagrams that rendered once are not rendered again.
 
-| Option                | Description                                                                         |
-| --------------------- | ----------------------------------------------------------------------------------- |
-| `--strict`            | Fail on warnings too                                                                |
-| `-f`, `--format text` | One line per issue (`file:line: severity [rule] message`), then a summary. Default  |
-| `--format json`       | Print `{ valid, diagrams, rendered, errors, warnings, issues }`. Also: `--json`     |
-| `--format github`     | GitHub Actions annotations: each issue shows up on the pull request, at the diagram |
+| Option                | Description                                                                            |
+| --------------------- | -------------------------------------------------------------------------------------- |
+| `--strict`            | Fail on warnings too                                                                   |
+| `-f`, `--format text` | One line per issue (`file:line: severity [rule] message`), then a summary. Default     |
+| `--format json`       | Print `{ valid, diagrams, rendered, errors, warnings, notes, issues }`. Also: `--json` |
+| `--format github`     | GitHub Actions annotations: each issue shows up on the pull request, at the diagram    |
 
-Every issue about a diagram points at the line where the diagram starts, inside the Markdown fence for diagrams in Markdown files.
+Issues about a line (`model-skipped`, `similar-elements`) point at that line. Other issues about a diagram point at the line where the diagram starts, inside the Markdown fence for diagrams in Markdown files. Notes (`info`) are printed and counted, but never fail, not even with `--strict`; in GitHub Actions they are notice annotations.
 
 ### In GitHub Actions
 

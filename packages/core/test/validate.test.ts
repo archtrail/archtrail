@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { EMPTY_IDENTITY } from '../src/identity.js';
 import { type DiagramSource, validateDiagrams } from '../src/index.js';
 
 let n = 0;
@@ -67,5 +68,64 @@ describe('validateDiagrams', () => {
       ['b.mmd', 'duplicate-title'],
     ]);
     expect(issues[0]?.message).toContain('also used by b.mmd');
+  });
+
+  it('reports statements left out of the model, at their line', () => {
+    const issues = validateDiagrams([
+      diagram({ path: 'a.md', line: 10, code: 'flowchart LR\n  a --> b\n  a --> ???' }),
+    ]);
+    expect(issues).toEqual([
+      expect.objectContaining({
+        severity: 'warning',
+        rule: 'model-skipped',
+        path: 'a.md',
+        line: 12,
+        message: expect.stringContaining('Not part of the model: "a --> ???".'),
+      }),
+    ]);
+  });
+
+  it('notes diagrams outside the syntax subset', () => {
+    const issues = validateDiagrams([diagram({ code: 'gantt\n  title Plan' })]);
+    expect(issues).toEqual([
+      expect.objectContaining({
+        severity: 'info',
+        rule: 'model-unsupported',
+        message:
+          'No model: Mermaid "gantt" diagrams are outside the supported syntax subset (flowchart, sequenceDiagram). The diagram still renders.',
+      }),
+    ]);
+  });
+
+  it('reports no model issues for a diagram that already has a structural problem', () => {
+    expect(rules(diagram({ code: 'flowchat TD\n  A-->B' }))).toEqual(['warning:mermaid-type']);
+    expect(rules(diagram({ format: 'plantuml', code: '@startuml\nthis is not valid' }))).toEqual([
+      'error:plantuml-markers',
+    ]);
+  });
+
+  it('reports element names that look like typos across diagrams', () => {
+    const issues = validateDiagrams([
+      diagram({ path: 'a.mmd', code: 'flowchart LR\n  pay[Payment Service]' }),
+      diagram({ path: 'b.mmd', code: 'flowchart LR\n  pay[Payment Servce]' }),
+    ]);
+    expect(issues).toEqual([
+      expect.objectContaining({ rule: 'similar-elements', path: 'b.mmd', line: 2 }),
+    ]);
+  });
+
+  it('applies synonyms and distinct names from the identity', () => {
+    const identity = {
+      ...EMPTY_IDENTITY,
+      distinct: new Set(['payment-servce payment-service']),
+    };
+    const issues = validateDiagrams(
+      [
+        diagram({ code: 'flowchart LR\n  pay[Payment Service]' }),
+        diagram({ code: 'flowchart LR\n  pay[Payment Servce]' }),
+      ],
+      { identity },
+    );
+    expect(issues).toEqual([]);
   });
 });
