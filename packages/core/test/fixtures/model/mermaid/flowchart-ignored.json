@@ -1,0 +1,41 @@
+{
+  "supported": true,
+  "model": {
+    "elements": [
+      {
+        "key": "a",
+        "label": "A",
+        "alias": "a",
+        "kind": "element",
+        "line": 9
+      },
+      {
+        "key": "b",
+        "label": "B",
+        "alias": "b",
+        "kind": "element",
+        "line": 9
+      },
+      {
+        "key": "c",
+        "label": "C",
+        "alias": "c",
+        "kind": "element",
+        "line": 9
+      }
+    ],
+    "relations": [
+      {
+        "from": "a",
+        "to": "b",
+        "line": 9
+      },
+      {
+        "from": "b",
+        "to": "c",
+        "line": 9
+      }
+    ],
+    "skipped": []
+  }
+}

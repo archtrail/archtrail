@@ -1,0 +1,17 @@
+sequenceDiagram
+    participant A as Alice
+    participant B as Bob
+    A->B: solid
+    A-->B: dotted
+    A->>B: solid arrow
+    A-->>B: dotted arrow
+    A<<->>B: both ways
+    A<<-->>B: both ways dotted
+    A-xB: cross
+    A--xB: dotted cross
+    A-)B: async
+    A--)B: dotted async
+    A->>+B: activates
+    B-->>-A: deactivates
+    A->>B
+    A->>Carol: implicit participant

@@ -1,0 +1,119 @@
+{
+  "supported": true,
+  "model": {
+    "elements": [
+      {
+        "key": "rectangle",
+        "label": "Rectangle",
+        "alias": "a",
+        "kind": "element",
+        "line": 2
+      },
+      {
+        "key": "rounded",
+        "label": "Rounded",
+        "alias": "b",
+        "kind": "element",
+        "line": 3
+      },
+      {
+        "key": "stadium",
+        "label": "Stadium",
+        "alias": "c",
+        "kind": "element",
+        "line": 4
+      },
+      {
+        "key": "subroutine",
+        "label": "Subroutine",
+        "alias": "d",
+        "kind": "element",
+        "line": 5
+      },
+      {
+        "key": "orders-db",
+        "label": "Orders DB",
+        "alias": "e",
+        "kind": "database",
+        "line": 6
+      },
+      {
+        "key": "circle",
+        "label": "Circle",
+        "alias": "f",
+        "kind": "element",
+        "line": 7
+      },
+      {
+        "key": "decision",
+        "label": "Decision",
+        "alias": "g",
+        "kind": "element",
+        "line": 8
+      },
+      {
+        "key": "hexagon",
+        "label": "Hexagon",
+        "alias": "h",
+        "kind": "element",
+        "line": 9
+      },
+      {
+        "key": "parallelogram",
+        "label": "Parallelogram",
+        "alias": "i",
+        "kind": "element",
+        "line": 10
+      },
+      {
+        "key": "flag",
+        "label": "Flag",
+        "alias": "j",
+        "kind": "element",
+        "line": 11
+      },
+      {
+        "key": "quoted-with-parens",
+        "label": "Quoted (with parens)",
+        "alias": "k",
+        "kind": "element",
+        "line": 12
+      },
+      {
+        "key": "markdown-label",
+        "label": "Markdown label",
+        "alias": "l",
+        "kind": "element",
+        "line": 13
+      },
+      {
+        "key": "two-lines",
+        "label": "Two lines",
+        "alias": "m",
+        "kind": "element",
+        "line": 14
+      },
+      {
+        "key": "n",
+        "label": "n",
+        "kind": "element",
+        "line": 15
+      },
+      {
+        "key": "o",
+        "label": "o",
+        "kind": "element",
+        "line": 16
+      },
+      {
+        "key": "styled",
+        "label": "Styled",
+        "alias": "p",
+        "kind": "element",
+        "line": 17
+      }
+    ],
+    "relations": [],
+    "skipped": []
+  }
+}

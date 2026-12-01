@@ -1,0 +1,50 @@
+{
+  "supported": true,
+  "model": {
+    "elements": [
+      {
+        "key": "a",
+        "label": "A",
+        "alias": "a",
+        "kind": "element",
+        "line": 2
+      },
+      {
+        "key": "b",
+        "label": "B",
+        "alias": "b",
+        "kind": "element",
+        "line": 2
+      },
+      {
+        "key": "c",
+        "label": "C",
+        "alias": "c",
+        "kind": "element",
+        "line": 5
+      }
+    ],
+    "relations": [
+      {
+        "from": "a",
+        "to": "b",
+        "line": 2
+      },
+      {
+        "from": "b",
+        "to": "c",
+        "line": 5
+      }
+    ],
+    "skipped": [
+      {
+        "line": 3,
+        "text": "a --> ???"
+      },
+      {
+        "line": 4,
+        "text": "end"
+      }
+    ]
+  }
+}

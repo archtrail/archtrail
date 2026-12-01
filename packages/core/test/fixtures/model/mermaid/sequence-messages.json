@@ -1,0 +1,113 @@
+{
+  "supported": true,
+  "model": {
+    "elements": [
+      {
+        "key": "alice",
+        "label": "Alice",
+        "alias": "A",
+        "kind": "element",
+        "line": 2
+      },
+      {
+        "key": "bob",
+        "label": "Bob",
+        "alias": "B",
+        "kind": "element",
+        "line": 3
+      },
+      {
+        "key": "carol",
+        "label": "Carol",
+        "kind": "element",
+        "line": 17
+      }
+    ],
+    "relations": [
+      {
+        "from": "alice",
+        "to": "bob",
+        "label": "solid",
+        "line": 4
+      },
+      {
+        "from": "alice",
+        "to": "bob",
+        "label": "dotted",
+        "line": 5
+      },
+      {
+        "from": "alice",
+        "to": "bob",
+        "label": "solid arrow",
+        "line": 6
+      },
+      {
+        "from": "alice",
+        "to": "bob",
+        "label": "dotted arrow",
+        "line": 7
+      },
+      {
+        "from": "alice",
+        "to": "bob",
+        "label": "both ways",
+        "line": 8
+      },
+      {
+        "from": "alice",
+        "to": "bob",
+        "label": "both ways dotted",
+        "line": 9
+      },
+      {
+        "from": "alice",
+        "to": "bob",
+        "label": "cross",
+        "line": 10
+      },
+      {
+        "from": "alice",
+        "to": "bob",
+        "label": "dotted cross",
+        "line": 11
+      },
+      {
+        "from": "alice",
+        "to": "bob",
+        "label": "async",
+        "line": 12
+      },
+      {
+        "from": "alice",
+        "to": "bob",
+        "label": "dotted async",
+        "line": 13
+      },
+      {
+        "from": "alice",
+        "to": "bob",
+        "label": "activates",
+        "line": 14
+      },
+      {
+        "from": "bob",
+        "to": "alice",
+        "label": "deactivates",
+        "line": 15
+      },
+      {
+        "from": "alice",
+        "to": "bob",
+        "line": 16
+      },
+      {
+        "from": "alice",
+        "to": "carol",
+        "label": "implicit participant",
+        "line": 17
+      }
+    ],
+    "skipped": []
+  }
+}

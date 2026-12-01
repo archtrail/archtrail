@@ -1,0 +1,93 @@
+{
+  "supported": true,
+  "model": {
+    "elements": [
+      {
+        "key": "a",
+        "label": "A",
+        "kind": "element",
+        "line": 5
+      },
+      {
+        "key": "b",
+        "label": "B",
+        "kind": "element",
+        "line": 6
+      }
+    ],
+    "relations": [
+      {
+        "from": "a",
+        "to": "b",
+        "label": "Poll",
+        "line": 9
+      },
+      {
+        "from": "b",
+        "to": "a",
+        "label": "Data",
+        "line": 12
+      },
+      {
+        "from": "b",
+        "to": "a",
+        "label": "Error",
+        "line": 14
+      },
+      {
+        "from": "a",
+        "to": "a",
+        "label": "Use cache",
+        "line": 17
+      },
+      {
+        "from": "a",
+        "to": "b",
+        "label": "One",
+        "line": 20
+      },
+      {
+        "from": "a",
+        "to": "b",
+        "label": "Two",
+        "line": 22
+      },
+      {
+        "from": "a",
+        "to": "b",
+        "label": "Connect",
+        "line": 25
+      },
+      {
+        "from": "a",
+        "to": "a",
+        "label": "Retry",
+        "line": 27
+      },
+      {
+        "from": "a",
+        "to": "a",
+        "label": "Give up",
+        "line": 30
+      },
+      {
+        "from": "a",
+        "to": "b",
+        "label": "Highlighted",
+        "line": 33
+      },
+      {
+        "from": "a",
+        "to": "b",
+        "label": "Bye",
+        "line": 40
+      }
+    ],
+    "skipped": [
+      {
+        "line": 41,
+        "text": "this line is not valid"
+      }
+    ]
+  }
+}

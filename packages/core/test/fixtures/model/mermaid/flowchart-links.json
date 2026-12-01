@@ -1,0 +1,174 @@
+{
+  "supported": true,
+  "model": {
+    "elements": [
+      {
+        "key": "a",
+        "label": "a",
+        "kind": "element",
+        "line": 2
+      },
+      {
+        "key": "b",
+        "label": "b",
+        "kind": "element",
+        "line": 2
+      },
+      {
+        "key": "c",
+        "label": "c",
+        "kind": "element",
+        "line": 3
+      },
+      {
+        "key": "d",
+        "label": "d",
+        "kind": "element",
+        "line": 4
+      },
+      {
+        "key": "e",
+        "label": "e",
+        "kind": "element",
+        "line": 5
+      },
+      {
+        "key": "f",
+        "label": "f",
+        "kind": "element",
+        "line": 6
+      },
+      {
+        "key": "g",
+        "label": "g",
+        "kind": "element",
+        "line": 7
+      },
+      {
+        "key": "h",
+        "label": "h",
+        "kind": "element",
+        "line": 8
+      },
+      {
+        "key": "i",
+        "label": "i",
+        "kind": "element",
+        "line": 9
+      },
+      {
+        "key": "j",
+        "label": "j",
+        "kind": "element",
+        "line": 10
+      },
+      {
+        "key": "k",
+        "label": "k",
+        "kind": "element",
+        "line": 11
+      },
+      {
+        "key": "l",
+        "label": "l",
+        "kind": "element",
+        "line": 12
+      },
+      {
+        "key": "m",
+        "label": "m",
+        "kind": "element",
+        "line": 13
+      },
+      {
+        "key": "n",
+        "label": "n",
+        "kind": "element",
+        "line": 14
+      },
+      {
+        "key": "o",
+        "label": "o",
+        "kind": "element",
+        "line": 15
+      }
+    ],
+    "relations": [
+      {
+        "from": "a",
+        "to": "b",
+        "line": 2
+      },
+      {
+        "from": "a",
+        "to": "c",
+        "line": 3
+      },
+      {
+        "from": "a",
+        "to": "d",
+        "line": 4
+      },
+      {
+        "from": "a",
+        "to": "e",
+        "line": 5
+      },
+      {
+        "from": "a",
+        "to": "f",
+        "line": 6
+      },
+      {
+        "from": "a",
+        "to": "g",
+        "line": 7
+      },
+      {
+        "from": "a",
+        "to": "h",
+        "line": 8
+      },
+      {
+        "from": "a",
+        "to": "i",
+        "line": 9
+      },
+      {
+        "from": "a",
+        "to": "j",
+        "line": 10
+      },
+      {
+        "from": "a",
+        "to": "k",
+        "label": "sends events",
+        "line": 11
+      },
+      {
+        "from": "a",
+        "to": "l",
+        "label": "maybe",
+        "line": 12
+      },
+      {
+        "from": "a",
+        "to": "m",
+        "label": "strong",
+        "line": 13
+      },
+      {
+        "from": "a",
+        "to": "n",
+        "label": "piped label",
+        "line": 14
+      },
+      {
+        "from": "a",
+        "to": "o",
+        "line": 15
+      }
+    ],
+    "skipped": []
+  }
+}

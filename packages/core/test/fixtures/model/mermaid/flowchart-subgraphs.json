@@ -1,0 +1,77 @@
+{
+  "supported": true,
+  "model": {
+    "elements": [
+      {
+        "key": "cloud-platform",
+        "label": "Cloud Platform",
+        "alias": "cloud",
+        "kind": "boundary",
+        "line": 2
+      },
+      {
+        "key": "api",
+        "label": "API",
+        "alias": "api",
+        "kind": "element",
+        "line": 3,
+        "parent": "cloud-platform"
+      },
+      {
+        "key": "data-tier",
+        "label": "Data Tier",
+        "alias": "data",
+        "kind": "boundary",
+        "line": 4,
+        "parent": "cloud-platform"
+      },
+      {
+        "key": "database",
+        "label": "Database",
+        "alias": "db",
+        "kind": "database",
+        "line": 5,
+        "parent": "data-tier"
+      },
+      {
+        "key": "on-premises",
+        "label": "On Premises",
+        "kind": "boundary",
+        "line": 8
+      },
+      {
+        "key": "legacy-erp",
+        "label": "Legacy ERP",
+        "alias": "legacy",
+        "kind": "element",
+        "line": 9,
+        "parent": "on-premises"
+      },
+      {
+        "key": "client",
+        "label": "Client",
+        "alias": "client",
+        "kind": "element",
+        "line": 13
+      }
+    ],
+    "relations": [
+      {
+        "from": "api",
+        "to": "database",
+        "line": 11
+      },
+      {
+        "from": "api",
+        "to": "legacy-erp",
+        "line": 12
+      },
+      {
+        "from": "client",
+        "to": "cloud-platform",
+        "line": 13
+      }
+    ],
+    "skipped": []
+  }
+}

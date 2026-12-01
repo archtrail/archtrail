@@ -1,0 +1,41 @@
+sequenceDiagram
+    title Blocks and notes
+    autonumber
+    box Internal
+    participant A
+    participant B
+    end
+    loop Every minute
+        A->>B: Poll
+    end
+    alt success
+        B-->>A: Data
+    else failure
+        B-->>A: Error
+    end
+    opt cached
+        A->>A: Use cache
+    end
+    par first
+        A->>B: One
+    and second
+        A->>B: Two
+    end
+    critical connect
+        A->>B: Connect
+    option timeout
+        A->>A: Retry
+    end
+    break failed
+        A->>A: Give up
+    end
+    rect rgb(200, 200, 200)
+        A->>B: Highlighted
+    end
+    Note right of A: A note
+    note over A,B: Shared note
+    activate A
+    deactivate A
+    destroy B
+    A--xB: Bye
+    this line is not valid

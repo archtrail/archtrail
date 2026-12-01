@@ -1,0 +1,16 @@
+import { extractMermaidModel } from './mermaid-model.js';
+import type { ModelResult } from './model.js';
+import type { DiagramSource } from './types.js';
+
+/**
+ * Extracts elements and relations from a diagram written in the supported syntax
+ * subset (docs/supported-syntax.md). Diagrams outside the subset still render; they
+ * just have no model, and the result says why.
+ */
+export function extractModel(
+  diagram: Pick<DiagramSource, 'format' | 'code' | 'line'>,
+): ModelResult {
+  const firstLine = diagram.line ?? 1;
+  if (diagram.format === 'mermaid') return extractMermaidModel(diagram.code, firstLine);
+  return { supported: false, reason: 'PlantUML model extraction is not supported yet' };
+}
