@@ -53,11 +53,16 @@ describe('buildSite', () => {
     }),
   ];
 
-  it('writes the index, one page per diagram, assets and a JSON listing', async () => {
+  it('writes the index, one page per diagram, assets and a manifest', async () => {
     const result = await buildSite({ diagrams, outDir, title: 'Acme', plantuml: fakePlantUml });
 
     expect(result).toEqual({ pages: 2, errors: [], versions: 0 });
-    expect((await readdir(outDir)).sort()).toEqual(['assets', 'd', 'diagrams.json', 'index.html']);
+    expect((await readdir(outDir)).sort()).toEqual([
+      'architecture.json',
+      'assets',
+      'd',
+      'index.html',
+    ]);
     expect((await readdir(join(outDir, 'd'))).sort()).toEqual([
       'payments-flow.html',
       'platform-context.html',
@@ -69,13 +74,22 @@ describe('buildSite', () => {
       'viewer.js',
     ]);
     expect(await readdir(join(outDir, 'assets', 'fonts'))).toContain('archivo-latin.woff2');
-    expect(JSON.parse(await read('diagrams.json'))).toEqual([
+    const manifest = JSON.parse(await read('architecture.json'));
+    expect(manifest).toMatchObject({
+      schemaVersion: 1,
+      generator: { name: 'archtrail' },
+      title: 'Acme',
+    });
+    expect(manifest.generator.version).toMatch(/^\d+\.\d+\.\d+/);
+    expect(manifest).not.toHaveProperty('repository');
+    expect(manifest.diagrams).toEqual([
       {
         id: 'payments-flow',
         title: 'Payment Flow',
         format: 'mermaid',
         path: 'payments/flow.mmd',
         category: 'payments',
+        page: 'd/payments-flow.html',
       },
       {
         id: 'platform-context',
@@ -83,15 +97,26 @@ describe('buildSite', () => {
         format: 'plantuml',
         path: 'platform/context.puml',
         category: 'platform',
+        page: 'd/platform-context.html',
       },
     ]);
   });
 
-  it('lists metadata in diagrams.json and makes it searchable', async () => {
+  it('records the repository and generator version in the manifest', async () => {
+    const repository = { url: 'https://github.com/acme/shop', commit: 'abc123', branch: 'main' };
+    await buildSite({ diagrams, outDir, repository, generatorVersion: '9.9.9' });
+
+    expect(JSON.parse(await read('architecture.json'))).toMatchObject({
+      generator: { name: 'archtrail', version: '9.9.9' },
+      repository,
+    });
+  });
+
+  it('lists metadata in the manifest and makes it searchable', async () => {
     const metadata = { owner: 'payments-team', domain: 'payments', tags: ['PCI', 'core'] };
     await buildSite({ diagrams: [diagram({ metadata })], outDir });
 
-    expect(JSON.parse(await read('diagrams.json'))[0]).toMatchObject(metadata);
+    expect(JSON.parse(await read('architecture.json')).diagrams[0]).toMatchObject(metadata);
     const index = await read('index.html');
     expect(index).toMatch(/data-search="[^"]*payments-team payments pci core"/);
   });

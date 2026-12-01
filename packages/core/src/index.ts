@@ -13,11 +13,19 @@ export {
   readDiagramHistory,
 } from './history.js';
 export {
+  type CreateManifestOptions,
+  createManifest,
+  MANIFEST_SCHEMA_VERSION,
+  type Manifest,
+  type ManifestDiagram,
+} from './manifest.js';
+export {
   METADATA_FIELDS,
   METADATA_FILES,
   type MetadataField,
 } from './metadata.js';
 export { DEFAULT_CATEGORY, isDiagramFile, parseDiagramFile, toId } from './parse.js';
+export { type RepositoryInfo, readRepositoryInfo, toWebUrl } from './repository.js';
 export type { DiagramFormat, DiagramMetadata, DiagramSource } from './types.js';
 export {
   type IssueSeverity,

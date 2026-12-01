@@ -1,5 +1,5 @@
 import { resolve } from 'node:path';
-import { type DiagramHistory, readDiagramHistory } from '@archtrail/core';
+import { type DiagramHistory, readDiagramHistory, readRepositoryInfo } from '@archtrail/core';
 import { buildSite } from '@archtrail/viewer';
 import type { CliIo } from './io.js';
 import {
@@ -66,6 +66,7 @@ export async function buildCommand(args: string[], io: CliIo): Promise<number> {
   const result = await buildSite({
     diagrams,
     outDir,
+    repository: await readRepositoryInfo(sourceDir),
     ...(title !== undefined && { title }),
     ...(themeColor !== undefined && { themeColor }),
     ...(plantuml && { plantuml }),

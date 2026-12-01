@@ -88,7 +88,7 @@ The config file is YAML or JSON on purpose: any project can use it, whatever its
 
 ## Metadata
 
-Each diagram can say who owns it, which domain it belongs to and how it is tagged. Metadata goes in the site's `diagrams.json` and is searchable, so typing a team name finds its diagrams.
+Each diagram can say who owns it, which domain it belongs to and how it is tagged. Metadata goes in the site's `architecture.json` manifest and is searchable, so typing a team name finds its diagrams.
 
 Put an `architecture.yml` (or `.yaml`) in any folder of the diagrams directory. It applies to that folder and everything below it:
 

@@ -1,8 +1,14 @@
 import { createHash } from 'node:crypto';
+import { readFileSync } from 'node:fs';
 import { copyFile, mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import type { DiagramSource, DiagramVersion } from '@archtrail/core';
+import {
+  createManifest,
+  type DiagramSource,
+  type DiagramVersion,
+  type RepositoryInfo,
+} from '@archtrail/core';
 import type { PlantUmlRenderer } from './plantuml.js';
 import { type DiagramRender, diagramPage, type HistoryEntry, indexPage } from './templates.js';
 
@@ -30,6 +36,10 @@ export interface BuildSiteOptions {
    * version is written as a separate file that the page loads on demand.
    */
   history?: ReadonlyMap<string, readonly DiagramVersion[]>;
+  /** Written to `architecture.json`: where the diagrams come from, as from `readRepositoryInfo`. */
+  repository?: RepositoryInfo;
+  /** Tool version recorded in `architecture.json`. @defaultValue this package's version */
+  generatorVersion?: string;
 }
 
 export interface RenderError {
@@ -50,6 +60,9 @@ export interface BuildSiteResult {
   versions: number;
 }
 
+const VIEWER_VERSION: string = JSON.parse(
+  readFileSync(new URL('../package.json', import.meta.url), 'utf8'),
+).version;
 const ASSETS_DIR = fileURLToPath(new URL('../assets/', import.meta.url));
 const ASSET_FILES = [
   'viewer.css',
@@ -142,20 +155,17 @@ export async function buildSite(options: BuildSiteOptions): Promise<BuildSiteRes
   }
 
   await writeFile(join(outDir, 'index.html'), indexPage({ title, accent: themeColor, diagrams }));
+  const manifest = createManifest({
+    diagrams,
+    title,
+    generatorVersion: options.generatorVersion ?? VIEWER_VERSION,
+    ...(options.repository && { repository: options.repository }),
+    ...(history && { history }),
+  });
   await writeFile(
-    join(outDir, 'diagrams.json'),
-    `${JSON.stringify(
-      diagrams.map(({ id, title, format, path, category, metadata }) => ({
-        id,
-        title,
-        format,
-        path,
-        category,
-        ...metadata,
-      })),
-      null,
-      2,
-    )}\n`,
+    join(outDir, 'architecture.json'),
+    `${JSON.stringify(manifest, null, 2)}
+`,
   );
 
   return {
