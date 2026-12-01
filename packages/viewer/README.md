@@ -31,8 +31,9 @@ await buildSite({ diagrams, outDir: '_site', history: history.versions });
 
 ## What you get
 
-- An index page with search (press `/`) grouped by category
-- One page per diagram: pan (drag, arrow keys), zoom (wheel, `+`, `-`), fit (`0`, double-click), fullscreen, source view
+- An index page with search (press `/`) grouped by category. Search also matches element names, and lists the matching elements. Filters for owner, domain and tag appear when diagrams have them. Search and filters are kept in the URL (`?q=orders+db&owner=payments-team`), so results can be linked.
+- One page per diagram: pan (drag, arrow keys), zoom (wheel, `+`, `-`), fit (`0`, double-click), fullscreen, source view, and an elements panel (`e`) linking to each element's page
+- One page per element (`e/<key>.html`): the diagrams it appears in, with the line and the name it has there, its owners, domains and tags, and every relation to and from it. `elements.html` lists them all by kind.
 - With `history`: a version history panel (`h`) listing every committed version, plus uncommitted changes. Step through versions with `[` and `]`, or arrow keys in the list. Versions load on demand; the newest ones and those next to the selected version are prefetched, so stepping feels instant.
 - Light and dark themes that follow the system setting, with a toggle
 - `architecture.json`, a machine-readable manifest with the model of every diagram (see [`@archtrail/core`](../core/README.md#manifest)). Pass `repository` (from `readRepositoryInfo`) to record where the diagrams come from, and `identity` (from `discoverProject`) to merge declared synonyms.

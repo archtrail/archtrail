@@ -46,7 +46,8 @@ You keep writing diagrams the way you already do: PlantUML and Mermaid, in plain
 
 **A static website from your diagrams**, built with one command, `archtrail build`, and checked with `archtrail validate`:
 
-- **Index with search.** All diagrams on one page, grouped by folder, with instant search (press `/`).
+- **Index with search.** All diagrams on one page, grouped by folder, with instant search (press `/`) and filters for owner, domain and tag.
+- **A page per element.** Every service, database and person your diagrams show gets a page: which diagrams it appears in, and what it talks to. Search "Orders DB" to answer "where does it appear?".
 - **A page per diagram.** Pan, zoom, fit to screen, fullscreen and a source view, all usable from the keyboard.
 - **Revision history from git.** Every committed version of every diagram, plus uncommitted changes. Step through them with `[` and `]` to see how the architecture evolved, who changed it and why.
 - **Light and dark themes** that follow the system setting.

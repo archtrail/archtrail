@@ -103,7 +103,7 @@ export async function serveCommand(
   const build = async (): Promise<number> => {
     const started = Date.now();
     try {
-      const { diagrams, issues } = await discoverProject(sourceDir, {
+      const { diagrams, issues, identity } = await discoverProject(sourceDir, {
         ...(config?.ignore && { ignore: config.ignore }),
       });
       warnAboutMetadata(issues, io);
@@ -113,6 +113,7 @@ export async function serveCommand(
         diagrams,
         outDir,
         repository: await readRepositoryInfo(sourceDir),
+        identity,
         ...(config?.title !== undefined && { title: config.title }),
         ...(config?.theme?.color !== undefined && { themeColor: config.theme.color }),
         ...(plantuml && { plantuml }),

@@ -1,4 +1,4 @@
-// archtrail viewer: theme toggle, index search, and diagram pan/zoom.
+// archtrail viewer: theme toggle, index search and filters, and diagram pan/zoom.
 // Plain browser JavaScript, no build step.
 
 const THEME_KEY = 'archtrail-theme';
@@ -21,37 +21,90 @@ for (const button of document.querySelectorAll('[data-action="theme"]')) {
   );
 }
 
-// Index page: filter cards as the user types.
+// Index page: filter cards and elements as the user types or picks a filter.
+// The search and filters live in the URL (?q=&owner=&domain=&tag=), so results can be linked.
 
 const search = document.getElementById('search');
-if (search) {
+if (search) initIndexSearch(search);
+
+function initIndexSearch(search) {
   const cards = [...document.querySelectorAll('.card')];
   const sections = [...document.querySelectorAll('[data-category]')];
+  const selects = [...document.querySelectorAll('[data-filter]')];
+  const elementResults = document.getElementById('element-results');
+  const elementRows = [...document.querySelectorAll('#element-results .element-row')];
+  const elementCount = document.getElementById('element-count');
   const counter = document.getElementById('search-count');
   const noResults = document.getElementById('no-results');
 
-  const filter = () => {
+  const params = new URLSearchParams(location.search);
+  search.value = params.get('q') ?? '';
+  for (const select of selects) {
+    const value = params.get(select.dataset.filter);
+    if (value && [...select.options].some((option) => option.value === value)) {
+      select.value = value;
+    }
+  }
+
+  /** Whether a card passes the owner, domain and tag filters. */
+  const passesFilters = (card, active) =>
+    active.every(([name, value]) =>
+      name === 'tag'
+        ? JSON.parse(card.dataset.tags ?? '[]').includes(value)
+        : card.dataset[name] === value,
+    );
+
+  const update = () => {
     const terms = search.value.toLowerCase().split(/\s+/).filter(Boolean);
+    const active = selects.filter((s) => s.value).map((s) => [s.dataset.filter, s.value]);
+
+    const filtered = new Set();
     let visible = 0;
     for (const card of cards) {
-      const match = terms.every((term) => card.dataset.search.includes(term));
+      const inFilter = passesFilters(card, active);
+      if (inFilter) filtered.add(card.dataset.id);
+      const match = inFilter && terms.every((term) => card.dataset.search.includes(term));
       card.hidden = !match;
       if (match) visible++;
     }
     for (const section of sections) {
       section.hidden = !section.querySelector('.card:not([hidden])');
     }
-    counter.textContent = terms.length ? `${visible} of ${cards.length}` : '';
-    noResults.hidden = visible > 0;
+
+    // Elements show once there is something to look for: a search term or a filter.
+    let elements = 0;
+    for (const row of elementRows) {
+      const match =
+        (terms.length > 0 || active.length > 0) &&
+        terms.every((term) => row.dataset.search.includes(term)) &&
+        row.dataset.diagrams.split(' ').some((id) => filtered.has(id));
+      row.hidden = !match;
+      if (match) elements++;
+    }
+    if (elementResults) {
+      elementResults.hidden = elements === 0;
+      elementCount.textContent = String(elements);
+    }
+
+    counter.textContent = terms.length || active.length ? `${visible} of ${cards.length}` : '';
+    noResults.hidden = visible > 0 || elements > 0;
+
+    const next = new URLSearchParams();
+    if (search.value.trim()) next.set('q', search.value.trim());
+    for (const [name, value] of active) next.set(name, value);
+    const query = next.toString();
+    history.replaceState(null, '', query ? `?${query}` : location.pathname);
   };
 
-  search.addEventListener('input', filter);
+  search.addEventListener('input', update);
+  for (const select of selects) select.addEventListener('change', update);
   document.addEventListener('keydown', (event) => {
     if (event.key === '/' && document.activeElement !== search) {
       event.preventDefault();
       search.focus();
     }
   });
+  if (search.value || selects.some((select) => select.value)) update();
 }
 
 // Diagram page.
@@ -64,6 +117,7 @@ function initDiagramPage(canvas, stage) {
   const view = createPanZoom(canvas, stage);
   const display = createDisplay(stage, view);
   const history = createHistory(display, view);
+  const elements = createPanel('elements', view);
 
   const actions = {
     'zoom-in': () => view.zoomBy(1.25),
@@ -80,6 +134,7 @@ function initDiagramPage(canvas, stage) {
       requestAnimationFrame(() => view.fit());
     },
     history: () => history?.toggle(),
+    elements: () => elements?.toggle(),
     latest: () => history?.select(0),
   };
   for (const button of document.querySelectorAll('[data-action]')) {
@@ -89,6 +144,27 @@ function initDiagramPage(canvas, stage) {
   document.addEventListener('fullscreenchange', () => requestAnimationFrame(() => view.fit()));
 
   display.showInitial();
+}
+
+/** A side panel opened by its toolbar button, or by the first letter of its id. */
+function createPanel(id, view) {
+  const panel = document.getElementById(id);
+  if (!panel) return undefined;
+  const button = document.querySelector(`[data-action="${id}"]`);
+  const toggle = () => {
+    panel.hidden = !panel.hidden;
+    button?.setAttribute('aria-pressed', String(!panel.hidden));
+    requestAnimationFrame(() => view.fit());
+  };
+  document.addEventListener('keydown', (event) => {
+    if (event.ctrlKey || event.metaKey || event.altKey) return;
+    if (event.target.closest?.('input, textarea, select')) return;
+    if (event.key === id[0]) {
+      event.preventDefault();
+      toggle();
+    }
+  });
+  return { toggle };
 }
 
 /**
