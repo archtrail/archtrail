@@ -1,16 +1,16 @@
 export { escapeHtml } from './html.js';
 export {
   encodePlantUml,
-  javaPlantUmlRenderer,
-  serverPlantUmlRenderer,
   type JavaPlantUmlOptions,
+  javaPlantUmlRenderer,
   type PlantUmlRenderer,
   type ServerPlantUmlOptions,
+  serverPlantUmlRenderer,
 } from './plantuml.js';
 export {
-  buildSite,
   type BuildSiteOptions,
   type BuildSiteResult,
+  buildSite,
   type RenderError,
 } from './site.js';
 export { MERMAID_URL } from './templates.js';

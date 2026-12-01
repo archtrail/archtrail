@@ -200,6 +200,7 @@ pre {
   display: flex;
   flex-direction: column;
   height: 100vh;
+  /* biome-ignore lint/suspicious/noDuplicateProperties: 100vh is the fallback for browsers without dvh. */
   height: 100dvh;
 }
 
@@ -323,6 +324,7 @@ pre {
 }
 
 [hidden] {
+  /* biome-ignore lint/complexity/noImportantStyles: `hidden` must win over component display rules. */
   display: none !important;
 }
 

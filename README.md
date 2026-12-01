@@ -14,7 +14,7 @@ Architecture diagrams fall out of date because nobody reviews them. They live in
 archtrail treats diagrams the way Swagger treats API specs:
 
 - **Write**: keep PlantUML and Mermaid diagrams in your repo, next to the code, with a live local preview.
-- **Review**: every pull request shows *what changed in the architecture*, visually: added, removed and changed components.
+- **Review**: every pull request shows _what changed in the architecture_, visually: added, removed and changed components.
 - **Discover**: a hub collects the diagrams from all your repositories into one searchable catalog. Ask "who depends on `Auth Service`?"
 
 ## How it works
@@ -40,21 +40,21 @@ The hub reads the manifests of many repositories and builds the organization-wid
 
 ## Packages
 
-| Package | Status | Purpose |
-|---|---|---|
-| [`@archtrail/core`](packages/core) | 🚧 in progress | Discover, parse and model diagrams |
-| `@archtrail/cli` | planned | `archtrail init / serve / build / validate / diff` |
-| `archtrail/action` | planned | GitHub Action: build, deploy, PR comments |
-| [`@archtrail/viewer`](packages/viewer) | 🚧 in progress | The static diagram site |
-| `@archtrail/hub` | planned | Multi-repository catalog |
+| Package                                | Status         | Purpose                                            |
+| -------------------------------------- | -------------- | -------------------------------------------------- |
+| [`@archtrail/core`](packages/core)     | 🚧 in progress | Discover, parse and model diagrams                 |
+| `@archtrail/cli`                       | planned        | `archtrail init / serve / build / validate / diff` |
+| `archtrail/action`                     | planned        | GitHub Action: build, deploy, PR comments          |
+| [`@archtrail/viewer`](packages/viewer) | 🚧 in progress | The static diagram site                            |
+| `@archtrail/hub`                       | planned        | Multi-repository catalog                           |
 
 ## Supported sources
 
-| File | Format |
-|---|---|
-| `.puml`, `.plantuml`, `.pu` | PlantUML |
-| `.mmd`, `.mermaid` | Mermaid |
-| `.md` | every ` ```mermaid `, ` ```plantuml ` or ` ```puml ` block |
+| File                        | Format                                                     |
+| --------------------------- | ---------------------------------------------------------- |
+| `.puml`, `.plantuml`, `.pu` | PlantUML                                                   |
+| `.mmd`, `.mermaid`          | Mermaid                                                    |
+| `.md`                       | every ` ```mermaid `, ` ```plantuml ` or ` ```puml ` block |
 
 ## Demo
 

@@ -14,7 +14,7 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  PLANTUML_VERSION: '1.2024.8'
+  PLANTUML_VERSION: "1.2024.8"
 
 jobs:
   build:
@@ -33,7 +33,7 @@ jobs:
       - uses: actions/setup-java@v5
         with:
           distribution: temurin
-          java-version: '21'
+          java-version: "21"
 
       - name: Install Graphviz and PlantUML
         run: |
