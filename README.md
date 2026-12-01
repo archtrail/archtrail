@@ -160,13 +160,13 @@ Revision history needs the full git history. In CI, check out with `fetch-depth:
 
 archtrail is built in small, usable releases. The [roadmap](ROADMAP.md) has the full plan, with what "done" means for each step.
 
-| Release  | What it adds                                                                                                                                        |
-| -------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **v0.1** | ✅ The static site, revision history from git, the live demo                                                                                        |
-| **v0.2** | 🚧 The CLI (`build` ✅, `serve --watch`, `init`, `validate`), the config file ✅, standalone binaries and a Docker image: no Node.js or Java needed |
-| **v0.3** | A model of each diagram: which components and relations it contains. Ask "where does `Auth Service` appear?"                                        |
-| **v0.4** | Review: a pull request comment showing what changed in the architecture, with before/after images and the changed components marked                 |
-| **v0.5** | A hub that collects the diagrams of many repositories into one catalog and dependency graph                                                         |
+| Release  | What it adds                                                                                                                                              |
+| -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **v0.1** | ✅ The static site, revision history from git, the live demo                                                                                              |
+| **v0.2** | 🚧 The CLI (`build` ✅, `validate` ✅, `init` ✅, `serve --watch`), the config file ✅, standalone binaries and a Docker image: no Node.js or Java needed |
+| **v0.3** | A model of each diagram: which components and relations it contains. Ask "where does `Auth Service` appear?"                                              |
+| **v0.4** | Review: a pull request comment showing what changed in the architecture, with before/after images and the changed components marked                       |
+| **v0.5** | A hub that collects the diagrams of many repositories into one catalog and dependency graph                                                               |
 
 archtrail works in any project, whatever its language. It reads diagrams, not code, and will ship as a standalone binary and a Docker image, so Java, Python, Go or .NET teams never need Node.js.
 

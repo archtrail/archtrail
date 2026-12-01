@@ -1,6 +1,7 @@
 export { BUILD_HELP, buildCommand, DEFAULT_OUT_DIR } from './build.js';
 export { HELP, main } from './cli.js';
 export { type ArchtrailConfig, CONFIG_FILES, loadConfig, validateConfig } from './config.js';
+export { DOCKER_IMAGE, INIT_HELP, initCommand } from './init.js';
 export { type CliIo, processIo, UsageError } from './io.js';
 export { DEFAULT_SOURCE_DIR } from './options.js';
 export { VALIDATE_HELP, validateCommand } from './validate.js';
