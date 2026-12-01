@@ -14,13 +14,13 @@ archtrail build --plantuml-jar ./plantuml.jar
 
 Finds every diagram under `dir` (default `docs/architecture`) and writes the site with [`@archtrail/viewer`](../viewer).
 
-| Option                    | Default                 | Description                                         |
-| ------------------------- | ----------------------- | --------------------------------------------------- |
-| `-o`, `--out <dir>`       | `_site`                 | Output directory                                    |
-| `-t`, `--title <text>`    | `Architecture Diagrams` | Site title                                          |
-| `--plantuml-jar <path>`   | `$PLANTUML_JAR`         | Render PlantUML with a local `plantuml.jar`         |
-| `--plantuml-server <url>` | `$PLANTUML_SERVER`      | Render PlantUML with your own PlantUML server       |
-| `--no-history`            |                         | Skip the per-diagram version history read from git  |
+| Option                    | Default                 | Description                                        |
+| ------------------------- | ----------------------- | -------------------------------------------------- |
+| `-o`, `--out <dir>`       | `_site`                 | Output directory                                   |
+| `-t`, `--title <text>`    | `Architecture Diagrams` | Site title                                         |
+| `--plantuml-jar <path>`   | `$PLANTUML_JAR`         | Render PlantUML with a local `plantuml.jar`        |
+| `--plantuml-server <url>` | `$PLANTUML_SERVER`      | Render PlantUML with your own PlantUML server      |
+| `--no-history`            |                         | Skip the per-diagram version history read from git |
 
 Flags win over environment variables. Without a jar or server, PlantUML pages show their source and an error; Mermaid always renders in the browser.
 
