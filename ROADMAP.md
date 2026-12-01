@@ -22,7 +22,7 @@ archtrail grows in small, usable releases. Each milestone has a clear "done when
 
 ## v0.2: CLI, distribution and developer experience
 
-- `archtrail build`: replaces `scripts/build-demo.mjs`; the demo is built with the CLI
+- [x] `archtrail build`: replaces `scripts/build-demo.mjs`; the demo is built with the CLI
 - `archtrail serve --watch`: local preview with live reload
 - `archtrail init`: scaffolds `docs/architecture/`, an example diagram and a workflow
 - `archtrail validate`: syntax errors, required metadata, duplicate titles

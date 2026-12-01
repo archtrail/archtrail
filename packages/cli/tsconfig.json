@@ -1,0 +1,10 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "paths": {
+      "@archtrail/core": ["../core/src/index.ts"],
+      "@archtrail/viewer": ["../viewer/src/index.ts"]
+    }
+  },
+  "include": ["src", "test"]
+}

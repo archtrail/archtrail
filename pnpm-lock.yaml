@@ -24,6 +24,15 @@ importers:
         specifier: 5.1.2
         version: 5.1.2(@types/node@22.20.7)(@vitest/coverage-v8@5.1.2)(vite@8.4.0(@types/node@22.20.7))
 
+  packages/cli:
+    dependencies:
+      '@archtrail/core':
+        specifier: workspace:*
+        version: link:../core
+      '@archtrail/viewer':
+        specifier: workspace:*
+        version: link:../viewer
+
   packages/core: {}
 
   packages/viewer:
