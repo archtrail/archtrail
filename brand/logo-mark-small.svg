@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none" role="img" aria-label="archtrail">
+  <title>archtrail</title>
+  <defs><linearGradient id="fade" x1="9" y1="0" x2="55" y2="0" gradientUnits="userSpaceOnUse"><stop stop-color="#4f46e5" stop-opacity=".4"/><stop offset="1" stop-color="#4f46e5"/></linearGradient></defs>
+  <path d="M9 56V33a23 23 0 0 1 46 0v14" stroke="url(#fade)" stroke-width="8" stroke-linecap="round"/>
+  <circle cx="55" cy="56" r="7.5" fill="#f59e0b"/>
+</svg>
