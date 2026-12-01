@@ -10,6 +10,7 @@ rectangle "Commerce Platform" {
   component "Web App" as Web
   component "Order Service" as Orders
   component "Payment Service" as Payments
+  component "Fraud Service" as Fraud
   component "Notification Service" as Notifications
   component "Back Office" as BO
   database "Orders DB" as OrdersDB
@@ -23,6 +24,7 @@ Customer --> Web
 Agent --> BO
 Web --> Orders
 BO --> Payments
+Orders --> Fraud
 Orders --> Payments
 Orders --> OrdersDB
 Orders --> Notifications

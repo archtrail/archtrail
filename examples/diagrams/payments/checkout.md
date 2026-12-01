@@ -10,12 +10,15 @@ sequenceDiagram
     actor Customer
     participant Web as Web App
     participant Orders as Order Service
+    participant Fraud as Fraud Service
     participant Payments as Payment Service
     participant PSP as Payment Provider
     participant Notify as Notification Service
 
     Customer->>Web: Place order
     Web->>Orders: POST /orders
+    Orders->>Fraud: Screen order
+    Fraud-->>Orders: Risk score: low
     Orders->>Payments: Authorize amount
     Payments->>PSP: Create authorization
     PSP-->>Payments: Authorized
@@ -31,6 +34,7 @@ sequenceDiagram
 ```mermaid
 stateDiagram-v2
     [*] --> Created
+    Created --> Rejected: fraud suspected
     Created --> Authorized: payment authorized
     Created --> Cancelled: payment declined
     Authorized --> Captured: shipped
@@ -39,4 +43,5 @@ stateDiagram-v2
     Captured --> [*]
     Refunded --> [*]
     Cancelled --> [*]
+    Rejected --> [*]
 ```
