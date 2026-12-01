@@ -35,7 +35,8 @@ archtrail grows in small, usable releases. Each milestone has a clear "done when
   - `kroki`: a Kroki server renders both PlantUML and Mermaid, no Java or browser needed
   - public servers only on explicit opt-in, because diagrams would leave the machine
 - The viewer keeps rendering Mermaid in the browser; build-time Mermaid SVGs are only needed for visual diffs (v0.4)
-- Render cache keyed by diagram content, so unchanged diagrams are not re-rendered
+- Render cache keyed by diagram content, so unchanged diagrams are not re-rendered; in CI it persists across runs (`actions/cache`)
+- CI output: `validate --format github` reports issues as workflow annotations, shown inline on the pull request's changed lines, and every run writes a job summary (diagrams built, issues found)
 - Mermaid bundled with the viewer instead of loaded from a CDN: sites work offline and under a strict CSP
 - Distribution:
   - standalone binaries for Linux, macOS and Windows on GitHub Releases, with an install script
@@ -62,21 +63,22 @@ archtrail grows in small, usable releases. Each milestone has a clear "done when
 
 - `archtrail diff base..head`: model-level diff (elements and relations added, removed, changed)
 - Visual diff: rendered SVG with additions, removals and changes highlighted
-- GitHub Action (`archtrail/action`): build, deploy to Pages, comment on pull requests
+- GitHub Action (`archtrail/action`): build, deploy to Pages, comment on pull requests. It runs on every pull request and exits early when no diagram changed, so it can be a required status check (a `paths:` filter would leave a required check pending)
 - Pull request comment, updated in place (one comment per PR, never a new one per push):
   - a short text summary: what was added, removed and changed, per diagram
   - inline before/after images of the changed diagrams
   - the full preview site attached as a workflow artifact
 - Preview images are pushed to a dedicated branch (`archtrail-previews`) and **cleaned up automatically** when the pull request is closed or merged
 - Safe on pull requests from forks: no secrets exposed to untrusted code; PlantUML `!include` of remote URLs and absolute paths disabled by default
+  - two workflows, hidden behind the Action: `pull_request` builds the diff with read-only permissions and uploads it as an artifact; `workflow_run` posts the comment with write permissions and never runs code from the pull request (no `pull_request_target`)
 - Optional strict mode: fail a PR that changes marked code paths without updating diagrams
-- Audit trail: `archtrail report` exports, per diagram, every change with its author, date, pull request, approvers and linked decisions, as evidence for ISO 27001, SOC 2, DORA or NIS2 audits
+- Audit trail: `archtrail report` exports, per diagram, every change with its author, date, pull request, approvers and linked decisions, as evidence for ISO 27001, SOC 2, DORA or NIS2 audits. The Action attaches it to every GitHub Release, so each shipped version carries its architecture changes and approvals
 
 **Done when:** a real pull request in the demo shows the visual diff comment, and closing it removes its preview images.
 
 ## v0.5: Hub (static)
 
-- A hub repository whose workflow collects `architecture.json` from many repositories
+- A hub repository whose workflow collects `architecture.json` from many repositories, on a schedule and, for instant updates, when a repository's Action sends it a `repository_dispatch` after publishing
 - Organization-wide search and a catalog by owner and domain
 - Cross-system dependency graph
 - Private repositories through a GitHub App or token
