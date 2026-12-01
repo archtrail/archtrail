@@ -27,6 +27,8 @@ export interface ArchtrailConfig {
   /** Render cache directory, or `false` to render everything on every build. */
   cache?: string | false;
   metadata?: { required?: MetadataField[] };
+  /** Directory of Architecture Decision Records, or `false` to leave them out. */
+  decisions?: string | false;
 }
 
 /**
@@ -100,6 +102,7 @@ export function validateConfig(data: unknown, file: string): ArchtrailConfig {
       'allowPublicServer',
       'cache',
       'metadata',
+      'decisions',
     ],
     '',
     fail,
@@ -182,6 +185,13 @@ export function validateConfig(data: unknown, file: string): ArchtrailConfig {
     else if (typeof root.cache === 'string' && root.cache.trim() !== '') {
       config.cache = resolve(base, root.cache);
     } else fail('"cache" must be a directory or false');
+  }
+
+  if (root.decisions !== undefined) {
+    if (root.decisions === false) config.decisions = false;
+    else if (typeof root.decisions === 'string' && root.decisions.trim() !== '') {
+      config.decisions = resolve(base, root.decisions);
+    } else fail('"decisions" must be a directory or false');
   }
 
   return config;

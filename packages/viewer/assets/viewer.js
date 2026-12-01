@@ -118,6 +118,7 @@ function initDiagramPage(canvas, stage) {
   const display = createDisplay(stage, view);
   const history = createHistory(display, view);
   const elements = createPanel('elements', view);
+  const decisions = createPanel('decisions', view);
 
   const actions = {
     'zoom-in': () => view.zoomBy(1.25),
@@ -135,6 +136,7 @@ function initDiagramPage(canvas, stage) {
     },
     history: () => history?.toggle(),
     elements: () => elements?.toggle(),
+    decisions: () => decisions?.toggle(),
     latest: () => history?.select(0),
   };
   for (const button of document.querySelectorAll('[data-action]')) {

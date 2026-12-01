@@ -1,4 +1,5 @@
 import type {
+  Decision,
   DiagramFormat,
   DiagramSource,
   ElementKind,
@@ -6,6 +7,7 @@ import type {
   ProjectModel,
 } from '@archtrail/core';
 import { html, type Raw, raw } from './html.js';
+import { renderMarkdown } from './markdown.js';
 
 const FORMAT_LABELS: Readonly<Record<DiagramFormat, string>> = {
   mermaid: 'Mermaid',
@@ -139,9 +141,16 @@ export interface IndexPageOptions {
   diagrams: readonly DiagramSource[];
   /** Elements to search, and to add to each diagram's search text. */
   model?: ProjectModel;
+  decisions?: readonly Decision[];
 }
 
-export function indexPage({ title, accent, diagrams, model }: IndexPageOptions): string {
+export function indexPage({
+  title,
+  accent,
+  diagrams,
+  model,
+  decisions = [],
+}: IndexPageOptions): string {
   const categories = groupByCategory(diagrams);
   const sheets = sheetNumbers(diagrams);
   const elements = model?.elements ?? [];
@@ -149,6 +158,10 @@ export function indexPage({ title, accent, diagrams, model }: IndexPageOptions):
   const count = html`${plural(diagrams.length, 'diagram')} · ${plural(categories.length, 'section')}${
     elements.length > 0
       ? html` · <a class="count-link" href="elements.html">${plural(elements.length, 'element')}</a>`
+      : ''
+  }${
+    decisions.length > 0
+      ? html` · <a class="count-link" href="decisions.html">${plural(decisions.length, 'decision')}</a>`
       : ''
   }`;
 
@@ -295,7 +308,7 @@ function elementsByDiagram(elements: readonly ProjectElement[]): Map<string, str
 }
 
 /** Sheet numbers, as on the index: the section letter and 101, 102, … within it. */
-function sheetNumbers(diagrams: readonly DiagramSource[]): Map<string, string> {
+export function sheetNumbers(diagrams: readonly DiagramSource[]): Map<string, string> {
   const sheets = new Map<string, string>();
   groupByCategory(diagrams).forEach(([, items], section) => {
     items.forEach((d, i) => {
@@ -334,6 +347,10 @@ export interface DiagramPageOptions {
   history?: readonly HistoryEntry[];
   /** The diagram's elements, each linking to its page. */
   elements?: readonly ProjectElement[];
+  /** Decisions that link to the diagram. */
+  decisions?: readonly Decision[];
+  /** Other decisions that name one of its elements. */
+  mentions?: readonly Decision[];
 }
 
 export function diagramPage({
@@ -343,7 +360,10 @@ export function diagramPage({
   render,
   history,
   elements = [],
+  decisions = [],
+  mentions = [],
 }: DiagramPageOptions): string {
+  const decisionCount = decisions.length + mentions.length;
   const showSource = render.kind === 'error';
 
   let stage: Raw;
@@ -384,6 +404,11 @@ export function diagramPage({
         ? html`<button type="button" class="icon-btn icon-btn-wide" data-action="elements" title="Elements in this diagram (e)" aria-label="Elements in this diagram, ${elements.length}" aria-pressed="false" aria-controls="elements">Elements <span class="count">${elements.length}</span></button>`
         : ''
     }
+    ${
+      decisionCount > 0
+        ? html`<button type="button" class="icon-btn icon-btn-wide" data-action="decisions" title="Decisions (d)" aria-label="Decisions, ${decisionCount}" aria-pressed="false" aria-controls="decisions">Decisions <span class="count">${decisionCount}</span></button>`
+        : ''
+    }
     ${themeButton}
   </div>
 </header>
@@ -397,6 +422,27 @@ export function diagramPage({
     <ul class="element-list panel-list">
       ${elements.map((element) => elementRow(element, '../e/'))}
     </ul>
+  </aside>`
+      : ''
+  }
+  ${
+    decisionCount > 0
+      ? html`<aside id="decisions" class="panel" hidden aria-label="Decisions">
+    <h2>Decisions <span class="count">${decisionCount}</span></h2>
+    <p class="muted panel-hint">Why it looks like this</p>
+    <div class="panel-list">
+      ${
+        decisions.length > 0
+          ? html`<ul class="decision-list">${decisions.map((d) => decisionRow(d, '../adr/'))}</ul>`
+          : ''
+      }
+      ${
+        mentions.length > 0
+          ? html`<h3 class="panel-subhead label">Naming its elements</h3>
+      <ul class="decision-list">${mentions.map((d) => decisionRow(d, '../adr/'))}</ul>`
+          : ''
+      }
+    </div>
   </aside>`
       : ''
   }
@@ -475,6 +521,8 @@ export interface ElementPageOptions {
   element: ProjectElement;
   model: ProjectModel;
   diagrams: readonly DiagramSource[];
+  /** Decisions that name the element. */
+  decisions?: readonly Decision[];
 }
 
 /** An element's page: where it appears, what it is called there, and what it talks to. */
@@ -484,6 +532,7 @@ export function elementPage({
   element,
   model,
   diagrams,
+  decisions = [],
 }: ElementPageOptions): string {
   const byId = new Map(diagrams.map((d) => [d.id, d]));
   const sheets = sheetNumbers(diagrams);
@@ -591,6 +640,14 @@ export function elementPage({
     </ul>`
     }
   </section>
+  ${
+    decisions.length > 0
+      ? html`<section class="category">
+    <h2><span class="grid-bubble" aria-hidden="true">C</span><span class="category-name">Decisions</span><span class="count">${decisions.length}</span></h2>
+    <ul class="decision-list">${decisions.map((d) => decisionRow(d, '../adr/'))}</ul>
+  </section>`
+      : ''
+  }
 </main>
 ${titleBlock(siteTitle, [
   ['Sheets', appearances.length],
@@ -648,5 +705,174 @@ ${titleBlock(title, [
   ['Elements', model.elements.length],
   ['Relations', model.relations.length],
 ])}`,
+  });
+}
+
+/** How a status reads at a glance: the first word of the status, when it is a known one. */
+function statusKind(status: string | undefined): string {
+  const word = /^[a-z]+/i.exec(status ?? '')?.[0]?.toLowerCase() ?? '';
+  return ['accepted', 'proposed', 'superseded', 'deprecated', 'rejected'].includes(word)
+    ? word
+    : 'other';
+}
+
+function decisionNumber(decision: Decision): string {
+  return decision.number === undefined ? 'ADR' : `ADR-${String(decision.number).padStart(4, '0')}`;
+}
+
+/**
+ * The status as a label. In lists only its first word shows (`Superseded`), with the
+ * whole status as a tooltip; the decision's own page shows it all.
+ */
+function statusBadge(status: string | undefined, short = true): Raw | '' {
+  if (!status) return '';
+  const kind = statusKind(status);
+  const label = short && kind !== 'other' ? (/^\S+/.exec(status)?.[0] ?? status) : status;
+  return html`<span class="status" data-status="${kind}"${label === status ? '' : html` title="${status}"`}>${label}</span>`;
+}
+
+/**
+ * The record's text without what the page header already shows: the adr-tools `Date:`
+ * line, MADR 2 `* Status:`, `* Deciders:` and `* Date:` lines, and the status line of a
+ * `## Status` section (a section left empty goes too).
+ */
+function recordBody(decision: Decision): string {
+  let body = decision.body
+    .replace(/^Date:[ \t]*.*\n+/i, '')
+    .replace(/^(?:[*-][ \t]+(?:Status|Deciders|Date):.*\n)+\n*/im, '');
+  const status = /^(##[ \t]+Status[ \t]*\n+)([^\n]*)\n+/im.exec(body);
+  if (status && status[2]?.replace(/\[([^\]]*)\]\([^)]*\)/g, '$1').trim() === decision.status) {
+    const rest = body.slice((status.index ?? 0) + status[0].length);
+    const head = body.slice(0, status.index);
+    body = /^#/.test(rest) || rest === '' ? head + rest : `${head}${status[1]}${rest}`;
+  }
+  return body;
+}
+
+function decisionRow(decision: Decision, base: string): Raw {
+  return html`<li class="decision-row">
+      <a class="decision-link" href="${base}${decision.id}.html">
+        <span class="decision-number">${decisionNumber(decision)}</span>
+        <span class="decision-title">${decision.title}</span>
+        ${statusBadge(decision.status)}
+        ${decision.date ? html`<span class="decision-date">${decision.date}</span>` : ''}
+      </a>
+    </li>`;
+}
+
+export interface DecisionPageOptions {
+  siteTitle: string;
+  accent: string;
+  decision: Decision;
+  /** Diagrams it links to. */
+  diagrams: readonly DiagramSource[];
+  /** Elements it names. */
+  elements: readonly ProjectElement[];
+  /** Sheet number of every diagram, as on the index. */
+  sheets: ReadonlyMap<string, string>;
+}
+
+/** A decision record: its text, and the diagrams and elements it is about. */
+export function decisionPage({
+  siteTitle,
+  accent,
+  decision,
+  diagrams,
+  elements,
+  sheets,
+}: DecisionPageOptions): string {
+  const meta = [decision.date, decision.deciders?.join(', ')].filter(Boolean).join(' · ');
+  let section = 0;
+  const heading = (name: string, count: number) =>
+    html`<h2><span class="grid-bubble" aria-hidden="true">${gridLetter(section++)}</span><span class="category-name">${name}</span><span class="count">${count}</span></h2>`;
+
+  return layout({
+    pageTitle: `${decision.title} · ${siteTitle}`,
+    accent,
+    assets: '../assets/',
+    bodyClass: 'page-index page-decision',
+    body: html`
+<header class="site-header">
+  <div class="site-brand">
+    ${MARK}
+    <div>
+      <nav class="crumbs" aria-label="Breadcrumb"><a class="crumb" href="../index.html">${siteTitle}</a> / <a class="crumb" href="../decisions.html">Decisions</a></nav>
+      <h1>${decision.title}</h1>
+      <p class="decision-heading-meta"><span class="decision-number">${decisionNumber(decision)}</span>${statusBadge(decision.status, false)}${meta ? html`<span class="muted">${meta}</span>` : ''}</p>
+    </div>
+  </div>
+  ${themeButton}
+</header>
+<main class="container">
+  <article class="record">${raw(renderMarkdown(recordBody(decision), decision.links))}</article>
+  ${
+    diagrams.length > 0
+      ? html`<section class="category">
+    ${heading('Diagrams', diagrams.length)}
+    <ul class="cards">
+      ${diagrams.map(
+        (d) => html`<li class="card">
+        <a href="../d/${d.id}.html">
+          <span class="card-sheet">${sheets.get(d.id) ?? ''}</span>
+          <span class="badge" data-format="${d.format}">${FORMAT_LABELS[d.format]}</span>
+          <span class="card-title">${d.title}</span>
+          <span class="card-path">${d.path}</span>
+        </a>
+      </li>`,
+      )}
+    </ul>
+  </section>`
+      : ''
+  }
+  ${
+    elements.length > 0
+      ? html`<section class="category">
+    ${heading('Elements', elements.length)}
+    <ul class="element-list">${elements.map((element) => elementRow(element, '../e/'))}</ul>
+  </section>`
+      : ''
+  }
+  <p class="record-source muted">Source: <code>${decision.path}</code></p>
+</main>
+${titleBlock(siteTitle, [
+  ['Sheets', diagrams.length],
+  ['Elements', elements.length],
+])}`,
+  });
+}
+
+export interface DecisionsPageOptions {
+  title: string;
+  accent: string;
+  decisions: readonly Decision[];
+}
+
+/** Every decision record, in order. */
+export function decisionsPage({ title, accent, decisions }: DecisionsPageOptions): string {
+  return layout({
+    pageTitle: `Decisions · ${title}`,
+    accent,
+    assets: 'assets/',
+    bodyClass: 'page-index page-decisions',
+    body: html`
+<header class="site-header">
+  <div class="site-brand">
+    ${MARK}
+    <div>
+      <nav class="crumbs" aria-label="Breadcrumb"><a class="crumb" href="index.html">${title}</a></nav>
+      <h1>Decisions</h1>
+      <p class="muted">${plural(decisions.length, 'decision')}</p>
+    </div>
+  </div>
+  ${themeButton}
+</header>
+<main class="container">
+  ${
+    decisions.length === 0
+      ? html`<p class="empty">No decision records found. archtrail reads MADR and adr-tools records from docs/adr, docs/decisions or the directory set with <code>decisions</code> in the config file.</p>`
+      : html`<ul class="decision-list decision-index">${decisions.map((d) => decisionRow(d, 'adr/'))}</ul>`
+  }
+</main>
+${titleBlock(title, [['Decisions', decisions.length]])}`,
   });
 }

@@ -1,4 +1,12 @@
 export {
+  DEFAULT_DECISION_DIRS,
+  type Decision,
+  mentionedElements,
+  parseDecision,
+  type ReadDecisionsOptions,
+  readDecisions,
+} from './decisions.js';
+export {
   type DiscoveredProject,
   type DiscoverOptions,
   discoverDiagrams,

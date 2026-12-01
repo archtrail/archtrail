@@ -6,6 +6,7 @@ import { extname, isAbsolute, join, normalize, relative, resolve, sep } from 'no
 import {
   type DiagramHistory,
   discoverProject,
+  readDecisions,
   readDiagramHistory,
   readRepositoryInfo,
 } from '@archtrail/core';
@@ -106,7 +107,10 @@ export async function serveCommand(
       const { diagrams, issues, identity } = await discoverProject(sourceDir, {
         ...(config?.ignore && { ignore: config.ignore }),
       });
-      warnAboutMetadata(issues, io);
+      const read = project.decisionsDir
+        ? await readDecisions(project.decisionsDir, { sourceDir, diagrams })
+        : { decisions: [], issues: [] };
+      warnAboutMetadata([...issues, ...read.issues], io);
       let history: DiagramHistory | undefined;
       if (withHistory) history = await readDiagramHistory(sourceDir, diagrams);
       const result = await buildSite({
@@ -114,6 +118,7 @@ export async function serveCommand(
         outDir,
         repository: await readRepositoryInfo(sourceDir),
         identity,
+        decisions: read.decisions,
         ...(config?.title !== undefined && { title: config.title }),
         ...(config?.theme?.color !== undefined && { themeColor: config.theme.color }),
         ...(plantuml && { plantuml }),
@@ -145,16 +150,21 @@ export async function serveCommand(
   io.stdout(`Serving ${outDir} on ${url}`);
 
   let waiting: ((errors: number) => void)[] = [];
-  let watcher: FSWatcher | undefined;
+  let watcher: { close(): void } | undefined;
   if (values.watch) {
     const ignored = [outDir, ...(project.cacheDir ? [project.cacheDir] : [])];
-    watcher = watchForChanges(sourceDir, ignored, async () => {
+    // Decisions inside the diagrams directory are already watched with it.
+    const dirs =
+      project.decisionsDir && !isInside(project.decisionsDir, sourceDir)
+        ? [sourceDir, project.decisionsDir]
+        : [sourceDir];
+    watcher = watchForChanges(dirs, ignored, async () => {
       const errors = await build();
       for (const client of clients) client.write('event: reload\ndata: \n\n');
       for (const resolveWait of waiting) resolveWait(errors);
       waiting = [];
     });
-    io.stdout(`Watching ${sourceDir} for changes. Press Ctrl+C to stop.`);
+    io.stdout(`Watching ${dirs.join(' and ')} for changes. Press Ctrl+C to stop.`);
   }
 
   const close = async () => {
@@ -207,10 +217,10 @@ function sessionCachedRenderer(renderer: PlantUmlRenderer): PlantUmlRenderer {
 }
 
 function watchForChanges(
-  sourceDir: string,
+  dirs: readonly string[],
   ignoredDirs: readonly string[],
   onChange: () => Promise<void>,
-): FSWatcher {
+): { close(): void } {
   let timer: NodeJS.Timeout | undefined;
   let running: Promise<void> | undefined;
   let again = false;
@@ -229,14 +239,22 @@ function watchForChanges(
     }
   };
 
-  return watch(sourceDir, { recursive: true }, (_event, file) => {
-    // The output and cache directories may sit inside the source directory; their writes
-    // are not changes.
-    const changed = file && join(sourceDir, file.toString());
-    if (changed && ignoredDirs.some((dir) => isInside(changed, dir))) return;
-    clearTimeout(timer);
-    timer = setTimeout(() => void run(), DEBOUNCE_MS);
-  });
+  const watchers: FSWatcher[] = dirs.map((root) =>
+    watch(root, { recursive: true }, (_event, file) => {
+      // The output and cache directories may sit inside the source directory; their writes
+      // are not changes.
+      const changed = file && join(root, file.toString());
+      if (changed && ignoredDirs.some((dir) => isInside(changed, dir))) return;
+      clearTimeout(timer);
+      timer = setTimeout(() => void run(), DEBOUNCE_MS);
+    }),
+  );
+  return {
+    close: () => {
+      clearTimeout(timer);
+      for (const watcher of watchers) watcher.close();
+    },
+  };
 }
 
 async function handle(

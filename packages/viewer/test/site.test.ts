@@ -56,7 +56,7 @@ describe('buildSite', () => {
   it('writes the index, one page per diagram, assets and a manifest', async () => {
     const result = await buildSite({ diagrams, outDir, title: 'Acme', plantuml: fakePlantUml });
 
-    expect(result).toEqual({ pages: 2, elements: 2, errors: [], versions: 0 });
+    expect(result).toEqual({ pages: 2, elements: 2, decisions: 0, errors: [], versions: 0 });
     expect((await readdir(outDir)).sort()).toEqual([
       'architecture.json',
       'assets',

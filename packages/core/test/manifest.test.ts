@@ -208,8 +208,37 @@ describe('architecture.schema.json', () => {
       repository: { url: 'https://github.com/acme/shop', commit: 'abc', branch: 'main' },
       history: new Map([['flow', [version('c1', 'First')]]]),
       model: buildProjectModel(diagrams),
+      decisions: [
+        {
+          id: 'adr-0001',
+          number: 1,
+          title: 'Write the API in Go',
+          status: 'Accepted',
+          date: '2026-01-02',
+          deciders: ['Ada'],
+          path: '0001-go.md',
+          file: '/repo/docs/adr/0001-go.md',
+          body: 'The API serves orders.',
+          diagrams: ['ctx'],
+          links: {},
+        },
+      ],
     });
     expect(manifest.elements?.some((e) => e.technology && e.description)).toBe(true);
+    expect(manifest.decisions).toEqual([
+      {
+        id: 'adr-0001',
+        number: 1,
+        title: 'Write the API in Go',
+        status: 'Accepted',
+        date: '2026-01-02',
+        deciders: ['Ada'],
+        path: '0001-go.md',
+        page: 'adr/adr-0001.html',
+        diagrams: ['ctx'],
+        elements: ['api'],
+      },
+    ]);
     expect(schemaErrors(manifest)).toEqual([]);
     expect(
       schemaErrors(createManifest({ diagrams: [], title: 'Empty', generatorVersion: '0.3.0' })),

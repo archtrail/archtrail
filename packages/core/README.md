@@ -44,6 +44,21 @@ const model = buildProjectModel(diagrams, identity);
 - Extracts each diagram's elements and relations ([supported syntax](../../docs/supported-syntax.md)) and merges them: the same name in two diagrams is one element, and so are names declared synonyms under `elements.synonyms` in `architecture.yml`.
 - An element's `label` is the name declared in `architecture.yml`, otherwise the one most diagrams use. `names` lists the other spellings.
 
+## Decisions
+
+```ts
+import { mentionedElements, readDecisions } from '@archtrail/core';
+
+const { decisions, issues } = await readDecisions('docs/adr', { sourceDir, diagrams });
+// [{ id: 'adr-0003', number: 3, title, status, date, deciders, path, body, diagrams, links }, ...]
+const keys = mentionedElements(decisions[0], model.elements); // elements it names
+```
+
+- Reads Architecture Decision Records in the MADR (front matter, or `* Status:` lines) and adr-tools (`# 3. Title`, `Date:`, `## Status`) formats, sorted by number. `README`, `index` and `template` files are skipped.
+- `diagrams` holds the ids of the diagrams a record links to with Markdown links, or lists under `diagrams:` in its front matter. `issues` reports entries that are not diagrams.
+- `DEFAULT_DECISION_DIRS` lists where records usually live (`docs/adr`, `docs/decisions`, …).
+- With `decisions` (and a `model`), `createManifest` adds `decisions` to `architecture.json`, each with the diagrams it links to and the elements it names.
+
 ## Manifest
 
 `architecture.json` describes a repository's diagrams and the elements they show, for other tools, such as the hub that collects them from many repositories. Its [JSON Schema](schema/architecture.schema.json) ships with this package as `@archtrail/core/schema.json`, and every manifest points to it in `$schema`.

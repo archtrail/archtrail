@@ -6,3 +6,6 @@ title: archtrail demo
 # Every diagram must name its owner; `archtrail validate` fails otherwise.
 metadata:
   required: [owner]
+
+# Architecture Decision Records shown in the site and linked to the diagrams.
+decisions: examples/decisions
