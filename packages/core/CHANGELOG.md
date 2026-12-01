@@ -1,5 +1,11 @@
 # @archtrail/core
 
+## 0.2.1
+
+### Patch Changes
+
+- d225ae4: Published through npm trusted publishing: no long-lived npm token, provenance attached automatically.
+
 ## 0.2.0
 
 ### Minor Changes
