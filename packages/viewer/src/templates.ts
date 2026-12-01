@@ -253,7 +253,7 @@ function historyPanel(entries: readonly HistoryEntry[]): Raw {
         (
           entry,
           index,
-        ) => html`<li role="option" id="version-${index}" class="history-item${entry.error ? ' has-error' : ''}" aria-selected="${index === 0 ? 'true' : 'false'}"
+        ) => html`<li role="option" id="version-${index}" class="history-item${index === 0 ? ' is-current' : ''}${entry.error ? ' has-error' : ''}" aria-selected="${index === 0 ? 'true' : 'false'}"
           data-code="${entry.code}"${entry.image ? html` data-image="${entry.image}"` : ''}${entry.error ? html` data-error="${entry.error}"` : ''}
           data-label="${entry.commit ? `${entry.commit.slice(0, 7)} · ${shortDate(entry.date)}` : entry.subject}">
         <span class="history-subject">${entry.subject}</span>

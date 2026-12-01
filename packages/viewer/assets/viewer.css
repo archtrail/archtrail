@@ -642,13 +642,50 @@ kbd {
   outline-offset: -2px;
 }
 
+/*
+ * The list is drawn as a trail, like the mark: one node per commit on a rail. The current
+ * version is the amber `--trail` node; the selected one, when older, takes the accent.
+ */
 .history-item {
+  --node-x: 0.85rem;
+  --node-y: 0.95rem;
+  --node: 9px;
+  position: relative;
   display: grid;
   gap: 0.15rem;
-  padding: 0.5rem 0.6rem;
-  border-left: 3px solid transparent;
+  padding: 0.5rem 0.6rem 0.5rem 1.9rem;
   border-radius: var(--radius-sm);
   cursor: pointer;
+  transition: background-color 0.15s var(--ease);
+}
+
+/* Rail: joins this node to the next one. */
+.history-item::before {
+  content: "";
+  position: absolute;
+  top: var(--node-y);
+  bottom: calc(-1 * var(--node-y));
+  left: calc(var(--node-x) - 1px);
+  width: 2px;
+  background: var(--border);
+}
+
+.history-item:last-child::before {
+  display: none;
+}
+
+/* Node. */
+.history-item::after {
+  content: "";
+  position: absolute;
+  top: calc(var(--node-y) - var(--node) / 2);
+  left: calc(var(--node-x) - var(--node) / 2);
+  width: var(--node);
+  height: var(--node);
+  border: 2px solid var(--surface);
+  border-radius: 50%;
+  background: var(--border-strong);
+  box-sizing: border-box;
   transition: background-color 0.15s var(--ease);
 }
 
@@ -657,8 +694,20 @@ kbd {
 }
 
 .history-item[aria-selected="true"] {
-  border-left-color: var(--accent);
   background: var(--accent-soft);
+}
+
+.history-item[aria-selected="true"]::after {
+  background: var(--accent);
+}
+
+.history-item.is-current {
+  --node: 13px;
+}
+
+.history-item.is-current::after {
+  background: var(--trail);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--trail) 22%, transparent);
 }
 
 .history-subject {
