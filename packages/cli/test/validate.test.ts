@@ -86,6 +86,28 @@ describe('validate', () => {
     30_000,
   );
 
+  it('checks metadata: invalid files, and required fields from the config file', async () => {
+    await writeFile(join(cwd, 'archtrail.config.yml'), 'metadata:\n  required: [owner]\n');
+    await write('architecture.yml', 'teem: typo\n');
+    await write('payments/architecture.yml', 'owner: payments-team\n');
+    await write('payments/pay.mmd', 'flowchart TD\n  A-->B\n');
+
+    expect(await main(['validate'], io())).toBe(1);
+    expect(out).toEqual([
+      'architecture.yml: error [metadata] Unknown key "teem". Known keys: owner, domain, tags.',
+      'flow.mmd: error [missing-metadata] No owner. Set it in an architecture.yml file or, for Markdown, in the front matter.',
+      '✗ 2 errors, 0 warnings in 2 diagrams',
+    ]);
+  });
+
+  it('only warns about invalid metadata when building', async () => {
+    await write('architecture.yml', 'teem: typo\n');
+    expect(await main(['build', '--no-history'], io())).toBe(0);
+    expect(err).toContain(
+      'warning: architecture.yml: Unknown key "teem". Known keys: owner, domain, tags.',
+    );
+  });
+
   it('shows help', async () => {
     expect(await main(['validate', '--help'], io())).toBe(0);
     expect(out[0]).toContain('Usage: archtrail validate');

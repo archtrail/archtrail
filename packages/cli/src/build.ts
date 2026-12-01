@@ -9,6 +9,7 @@ import {
   parseCommandArgs,
   SOURCE_OPTIONS,
   SOURCE_OPTIONS_HELP,
+  warnAboutMetadata,
 } from './options.js';
 
 export { DEFAULT_SOURCE_DIR };
@@ -43,7 +44,12 @@ export async function buildCommand(args: string[], io: CliIo): Promise<number> {
     return 0;
   }
 
-  const { config, sourceDir, diagrams, plantuml } = await loadProject(values, positionals, io);
+  const { config, sourceDir, diagrams, metadataIssues, plantuml } = await loadProject(
+    values,
+    positionals,
+    io,
+  );
+  warnAboutMetadata(metadataIssues, io);
   const outDir =
     (values.out === undefined ? undefined : resolve(io.cwd, values.out)) ??
     config?.out ??

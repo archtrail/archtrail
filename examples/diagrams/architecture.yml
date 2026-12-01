@@ -1,0 +1,3 @@
+# Defaults for every diagram in this folder and below.
+# Folders and single files can override them; see packages/cli/README.md#metadata.
+owner: architecture-guild

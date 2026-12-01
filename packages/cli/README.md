@@ -75,6 +75,8 @@ history: true # version history from git
 plantuml: # one of:
   jar: tools/plantuml.jar
   # server: http://localhost:8080
+metadata:
+  required: [owner] # validate fails on diagrams without these fields
 ```
 
 - Paths in the file are relative to the file itself, so the result does not depend on where you run the command from.
@@ -83,6 +85,39 @@ plantuml: # one of:
 - `--config <file>` reads another file. Without it, archtrail looks for one config file in the current directory and stops if it finds more than one.
 
 The config file is YAML or JSON on purpose: any project can use it, whatever its language.
+
+## Metadata
+
+Each diagram can say who owns it, which domain it belongs to and how it is tagged. Metadata goes in the site's `diagrams.json` and is searchable, so typing a team name finds its diagrams.
+
+Put an `architecture.yml` (or `.yaml`) in any folder of the diagrams directory. It applies to that folder and everything below it:
+
+```yaml
+# docs/architecture/payments/architecture.yml
+owner: payments-team
+domain: payments
+tags: [pci]
+
+diagrams: # optional: single files, relative to this folder
+  refund.puml:
+    owner: refunds-team
+```
+
+A Markdown file can set its own metadata in front matter. Other front matter keys are ignored, so settings for other tools can stay:
+
+```markdown
+---
+
+owner: checkout-team
+tags: [web]
+---
+
+# Checkout
+```
+
+When several sources set the same field, the most specific wins, field by field: folders from the top down, then `diagrams:` entries, then front matter. Mistakes in metadata (an unknown key, a wrong type, a file under `diagrams:` that does not exist) are warnings in `build` and `serve`, and errors in `validate`.
+
+To require a field on every diagram, list it under `metadata.required` in the config file; `validate` then fails on diagrams without it.
 
 ## `archtrail serve [dir]`
 
@@ -116,14 +151,16 @@ payments/refund.puml: error [plantuml-markers] @startuml has no @enduml.
 ✗ 1 error, 1 warning in 6 diagrams
 ```
 
-| Rule               | Severity | Finds                                                                  |
-| ------------------ | -------- | ---------------------------------------------------------------------- |
-| `empty`            | error    | A diagram with no content, or only front matter and comments           |
-| `plantuml-markers` | error    | `@startuml` without `@enduml`, or mismatched markers                   |
-| `plantuml-markers` | warning  | No `@startuml`/`@enduml` at all (some renderers need them)             |
-| `plantuml-render`  | error    | A PlantUML syntax error. Only with a jar or server configured          |
-| `mermaid-type`     | warning  | A first line that is not a known Mermaid diagram type, often a typo    |
-| `duplicate-title`  | warning  | Two diagrams with the same title, which makes search results ambiguous |
+| Rule               | Severity | Finds                                                                    |
+| ------------------ | -------- | ------------------------------------------------------------------------ |
+| `metadata`         | error    | An invalid `architecture.yml` or front matter, see [Metadata](#metadata) |
+| `missing-metadata` | error    | A diagram without a field listed in `metadata.required`                  |
+| `empty`            | error    | A diagram with no content, or only front matter and comments             |
+| `plantuml-markers` | error    | `@startuml` without `@enduml`, or mismatched markers                     |
+| `plantuml-markers` | warning  | No `@startuml`/`@enduml` at all (some renderers need them)               |
+| `plantuml-render`  | error    | A PlantUML syntax error. Only with a jar or server configured            |
+| `mermaid-type`     | warning  | A first line that is not a known Mermaid diagram type, often a typo      |
+| `duplicate-title`  | warning  | Two diagrams with the same title, which makes search results ambiguous   |
 
 It reads the same config file and takes the same `--plantuml-jar`, `--plantuml-server` and `--config` options as `build`.
 

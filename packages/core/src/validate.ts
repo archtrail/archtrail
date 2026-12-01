@@ -1,4 +1,4 @@
-import type { DiagramSource } from './types.js';
+import type { DiagramMetadata, DiagramSource } from './types.js';
 
 export type IssueSeverity = 'error' | 'warning';
 
@@ -7,9 +7,9 @@ export interface ValidationIssue {
   severity: IssueSeverity;
   /** Stable rule name, for filtering and for machine-readable output. */
   rule: string;
-  /** Id of the diagram the issue is about. */
-  id: string;
-  /** Path of the source file, relative to the scanned root. */
+  /** Id of the diagram the issue is about; absent for issues about other files. */
+  id?: string;
+  /** Path of the file, relative to the scanned root. */
   path: string;
   message: string;
 }
@@ -61,7 +61,7 @@ const MERMAID_TYPES = new Set([
 
 /**
  * Checks diagram sources for problems that can be found without rendering:
- * empty diagrams, unbalanced PlantUML `@start`/`@end` markers, unknown Mermaid
+ * required metadata, empty diagrams, unbalanced PlantUML `@start`/`@end` markers, unknown Mermaid
  * diagram types and titles used by more than one diagram.
  *
  * Syntax errors inside a diagram are only found by rendering it; the CLI's
@@ -69,11 +69,25 @@ const MERMAID_TYPES = new Set([
  *
  * @returns Issues in the order of `diagrams`, then duplicate titles.
  */
-export function validateDiagrams(diagrams: readonly DiagramSource[]): ValidationIssue[] {
+export function validateDiagrams(
+  diagrams: readonly DiagramSource[],
+  options: ValidateOptions = {},
+): ValidationIssue[] {
   const issues: ValidationIssue[] = [];
   for (const diagram of diagrams) {
     const report = (severity: IssueSeverity, rule: string, message: string) =>
       issues.push({ severity, rule, id: diagram.id, path: diagram.path, message });
+
+    for (const field of options.requiredMetadata ?? []) {
+      const value = diagram.metadata?.[field];
+      if (value === undefined || (Array.isArray(value) && value.length === 0)) {
+        report(
+          'error',
+          'missing-metadata',
+          `No ${field}. Set it in an architecture.yml file or, for Markdown, in the front matter.`,
+        );
+      }
+    }
 
     if (diagram.code.trim() === '') {
       report('error', 'empty', 'The diagram is empty.');
@@ -84,6 +98,11 @@ export function validateDiagrams(diagrams: readonly DiagramSource[]): Validation
   }
   issues.push(...duplicateTitles(diagrams));
   return issues;
+}
+
+export interface ValidateOptions {
+  /** Metadata fields every diagram must have, e.g. `['owner']`. */
+  requiredMetadata?: readonly (keyof DiagramMetadata)[];
 }
 
 type Report = (severity: IssueSeverity, rule: string, message: string) => void;

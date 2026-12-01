@@ -51,7 +51,8 @@ You keep writing diagrams the way you already do, in plain text files next to yo
 - **Revision history from git.** Every committed version of every diagram, plus uncommitted changes. Step through them with `[` and `]` to see how the architecture evolved, who changed it and why.
 - **Light and dark themes** that follow the system setting.
 - **Static files only.** Host it anywhere: GitHub Pages, S3, an internal web server. Links are relative, so it works under any sub-path.
-- **`diagrams.json`**, a machine-readable list of every diagram.
+- **Ownership.** Say who owns each diagram, its domain and tags in an `architecture.yml` per folder or in Markdown front matter. Search finds diagrams by team, and `validate` can require an owner on every diagram.
+- **`diagrams.json`**, a machine-readable list of every diagram, with its metadata.
 
 <p align="center">
   <picture>
@@ -73,6 +74,7 @@ your-service/
 ├── src/
 ├── docs/architecture/
 │   ├── payments/
+│   │   ├── architecture.yml ← owner: payments-team (optional)
 │   │   ├── checkout.md      ← Markdown with ```mermaid or ```plantuml blocks
 │   │   └── refund.puml      ← PlantUML
 │   └── platform/

@@ -18,4 +18,15 @@ export interface DiagramSource {
   category: string;
   /** Diagram code without Markdown fences, with `\n` line endings. */
   code: string;
+  /** Owner, domain and tags, from `architecture.yml` files or Markdown front matter. */
+  metadata?: DiagramMetadata;
+}
+
+/** Who owns a diagram and how it is classified. Every field is optional. */
+export interface DiagramMetadata {
+  /** Team or person responsible, e.g. `payments-team`. */
+  owner?: string;
+  /** Business or technical domain, e.g. `payments`. */
+  domain?: string;
+  tags?: string[];
 }

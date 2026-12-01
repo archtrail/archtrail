@@ -87,6 +87,15 @@ describe('buildSite', () => {
     ]);
   });
 
+  it('lists metadata in diagrams.json and makes it searchable', async () => {
+    const metadata = { owner: 'payments-team', domain: 'payments', tags: ['PCI', 'core'] };
+    await buildSite({ diagrams: [diagram({ metadata })], outDir });
+
+    expect(JSON.parse(await read('diagrams.json'))[0]).toMatchObject(metadata);
+    const index = await read('index.html');
+    expect(index).toMatch(/data-search="[^"]*payments-team payments pci core"/);
+  });
+
   it('uses only relative links, so the site works under any base path', async () => {
     await buildSite({ diagrams, outDir, plantuml: fakePlantUml });
 

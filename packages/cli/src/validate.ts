@@ -13,6 +13,7 @@ import {
 export const VALIDATE_HELP = `Usage: archtrail validate [dir] [options]
 
 Checks the diagrams in <dir> (default: ${DEFAULT_SOURCE_DIR}) without building a site:
+invalid metadata, missing required metadata (metadata.required in the config file),
 empty diagrams, unbalanced PlantUML @start/@end markers, unknown Mermaid diagram
 types and duplicate titles. With a PlantUML jar or server, PlantUML diagrams are
 also rendered, which finds syntax errors.
@@ -39,8 +40,13 @@ export async function validateCommand(args: string[], io: CliIo): Promise<number
     return 0;
   }
 
-  const { diagrams, plantuml } = await loadProject(values, positionals, io);
-  const issues = validateDiagrams(diagrams);
+  const { config, diagrams, metadataIssues, plantuml } = await loadProject(values, positionals, io);
+  const issues = [
+    ...metadataIssues,
+    ...validateDiagrams(diagrams, {
+      ...(config?.metadata?.required && { requiredMetadata: config.metadata.required }),
+    }),
+  ];
   const rendered = plantuml ? await renderPlantUml(diagrams, issues, plantuml) : 0;
   if (!plantuml && diagrams.some((diagram) => diagram.format === 'plantuml')) {
     io.stderr(`warning: ${PLANTUML_SKIPPED} PlantUML syntax was not checked.`);

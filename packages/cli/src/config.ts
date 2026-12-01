@@ -1,5 +1,6 @@
 import { access, readFile } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
+import { METADATA_FIELDS, type MetadataField } from '@archtrail/core';
 import { parse as parseYaml } from 'yaml';
 
 /** Config file names looked up in the working directory, in this order. */
@@ -20,6 +21,7 @@ export interface ArchtrailConfig {
   ignore?: string[];
   history?: boolean;
   plantuml?: { jar?: string; server?: string };
+  metadata?: { required?: MetadataField[] };
 }
 
 /**
@@ -79,7 +81,12 @@ export function validateConfig(data: unknown, file: string): ArchtrailConfig {
   };
   const base = dirname(file);
   const root = record(data, 'the top level', fail);
-  checkKeys(root, ['source', 'out', 'title', 'theme', 'ignore', 'history', 'plantuml'], '', fail);
+  checkKeys(
+    root,
+    ['source', 'out', 'title', 'theme', 'ignore', 'history', 'plantuml', 'metadata'],
+    '',
+    fail,
+  );
 
   const config: ArchtrailConfig = { file };
   const source = string(root.source, 'source', fail);
@@ -106,6 +113,20 @@ export function validateConfig(data: unknown, file: string): ArchtrailConfig {
   if (root.history !== undefined) {
     if (typeof root.history !== 'boolean') fail('"history" must be true or false');
     config.history = root.history as boolean;
+  }
+
+  if (root.metadata !== undefined) {
+    const metadata = record(root.metadata, '"metadata"', fail);
+    checkKeys(metadata, ['required'], 'metadata.', fail);
+    const required = metadata.required;
+    const fields: readonly string[] = METADATA_FIELDS;
+    if (
+      required !== undefined &&
+      (!Array.isArray(required) || required.some((field) => !fields.includes(field)))
+    ) {
+      fail(`"metadata.required" must be a list of: ${METADATA_FIELDS.join(', ')}`);
+    }
+    config.metadata = required === undefined ? {} : { required: required as MetadataField[] };
   }
 
   if (root.plantuml !== undefined) {
