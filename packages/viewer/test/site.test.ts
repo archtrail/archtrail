@@ -202,7 +202,8 @@ describe('buildSite with history', () => {
     expect(page).toContain(
       '<code>2222222</code> · Ada · <time datetime="2026-01-02T10:00:00+02:00">2026-01-02</time>',
     );
-    expect(page).toMatch(/id="version-0" class="history-item" aria-selected="true"/);
+    expect(page).toMatch(/id="version-0" class="history-item is-current" aria-selected="true"/);
+    expect(page).toMatch(/id="version-1" class="history-item" aria-selected="false"/);
     expect(page).not.toContain('Uncommitted changes');
   });
 
