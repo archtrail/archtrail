@@ -12,6 +12,7 @@ sequenceDiagram
     participant Orders as Order Service
     participant Payments as Payment Service
     participant PSP as Payment Provider
+    participant Notify as Notification Service
 
     Customer->>Web: Place order
     Web->>Orders: POST /orders
@@ -21,6 +22,8 @@ sequenceDiagram
     Payments-->>Orders: Authorization id
     Orders-->>Web: Order confirmed
     Web-->>Customer: Confirmation page
+    Orders-)Notify: Order confirmed
+    Notify-)Customer: Confirmation email
 ```
 
 ## Order lifecycle

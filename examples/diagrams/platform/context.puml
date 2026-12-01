@@ -10,12 +10,14 @@ rectangle "Commerce Platform" {
   component "Web App" as Web
   component "Order Service" as Orders
   component "Payment Service" as Payments
+  component "Notification Service" as Notifications
   component "Back Office" as BO
   database "Orders DB" as OrdersDB
   database "Ledger" as Ledger
 }
 
 cloud "Payment Provider" as PSP
+cloud "Email Provider" as Email
 
 Customer --> Web
 Agent --> BO
@@ -23,6 +25,8 @@ Web --> Orders
 BO --> Payments
 Orders --> Payments
 Orders --> OrdersDB
+Orders --> Notifications
 Payments --> Ledger
 Payments --> PSP
+Notifications --> Email
 @enduml

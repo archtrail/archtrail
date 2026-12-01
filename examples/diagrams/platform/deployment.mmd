@@ -9,8 +9,10 @@ flowchart LR
         lb --> web[Web App]
         web --> orders[Order Service]
         orders --> payments[Payment Service]
+        orders --> notifications[Notification Service]
     end
 
     orders --> db[(PostgreSQL)]
     payments --> ledger[(Ledger)]
     payments --> psp{{Payment Provider}}
+    notifications --> email{{Email Provider}}
