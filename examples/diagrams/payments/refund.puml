@@ -2,12 +2,17 @@
 title Refund Flow
 
 actor "Support Agent" as Agent
+actor "Supervisor" as Supervisor
 participant "Back Office" as BO
 participant "Payment Service" as Payments
 participant "Payment Provider" as PSP
 database "Ledger" as Ledger
 
 Agent -> BO: Request refund
+alt amount above approval limit
+  BO -> Supervisor: Ask for approval
+  Supervisor --> BO: Approved
+end
 BO -> Payments: POST /refunds
 activate Payments
 Payments -> PSP: Refund capture
