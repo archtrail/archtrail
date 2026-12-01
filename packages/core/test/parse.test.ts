@@ -35,7 +35,13 @@ describe('parseDiagramFile: standalone files', () => {
       path: 'flows/login.mmd',
       category: 'flows',
       code: '%% title: Login Flow\nflowchart TD\n  A-->B',
+      line: 1,
     });
+  });
+
+  it('records the line where the code starts, after leading blank lines', () => {
+    const [diagram] = parseDiagramFile('a.puml', '\n  \n@startuml\nA -> B\n@enduml\n');
+    expect(diagram?.line).toBe(3);
   });
 
   it('prefers the Mermaid frontmatter title', () => {
@@ -119,6 +125,13 @@ describe('parseDiagramFile: Markdown', () => {
       { id: 'payments-readme-2', title: 'Deployment', format: 'plantuml' },
     ]);
     expect(diagrams[0]?.code).toBe('sequenceDiagram\n  A->>B: pay');
+  });
+
+  it('records the line inside the fence where each diagram starts', () => {
+    expect(parseDiagramFile('payments/README.md', doc).map((d) => d.line)).toEqual([8, 15]);
+    // Front matter keeps its lines, and blank lines at the top of a block are skipped.
+    const md = '---\nowner: a\n---\n# T\n```mermaid\n\nflowchart TD\n```';
+    expect(parseDiagramFile('x.md', md)[0]?.line).toBe(7);
   });
 
   it('numbers blocks that share a heading', () => {

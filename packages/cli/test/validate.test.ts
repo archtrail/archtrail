@@ -1,4 +1,4 @@
-import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -42,8 +42,8 @@ describe('validate', () => {
     await write('a/typo.mmd', 'flowchat TD\n  A-->B\n');
 
     expect(await main(['validate'], io())).toBe(1);
-    expect(out[0]).toMatch(/^a\/typo\.mmd: warning \[mermaid-type\] /);
-    expect(out[1]).toBe('b/broken.puml: error [plantuml-markers] @startuml has no @enduml.');
+    expect(out[0]).toMatch(/^a\/typo\.mmd:1: warning \[mermaid-type\] /);
+    expect(out[1]).toBe('b/broken.puml:1: error [plantuml-markers] @startuml has no @enduml.');
     expect(out[2]).toBe('✗ 1 error, 1 warning in 3 diagrams');
     expect(err.some((line) => line.includes('PlantUML syntax was not checked'))).toBe(true);
   });
@@ -81,7 +81,7 @@ describe('validate', () => {
     async () => {
       await write('bad.puml', '@startuml\nA -> B : ok\nthis is not plantuml ((\n@enduml\n');
       expect(await main(['validate', '--plantuml-jar', jar ?? ''], io())).toBe(1);
-      expect(out.some((line) => line.startsWith('bad.puml: error [plantuml-render]'))).toBe(true);
+      expect(out.some((line) => line.startsWith('bad.puml:1: error [plantuml-render]'))).toBe(true);
     },
     30_000,
   );
@@ -95,7 +95,7 @@ describe('validate', () => {
     expect(await main(['validate'], io())).toBe(1);
     expect(out).toEqual([
       'architecture.yml: error [metadata] Unknown key "teem". Known keys: owner, domain, tags.',
-      'flow.mmd: error [missing-metadata] No owner. Set it in an architecture.yml file or, for Markdown, in the front matter.',
+      'flow.mmd:1: error [missing-metadata] No owner. Set it in an architecture.yml file or, for Markdown, in the front matter.',
       '✗ 2 errors, 0 warnings in 2 diagrams',
     ]);
   });
@@ -106,6 +106,51 @@ describe('validate', () => {
     expect(err).toContain(
       'warning: architecture.yml: Unknown key "teem". Known keys: owner, domain, tags.',
     );
+  });
+
+  it('reports issues as GitHub annotations with --format github', async () => {
+    await write('payments/README.md', '# Pay\n\n```plantuml\n@startuml\nA -> B\n```\n');
+    const env = { GITHUB_WORKSPACE: cwd };
+
+    expect(await main(['validate', '--format', 'github'], io(env))).toBe(1);
+    expect(out).toEqual([
+      '::error file=docs/architecture/payments/README.md,line=4,title=archtrail plantuml-markers::@startuml has no @enduml.',
+      '✗ 1 error, 0 warnings in 2 diagrams',
+    ]);
+  });
+
+  it('escapes annotation messages and properties', async () => {
+    await write('a,b.mmd', 'flowchat TD\n');
+    expect(await main(['validate', '-f', 'github'], io())).toBe(0);
+    expect(out[0]).toMatch(
+      /^::warning file=docs\/architecture\/a%2Cb\.mmd,line=1,title=archtrail mermaid-type::/,
+    );
+  });
+
+  it('rejects unknown and contradicting formats', async () => {
+    expect(await main(['validate', '--format', 'xml'], io())).toBe(2);
+    expect(err.at(-1)).toContain('Unknown format "xml"');
+    expect(await main(['validate', '--json', '--format', 'github'], io())).toBe(2);
+  });
+
+  it('writes a job summary in GitHub Actions', async () => {
+    await write('typo.mmd', 'flowchat TD\n  A-->B\n');
+    const summaryFile = join(cwd, 'summary.md');
+    await writeFile(summaryFile, '# Earlier step\n\n');
+    const env = { GITHUB_STEP_SUMMARY: summaryFile, GITHUB_WORKSPACE: cwd };
+
+    expect(await main(['validate'], io(env))).toBe(0);
+    const summary = await readFile(summaryFile, 'utf8');
+    expect(summary).toMatch(/^# Earlier step\n\n### archtrail validate\n\n✓ 0 errors, 1 warning/);
+    expect(summary).toContain(
+      '| ⚠️ warning | `docs/architecture/typo.mmd:1` | `mermaid-type` | Unknown Mermaid diagram type',
+    );
+  });
+
+  it('never fails because the job summary cannot be written', async () => {
+    const env = { GITHUB_STEP_SUMMARY: join(cwd, 'missing-dir', 'summary.md') };
+    expect(await main(['validate'], io(env))).toBe(0);
+    expect(err.at(-1)).toMatch(/^warning: cannot write the job summary/);
   });
 
   it('shows help', async () => {

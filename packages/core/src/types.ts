@@ -18,6 +18,11 @@ export interface DiagramSource {
   category: string;
   /** Diagram code without Markdown fences, with `\n` line endings. */
   code: string;
+  /**
+   * Line of the source file where `code` starts, counting from 1. Points inside the
+   * Markdown fence for diagrams in Markdown files.
+   */
+  line?: number;
   /** Owner, domain and tags, from `architecture.yml` files or Markdown front matter. */
   metadata?: DiagramMetadata;
 }

@@ -11,6 +11,8 @@ export interface ValidationIssue {
   id?: string;
   /** Path of the file, relative to the scanned root. */
   path: string;
+  /** Line in that file, counting from 1. For diagram issues, where the diagram starts. */
+  line?: number;
   message: string;
 }
 
@@ -76,7 +78,7 @@ export function validateDiagrams(
   const issues: ValidationIssue[] = [];
   for (const diagram of diagrams) {
     const report = (severity: IssueSeverity, rule: string, message: string) =>
-      issues.push({ severity, rule, id: diagram.id, path: diagram.path, message });
+      issues.push({ severity, rule, ...locate(diagram), message });
 
     for (const field of options.requiredMetadata ?? []) {
       const value = diagram.metadata?.[field];
@@ -166,6 +168,15 @@ function checkMermaidType(code: string, report: Report): void {
   }
 }
 
+/** Where an issue about `diagram` points: its id, file and starting line. */
+function locate(diagram: DiagramSource): Pick<ValidationIssue, 'id' | 'path' | 'line'> {
+  return {
+    id: diagram.id,
+    path: diagram.path,
+    ...(diagram.line !== undefined && { line: diagram.line }),
+  };
+}
+
 function duplicateTitles(diagrams: readonly DiagramSource[]): ValidationIssue[] {
   const byTitle = new Map<string, DiagramSource[]>();
   for (const diagram of diagrams) {
@@ -181,8 +192,7 @@ function duplicateTitles(diagrams: readonly DiagramSource[]): ValidationIssue[] 
       issues.push({
         severity: 'warning',
         rule: 'duplicate-title',
-        id: diagram.id,
-        path: diagram.path,
+        ...locate(diagram),
         message: `Title "${diagram.title}" is also used by ${others.join(', ')}. Search results and links are easier to tell apart with distinct titles.`,
       });
     }

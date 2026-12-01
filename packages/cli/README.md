@@ -146,8 +146,8 @@ Checks diagrams without building a site. Run it in CI or a pre-commit hook to ca
 
 ```text
 $ archtrail validate
-payments/flow.mmd: warning [mermaid-type] Unknown Mermaid diagram type "flowchat". The first line should name the type, such as flowchart or sequenceDiagram.
-payments/refund.puml: error [plantuml-markers] @startuml has no @enduml.
+payments/flow.mmd:1: warning [mermaid-type] Unknown Mermaid diagram type "flowchat". The first line should name the type, such as flowchart or sequenceDiagram.
+payments/refund.puml:1: error [plantuml-markers] @startuml has no @enduml.
 ✗ 1 error, 1 warning in 6 diagrams
 ```
 
@@ -164,10 +164,27 @@ payments/refund.puml: error [plantuml-markers] @startuml has no @enduml.
 
 It reads the same config file and takes the same `--plantuml-jar`, `--plantuml-server` and `--config` options as `build`.
 
-| Option     | Description                                                     |
-| ---------- | --------------------------------------------------------------- |
-| `--strict` | Fail on warnings too                                            |
-| `--json`   | Print `{ valid, diagrams, rendered, errors, warnings, issues }` |
+| Option                | Description                                                                         |
+| --------------------- | ----------------------------------------------------------------------------------- |
+| `--strict`            | Fail on warnings too                                                                |
+| `-f`, `--format text` | One line per issue (`file:line: severity [rule] message`), then a summary. Default  |
+| `--format json`       | Print `{ valid, diagrams, rendered, errors, warnings, issues }`. Also: `--json`     |
+| `--format github`     | GitHub Actions annotations: each issue shows up on the pull request, at the diagram |
+
+Every issue about a diagram points at the line where the diagram starts, inside the Markdown fence for diagrams in Markdown files.
+
+### In GitHub Actions
+
+With `--format github`, issues become [workflow annotations](https://docs.github.com/actions/reference/workflows-and-actions/workflow-commands#setting-an-error-message): they are listed on the workflow run and, when the diagram is part of the pull request, shown inline in its "Files changed" tab. Paths are made relative to `GITHUB_WORKSPACE`, the repository root.
+
+`build` and `validate` also add a section to the [job summary](https://docs.github.com/actions/reference/workflows-and-actions/workflow-commands#adding-a-job-summary) whenever `GITHUB_STEP_SUMMARY` is set, whatever the format: pages built, diagrams per format, versions, render errors and metadata warnings for `build`; the result and a table of issues for `validate`. A summary that cannot be written is a warning, never a failure.
+
+```yaml
+- run: archtrail validate --format github
+- run: archtrail build
+```
+
+The workflow written by `archtrail init` already does this.
 
 Mermaid syntax inside a diagram is not checked yet: Mermaid renders in the browser, and a build-time Mermaid renderer is on the [roadmap](../../ROADMAP.md).
 
