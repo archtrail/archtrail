@@ -2,3 +2,7 @@
 source: examples/diagrams
 out: _site
 title: archtrail demo
+
+# Every diagram must name its owner; `archtrail validate` fails otherwise.
+metadata:
+  required: [owner]

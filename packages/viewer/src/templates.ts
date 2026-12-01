@@ -134,7 +134,7 @@ ${categories.map(([category, items], section) => {
   <ul class="cards">
     ${items.map((d, i) => {
       const sheet = `${letter}-${101 + i}`;
-      return html`<li class="card" data-search="${`${sheet} ${d.title} ${d.category} ${d.path} ${d.format}`.toLowerCase()}">
+      return html`<li class="card" data-search="${searchText(sheet, d)}">
       <a href="d/${d.id}.html">
         <span class="card-sheet">${sheet}</span>
         <span class="badge" data-format="${d.format}">${FORMAT_LABELS[d.format]}</span>
@@ -308,4 +308,12 @@ function groupByCategory(diagrams: readonly DiagramSource[]): [string, DiagramSo
     else groups.set(diagram.category, [diagram]);
   }
   return [...groups.entries()].sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
+}
+
+/** Everything a search term can match on a card, metadata included, lower-cased. */
+function searchText(sheet: string, d: DiagramSource): string {
+  const { owner = '', domain = '', tags = [] } = d.metadata ?? {};
+  return [sheet, d.title, d.category, d.path, d.format, owner, domain, ...tags]
+    .join(' ')
+    .toLowerCase();
 }

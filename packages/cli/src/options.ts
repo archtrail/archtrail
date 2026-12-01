@@ -1,6 +1,6 @@
 import { resolve } from 'node:path';
 import { type ParseArgsConfig, parseArgs } from 'node:util';
-import { type DiagramSource, discoverDiagrams } from '@archtrail/core';
+import { type DiagramSource, discoverProject, type ValidationIssue } from '@archtrail/core';
 import {
   javaPlantUmlRenderer,
   type PlantUmlRenderer,
@@ -45,6 +45,8 @@ export interface Project {
   config: ArchtrailConfig | undefined;
   sourceDir: string;
   diagrams: DiagramSource[];
+  /** Problems in metadata files and front matter. */
+  metadataIssues: ValidationIssue[];
   plantuml: PlantUmlRenderer | undefined;
 }
 
@@ -74,12 +76,12 @@ export async function loadProject(
     resolve(io.cwd, DEFAULT_SOURCE_DIR);
   const plantuml = plantUmlRenderer(values, config, io);
 
-  const diagrams = await discoverDiagrams(sourceDir, {
+  const { diagrams, issues: metadataIssues } = await discoverProject(sourceDir, {
     ...(config?.ignore && { ignore: config.ignore }),
   });
   if (diagrams.length === 0) io.stderr(`warning: no diagrams found in ${sourceDir}`);
 
-  return { config, sourceDir, diagrams, plantuml };
+  return { config, sourceDir, diagrams, metadataIssues, plantuml };
 }
 
 /**
@@ -110,4 +112,9 @@ function plantUmlRenderer(
     return serverPlantUmlRenderer({ serverUrl: config.plantuml.server });
   }
   return undefined;
+}
+
+/** Prints metadata problems as warnings: they never stop a build, `validate` fails on them. */
+export function warnAboutMetadata(issues: readonly ValidationIssue[], io: CliIo): void {
+  for (const issue of issues) io.stderr(`warning: ${issue.path}: ${issue.message}`);
 }

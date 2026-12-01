@@ -145,12 +145,13 @@ export async function buildSite(options: BuildSiteOptions): Promise<BuildSiteRes
   await writeFile(
     join(outDir, 'diagrams.json'),
     `${JSON.stringify(
-      diagrams.map(({ id, title, format, path, category }) => ({
+      diagrams.map(({ id, title, format, path, category, metadata }) => ({
         id,
         title,
         format,
         path,
         category,
+        ...metadata,
       })),
       null,
       2,

@@ -97,6 +97,18 @@ describe('validateConfig', () => {
     expect(invalid({ plantuml: { url: 'x' } })).toThrow('unknown key "plantuml.url"');
   });
 
+  it('reads required metadata fields', () => {
+    expect(
+      validateConfig({ metadata: { required: ['owner', 'tags'] } }, '/r/c.yml').metadata,
+    ).toEqual({ required: ['owner', 'tags'] });
+    expect(validateConfig({ metadata: {} }, '/r/c.yml').metadata).toEqual({});
+    expect(invalid({ metadata: { required: ['team'] } })).toThrow(
+      '"metadata.required" must be a list of: owner, domain, tags',
+    );
+    expect(invalid({ metadata: { required: 'owner' } })).toThrow('"metadata.required"');
+    expect(invalid({ metadata: { optional: [] } })).toThrow('unknown key "metadata.optional"');
+  });
+
   it('rejects values of the wrong type', () => {
     expect(invalid(['source'])).toThrow('the top level must be a mapping');
     expect(invalid({ title: 3 })).toThrow('"title" must be a non-empty string');

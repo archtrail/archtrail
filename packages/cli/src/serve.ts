@@ -3,7 +3,7 @@ import { readFile, stat } from 'node:fs/promises';
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { extname, isAbsolute, join, normalize, relative, resolve, sep } from 'node:path';
-import { type DiagramHistory, discoverDiagrams, readDiagramHistory } from '@archtrail/core';
+import { type DiagramHistory, discoverProject, readDiagramHistory } from '@archtrail/core';
 import { buildSite, type PlantUmlRenderer } from '@archtrail/viewer';
 import { DEFAULT_OUT_DIR } from './build.js';
 import { type CliIo, UsageError } from './io.js';
@@ -14,6 +14,7 @@ import {
   parseCommandArgs,
   SOURCE_OPTIONS,
   SOURCE_OPTIONS_HELP,
+  warnAboutMetadata,
 } from './options.js';
 
 export const SERVE_HELP = `Usage: archtrail serve [dir] [options]
@@ -96,9 +97,10 @@ export async function serveCommand(
   const build = async (): Promise<number> => {
     const started = Date.now();
     try {
-      const diagrams = await discoverDiagrams(sourceDir, {
+      const { diagrams, issues } = await discoverProject(sourceDir, {
         ...(config?.ignore && { ignore: config.ignore }),
       });
+      warnAboutMetadata(issues, io);
       let history: DiagramHistory | undefined;
       if (withHistory) history = await readDiagramHistory(sourceDir, diagrams);
       const result = await buildSite({

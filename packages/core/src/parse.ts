@@ -1,4 +1,5 @@
 import { posix } from 'node:path';
+import { splitFrontmatter } from './metadata.js';
 import type { DiagramFormat, DiagramSource } from './types.js';
 
 type SourceKind = DiagramFormat | 'markdown';
@@ -70,7 +71,8 @@ export function parseDiagramFile(path: string, content: string): DiagramSource[]
     ];
   }
 
-  const blocks = extractMarkdownBlocks(text);
+  // Front matter is metadata, not content: a `# comment` in it must not become a heading.
+  const blocks = extractMarkdownBlocks(splitFrontmatter(text).body);
   return blocks.map((block, index) => ({
     id: index === 0 ? baseId : `${baseId}-${index + 1}`,
     title:
