@@ -45,7 +45,7 @@ The hub reads the manifests of many repositories and builds the organization-wid
 | [`@archtrail/core`](packages/core) | 🚧 in progress | Discover, parse and model diagrams |
 | `@archtrail/cli` | planned | `archtrail init / serve / build / validate / diff` |
 | `archtrail/action` | planned | GitHub Action: build, deploy, PR comments |
-| `@archtrail/viewer` | planned | The static diagram site |
+| [`@archtrail/viewer`](packages/viewer) | 🚧 in progress | The static diagram site |
 | `@archtrail/hub` | planned | Multi-repository catalog |
 
 ## Supported sources
@@ -55,6 +55,12 @@ The hub reads the manifests of many repositories and builds the organization-wid
 | `.puml`, `.plantuml`, `.pu` | PlantUML |
 | `.mmd`, `.mermaid` | Mermaid |
 | `.md` | every ` ```mermaid `, ` ```plantuml ` or ` ```puml ` block |
+
+## Demo
+
+The demo site is built from [`examples/diagrams`](examples/diagrams) on every push to `main`: https://archtrail.github.io/archtrail/
+
+Build it locally with `pnpm demo` (set `PLANTUML_JAR` to render PlantUML diagrams).
 
 ## Contributing
 

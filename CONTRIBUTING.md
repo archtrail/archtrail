@@ -37,9 +37,10 @@ Useful scripts:
 ```text
 packages/
   core/     discovery, parsing and the diagram model (no network, no CI specifics)
+  viewer/   static diagram website: pages, assets, PlantUML rendering
 ```
 
-More packages (`cli`, `action`, `viewer`, `hub`) will join as the roadmap progresses.
+More packages (`cli`, `action`, `hub`) will join as the roadmap progresses.
 
 ## Pull requests
 
