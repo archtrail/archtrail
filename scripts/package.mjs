@@ -13,7 +13,7 @@
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { createWriteStream, existsSync } from 'node:fs';
-import { chmod, cp, mkdir, readdir, readFile, rm, stat, writeFile } from 'node:fs/promises';
+import { chmod, cp, lstat, mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { dirname, join, relative, resolve } from 'node:path';
 import { Readable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
@@ -90,6 +90,7 @@ await rm(join(out, 'stage'), { recursive: true, force: true });
 async function prune(nodeModules) {
   // Forward slashes throughout, so paths compare equal on Windows too.
   const modules = nodeModules.replaceAll('\\', '/');
+  await removeBinLinks(modules);
   const mermaid = join(modules, 'mermaid');
   const keep = ['package.json', 'LICENSE', 'dist/mermaid.min.js', 'dist/mermaid.esm.min.mjs'];
   const kept = join(modules, '.mermaid-kept');
@@ -124,6 +125,19 @@ async function prune(nodeModules) {
     }
   }
   await removeMatching(modules, (file) => file.endsWith('.map'));
+}
+
+/**
+ * Removes every `.bin` directory: the launcher runs the CLI directly, and npm's links in
+ * there would point at the packages pruned above.
+ */
+async function removeBinLinks(dir) {
+  for (const entry of await readdir(dir, { withFileTypes: true })) {
+    if (!entry.isDirectory()) continue;
+    const path = join(dir, entry.name);
+    if (entry.name === '.bin') await rm(path, { recursive: true, force: true });
+    else await removeBinLinks(path);
+  }
 }
 
 /** Resolves `dep` from `dir` the way Node does: nested node_modules first, then upwards. */
@@ -261,7 +275,7 @@ async function sha256(file) {
 
 async function sizeOf(path) {
   const bytes = async (p) => {
-    const info = await stat(p);
+    const info = await lstat(p);
     if (!info.isDirectory()) return info.size;
     let total = 0;
     for (const entry of await readdir(p)) total += await bytes(join(p, entry));
