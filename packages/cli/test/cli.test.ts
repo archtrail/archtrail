@@ -79,6 +79,34 @@ describe('build', () => {
     expect(index).toContain('Payments');
   });
 
+  it('writes a job summary in GitHub Actions', async () => {
+    const summaryFile = join(cwd, 'summary.md');
+    const env = { GITHUB_STEP_SUMMARY: summaryFile, GITHUB_WORKSPACE: cwd };
+
+    expect(await main(['build', '--no-history'], io(env))).toBe(0);
+    const summary = await readFile(summaryFile, 'utf8');
+    expect(summary).toContain('### archtrail build\n\n✓ Built\n');
+    expect(summary).toContain('| Diagram pages | 1 |');
+    expect(summary).toContain('| PlantUML | 0 |');
+    expect(summary).toContain('| Output | `_site` |');
+    expect(summary).not.toContain('Versions in history');
+  });
+
+  it('lists render errors in the job summary', async () => {
+    await writeFile(join(cwd, 'docs/architecture/seq.puml'), '\n@startuml\nA -> B\n@enduml\n');
+    const summaryFile = join(cwd, 'summary.md');
+    const env = {
+      GITHUB_STEP_SUMMARY: summaryFile,
+      GITHUB_WORKSPACE: cwd,
+      PLANTUML_SERVER: 'http://127.0.0.1:9', // unreachable: every render fails
+    };
+
+    expect(await main(['build', '--no-history'], io(env))).toBe(1);
+    const summary = await readFile(summaryFile, 'utf8');
+    expect(summary).toContain('✗ Built with errors');
+    expect(summary).toContain('| ❌ error | `docs/architecture/seq.puml:2` | `render` |');
+  });
+
   it('warns when history cannot be read', async () => {
     // The temporary directory is not a git repository.
     expect(await main(['build'], io())).toBe(0);

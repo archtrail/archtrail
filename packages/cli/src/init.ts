@@ -175,7 +175,7 @@ jobs:
       - name: Validate diagrams
         uses: docker://${DOCKER_IMAGE}
         with:
-          args: validate
+          args: validate --format github
 
       - name: Build site
         uses: docker://${DOCKER_IMAGE}

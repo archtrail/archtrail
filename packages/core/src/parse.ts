@@ -67,6 +67,7 @@ export function parseDiagramFile(path: string, content: string): DiagramSource[]
         path: relPath,
         category,
         code,
+        line: firstContentLine(text.split('\n'), 1),
       },
     ];
   }
@@ -83,7 +84,14 @@ export function parseDiagramFile(path: string, content: string): DiagramSource[]
     path: relPath,
     category,
     code: block.code,
+    line: block.line,
   }));
+}
+
+/** Line number of the first non-blank line in `lines`, where `lines[0]` is line `start`. */
+function firstContentLine(lines: readonly string[], start: number): number {
+  const index = lines.findIndex((line) => line.trim() !== '');
+  return start + Math.max(0, index);
 }
 
 /** Turns arbitrary text into a lowercase, dash-separated, URL-safe id. */
@@ -101,12 +109,16 @@ interface MarkdownBlock {
   format: DiagramFormat;
   code: string;
   heading: string | undefined;
+  /** Line where the code starts. */
+  line: number;
 }
 
 interface OpenFence {
   marker: string;
   format: DiagramFormat | undefined;
   lines: string[];
+  /** Line right after the opening fence. */
+  start: number;
 }
 
 const HEADING = /^ {0,3}#{1,6}[ \t]+(.+?)(?:[ \t]+#+)?[ \t]*$/;
@@ -119,7 +131,7 @@ function extractMarkdownBlocks(text: string): MarkdownBlock[] {
   let heading: string | undefined;
   let fence: OpenFence | undefined;
 
-  for (const line of text.split('\n')) {
+  for (const [index, line] of text.split('\n').entries()) {
     if (fence) {
       if (closesFence(line, fence.marker)) {
         if (fence.format) {
@@ -127,6 +139,7 @@ function extractMarkdownBlocks(text: string): MarkdownBlock[] {
             format: fence.format,
             code: fence.lines.join('\n').trim(),
             heading: uniqueHeading(heading, headingUses),
+            line: firstContentLine(fence.lines, fence.start),
           });
         }
         fence = undefined;
@@ -143,6 +156,7 @@ function extractMarkdownBlocks(text: string): MarkdownBlock[] {
         marker: open[1] ?? '```',
         format: Object.hasOwn(FENCE_LANGUAGES, language) ? FENCE_LANGUAGES[language] : undefined,
         lines: [],
+        start: index + 2,
       };
       continue;
     }

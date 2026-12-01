@@ -36,7 +36,7 @@ archtrail grows in small, usable releases. Each milestone has a clear "done when
   - public servers only on explicit opt-in, because diagrams would leave the machine
 - The viewer keeps rendering Mermaid in the browser; build-time Mermaid SVGs are only needed for visual diffs (v0.4)
 - Render cache keyed by diagram content, so unchanged diagrams are not re-rendered; in CI it persists across runs (`actions/cache`)
-- CI output: `validate --format github` reports issues as workflow annotations, shown inline on the pull request's changed lines, and every run writes a job summary (diagrams built, issues found)
+- [x] CI output: `validate --format github` reports issues as workflow annotations, shown inline on the pull request's changed lines, and every run writes a job summary (diagrams built, issues found)
 - [x] Mermaid bundled with the viewer instead of loaded from a CDN: sites work offline and under a strict CSP
 - Distribution:
   - standalone binaries for Linux, macOS and Windows on GitHub Releases, with an install script

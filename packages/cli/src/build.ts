@@ -1,6 +1,13 @@
-import { resolve } from 'node:path';
-import { type DiagramHistory, readDiagramHistory, readRepositoryInfo } from '@archtrail/core';
-import { buildSite } from '@archtrail/viewer';
+import { join, resolve } from 'node:path';
+import {
+  type DiagramHistory,
+  type DiagramSource,
+  readDiagramHistory,
+  readRepositoryInfo,
+  type ValidationIssue,
+} from '@archtrail/core';
+import { type BuildSiteResult, buildSite, type PlantUmlRenderer } from '@archtrail/viewer';
+import { issueTable, workspacePath, writeJobSummary } from './github.js';
 import type { CliIo } from './io.js';
 import {
   DEFAULT_SOURCE_DIR,
@@ -79,5 +86,69 @@ export async function buildCommand(args: string[], io: CliIo): Promise<number> {
     io.stderr(`warning: ${PLANTUML_SKIPPED}`);
   }
   for (const error of result.errors) io.stderr(`error: ${error.path}: ${error.message}`);
+
+  await writeJobSummary(
+    buildSummary({ diagrams, result, metadataIssues, outDir, history, plantuml, sourceDir }, io),
+    io,
+  );
   return result.errors.length > 0 ? 1 : 0;
+}
+
+/** The job summary of a build: what was built, and every problem that needs attention. */
+function buildSummary(
+  build: {
+    diagrams: readonly DiagramSource[];
+    result: BuildSiteResult;
+    metadataIssues: readonly ValidationIssue[];
+    outDir: string;
+    history: DiagramHistory | undefined;
+    plantuml: PlantUmlRenderer | undefined;
+    sourceDir: string;
+  },
+  io: CliIo,
+): string {
+  const { diagrams, result, metadataIssues, history, plantuml, sourceDir } = build;
+  const count = (format: string) => diagrams.filter((d) => d.format === format).length;
+  const lines = new Map(diagrams.map((diagram) => [diagram.id, diagram.line]));
+  const problems: ValidationIssue[] = [
+    ...result.errors.map((error) => {
+      const line = lines.get(error.id);
+      return {
+        severity: 'error' as const,
+        rule: 'render',
+        id: error.id,
+        path: error.path,
+        ...(line !== undefined && { line }),
+        message: error.message,
+      };
+    }),
+    ...metadataIssues,
+  ];
+
+  const rows = [
+    ['Diagram pages', String(result.pages)],
+    ['Mermaid', String(count('mermaid'))],
+    [
+      'PlantUML',
+      plantuml || count('plantuml') === 0
+        ? String(count('plantuml'))
+        : `${count('plantuml')} (not rendered)`,
+    ],
+    ...(history ? [['Versions in history', String(result.versions)]] : []),
+    ['Render errors', String(result.errors.length)],
+    ['Metadata warnings', String(metadataIssues.length)],
+    ['Output', `\`${workspacePath(build.outDir, io)}\``],
+  ];
+  const status = result.errors.length > 0 ? '✗ Built with errors' : '✓ Built';
+  return [
+    '### archtrail build',
+    '',
+    status,
+    '',
+    '| | |',
+    '| --- | --- |',
+    ...rows.map(([label, value]) => `| ${label} | ${value} |`),
+    '',
+    issueTable(problems, (issue) => workspacePath(join(sourceDir, issue.path), io)),
+  ].join('\n');
 }

@@ -1,6 +1,8 @@
+import { join } from 'node:path';
 import { type DiagramSource, type ValidationIssue, validateDiagrams } from '@archtrail/core';
 import type { PlantUmlRenderer } from '@archtrail/viewer';
-import type { CliIo } from './io.js';
+import { annotation, issueTable, workspacePath, writeJobSummary } from './github.js';
+import { type CliIo, UsageError } from './io.js';
 import {
   DEFAULT_SOURCE_DIR,
   loadProject,
@@ -20,16 +22,28 @@ also rendered, which finds syntax errors.
 
 Options:
       --strict               Fail on warnings too
-      --json                 Print the result as JSON
+  -f, --format <name>        Output format (default: text):
+                               text    one line per issue, then a summary
+                               json    the whole result as JSON
+                               github  GitHub Actions annotations, shown on the
+                                       pull request next to the diagram
+      --json                 Same as --format json
 ${SOURCE_OPTIONS_HELP}
+
+In GitHub Actions (GITHUB_STEP_SUMMARY set), the result is also added to the job
+summary, whatever the format.
 
 Exit code 1 when there are errors (or warnings, with --strict).`;
 
 const VALIDATE_OPTIONS = {
   ...SOURCE_OPTIONS,
   strict: { type: 'boolean' },
+  format: { type: 'string', short: 'f' },
   json: { type: 'boolean' },
 } as const;
+
+const FORMATS = ['text', 'json', 'github'] as const;
+type Format = (typeof FORMATS)[number];
 
 const RENDER_CONCURRENCY = 4;
 
@@ -40,7 +54,12 @@ export async function validateCommand(args: string[], io: CliIo): Promise<number
     return 0;
   }
 
-  const { config, diagrams, metadataIssues, plantuml } = await loadProject(values, positionals, io);
+  const format = outputFormat(values);
+  const { config, sourceDir, diagrams, metadataIssues, plantuml } = await loadProject(
+    values,
+    positionals,
+    io,
+  );
   const issues = [
     ...metadataIssues,
     ...validateDiagrams(diagrams, {
@@ -56,7 +75,10 @@ export async function validateCommand(args: string[], io: CliIo): Promise<number
   const warnings = issues.length - errors;
   const failed = errors > 0 || (values.strict === true && warnings > 0);
 
-  if (values.json) {
+  const result = summary(diagrams.length, errors, warnings, failed);
+  const repoPath = (issue: ValidationIssue) => workspacePath(join(sourceDir, issue.path), io);
+
+  if (format === 'json') {
     io.stdout(
       JSON.stringify(
         { valid: !failed, diagrams: diagrams.length, rendered, errors, warnings, issues },
@@ -64,13 +86,42 @@ export async function validateCommand(args: string[], io: CliIo): Promise<number
         2,
       ),
     );
+  } else if (format === 'github') {
+    for (const issue of sortByPath(issues)) io.stdout(annotation(issue, repoPath(issue)));
+    io.stdout(result);
   } else {
     for (const issue of sortByPath(issues)) {
-      io.stdout(`${issue.path}: ${issue.severity} [${issue.rule}] ${issue.message}`);
+      const location = issue.line === undefined ? issue.path : `${issue.path}:${issue.line}`;
+      io.stdout(`${location}: ${issue.severity} [${issue.rule}] ${issue.message}`);
     }
-    io.stdout(summary(diagrams.length, errors, warnings, failed));
+    io.stdout(result);
   }
+
+  await writeJobSummary(
+    [
+      '### archtrail validate',
+      '',
+      result,
+      ...(rendered > 0
+        ? ['', `${rendered} PlantUML diagrams rendered to check their syntax.`]
+        : []),
+      '',
+      issueTable(sortByPath(issues), repoPath),
+    ].join('\n'),
+    io,
+  );
   return failed ? 1 : 0;
+}
+
+function outputFormat(values: { format?: string | undefined; json?: boolean | undefined }): Format {
+  if (values.json && values.format !== undefined && values.format !== 'json') {
+    throw new UsageError(`--json and --format ${values.format} contradict each other.`);
+  }
+  const format = values.format ?? (values.json ? 'json' : 'text');
+  if (!(FORMATS as readonly string[]).includes(format)) {
+    throw new UsageError(`Unknown format "${format}". Use one of: ${FORMATS.join(', ')}.`);
+  }
+  return format as Format;
 }
 
 /** Renders every PlantUML diagram, adding a `plantuml-render` error for each failure. */
@@ -96,6 +147,7 @@ async function renderPlantUml(
           rule: 'plantuml-render',
           id: diagram.id,
           path: diagram.path,
+          ...(diagram.line !== undefined && { line: diagram.line }),
           message: error instanceof Error ? error.message : String(error),
         });
       }

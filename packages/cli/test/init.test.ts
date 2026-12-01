@@ -52,7 +52,7 @@ describe('init', () => {
     const steps = workflow.jobs.build.steps;
     expect(steps[0].with['fetch-depth']).toBe(0);
     expect(steps.map((step: { with?: { args?: string } }) => step.with?.args)).toContain(
-      'validate',
+      'validate --format github',
     );
     expect(workflow.jobs.deploy.permissions).toEqual({ pages: 'write', 'id-token': 'write' });
   });
