@@ -1,0 +1,127 @@
+import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { type CliIo, main } from '../src/index.js';
+
+let cwd: string;
+let out: string[];
+let err: string[];
+
+const io = (env: CliIo['env'] = {}): CliIo => ({
+  stdout: (text) => out.push(text),
+  stderr: (text) => err.push(text),
+  env,
+  cwd,
+});
+
+beforeEach(async () => {
+  cwd = await mkdtemp(join(tmpdir(), 'archtrail-cli-'));
+  out = [];
+  err = [];
+  await mkdir(join(cwd, 'docs/architecture'), { recursive: true });
+  await writeFile(join(cwd, 'docs/architecture/flow.mmd'), 'flowchart TD\n  A-->B\n');
+});
+
+afterEach(async () => {
+  await rm(cwd, { recursive: true, force: true });
+});
+
+describe('main', () => {
+  it('prints help and exits with 2 when called without a command', async () => {
+    expect(await main([], io())).toBe(2);
+    expect(err.join('\n')).toContain('Usage: archtrail <command>');
+  });
+
+  it('prints help on --help and help', async () => {
+    expect(await main(['--help'], io())).toBe(0);
+    expect(await main(['help'], io())).toBe(0);
+    expect(out[0]).toContain('Commands:');
+    expect(out[1]).toContain('Commands:');
+  });
+
+  it('prints command help', async () => {
+    expect(await main(['help', 'build'], io())).toBe(0);
+    expect(await main(['build', '--help'], io())).toBe(0);
+    expect(out[0]).toContain('Usage: archtrail build');
+    expect(out[1]).toContain('Usage: archtrail build');
+  });
+
+  it('prints the package version', async () => {
+    expect(await main(['--version'], io())).toBe(0);
+    expect(out[0]).toMatch(/^\d+\.\d+\.\d+/);
+  });
+
+  it('rejects unknown commands', async () => {
+    expect(await main(['deploy'], io())).toBe(2);
+    expect(err[0]).toContain('Unknown command: deploy');
+  });
+});
+
+describe('build', () => {
+  it('builds from docs/architecture into _site by default', async () => {
+    expect(await main(['build', '--no-history'], io())).toBe(0);
+    expect(out[0]).toBe(`Built 1 diagram pages into ${join(cwd, '_site')}`);
+    const index = await readFile(join(cwd, '_site/index.html'), 'utf8');
+    expect(index).toContain('Architecture Diagrams');
+  });
+
+  it('takes a source directory, output directory and title', async () => {
+    await mkdir(join(cwd, 'diagrams'));
+    await writeFile(join(cwd, 'diagrams/a.mmd'), 'flowchart LR\n  X-->Y\n');
+    await writeFile(join(cwd, 'diagrams/b.mmd'), 'flowchart LR\n  Y-->Z\n');
+
+    const code = await main(['build', 'diagrams', '-o', 'public', '--title', 'Payments'], io());
+
+    expect(code).toBe(0);
+    expect(out[0]).toMatch(/^Built 2 diagram pages and \d+ versions into /);
+    const index = await readFile(join(cwd, 'public/index.html'), 'utf8');
+    expect(index).toContain('Payments');
+  });
+
+  it('warns when history cannot be read', async () => {
+    // The temporary directory is not a git repository.
+    expect(await main(['build'], io())).toBe(0);
+    expect(err.some((line) => line.startsWith('warning:'))).toBe(true);
+  });
+
+  it('warns when no diagrams are found', async () => {
+    await mkdir(join(cwd, 'empty'));
+    expect(await main(['build', 'empty', '--no-history'], io())).toBe(0);
+    expect(err).toContain(`warning: no diagrams found in ${join(cwd, 'empty')}`);
+  });
+
+  it('fails with exit code 1 when the source directory is missing', async () => {
+    expect(await main(['build', 'missing', '--no-history'], io())).toBe(1);
+    expect(err[0]).toContain('Diagrams directory not found');
+  });
+
+  it('reports PlantUML diagrams that could not be rendered', async () => {
+    await writeFile(join(cwd, 'docs/architecture/seq.puml'), '@startuml\nA -> B\n@enduml\n');
+
+    expect(await main(['build', '--no-history'], io())).toBe(1);
+    expect(err).toContain(
+      'warning: PlantUML rendering skipped: pass --plantuml-jar or --plantuml-server.',
+    );
+    expect(err.some((line) => line.startsWith('error: seq.puml:'))).toBe(true);
+  });
+
+  it('renders PlantUML with a server from the environment', async () => {
+    await writeFile(join(cwd, 'docs/architecture/seq.puml'), '@startuml\nA -> B\n@enduml\n');
+    // An unreachable server: the build runs with a renderer and reports the failure.
+    const env = { PLANTUML_SERVER: 'http://127.0.0.1:9' };
+
+    expect(await main(['build', '--no-history'], io(env))).toBe(1);
+    expect(err.some((line) => line.includes('PlantUML rendering skipped'))).toBe(false);
+  });
+
+  it('rejects usage mistakes with exit code 2', async () => {
+    expect(await main(['build', 'a', 'b'], io())).toBe(2);
+    expect(await main(['build', '--bogus'], io())).toBe(2);
+    expect(
+      await main(['build', '--plantuml-jar', 'x.jar', '--plantuml-server', 'http://x'], io()),
+    ).toBe(2);
+    expect(err[0]).toContain('at most one diagrams directory');
+    expect(err.every((line) => line.includes('archtrail build --help'))).toBe(true);
+  });
+});

@@ -1,0 +1,44 @@
+{
+  "name": "@archtrail/cli",
+  "version": "0.0.0",
+  "description": "Command-line interface for archtrail: build a static site from architecture diagrams kept as code.",
+  "license": "Apache-2.0",
+  "type": "module",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/archtrail/archtrail.git",
+    "directory": "packages/cli"
+  },
+  "homepage": "https://github.com/archtrail/archtrail#readme",
+  "bugs": "https://github.com/archtrail/archtrail/issues",
+  "keywords": [
+    "architecture",
+    "diagrams-as-code",
+    "plantuml",
+    "mermaid",
+    "cli"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "bin": {
+    "archtrail": "./dist/bin.js"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "dependencies": {
+    "@archtrail/core": "workspace:*",
+    "@archtrail/viewer": "workspace:*"
+  }
+}

@@ -1,0 +1,65 @@
+import { readFileSync } from 'node:fs';
+import { BUILD_HELP, buildCommand } from './build.js';
+import { type CliIo, UsageError } from './io.js';
+
+export const HELP = `Usage: archtrail <command> [options]
+
+Commands:
+  build [dir]    Build a static site from architecture diagrams
+
+Options:
+  -h, --help     Show help (also: archtrail <command> --help)
+  -v, --version  Show the version
+
+Docs: https://github.com/archtrail/archtrail`;
+
+type Command = (args: string[], io: CliIo) => Promise<number>;
+
+const COMMANDS: Record<string, { run: Command; help: string }> = {
+  build: { run: buildCommand, help: BUILD_HELP },
+};
+
+/** Runs the CLI with `argv` (without the node and script paths) and returns the exit code. */
+export async function main(argv: readonly string[], io: CliIo): Promise<number> {
+  const [first, ...rest] = argv;
+
+  if (first === undefined) {
+    io.stderr(HELP);
+    return 2;
+  }
+  if (first === '-h' || first === '--help') {
+    io.stdout(HELP);
+    return 0;
+  }
+  if (first === '-v' || first === '--version') {
+    io.stdout(version());
+    return 0;
+  }
+  if (first === 'help') {
+    io.stdout((rest[0] !== undefined && COMMANDS[rest[0]]?.help) || HELP);
+    return 0;
+  }
+
+  const command = COMMANDS[first];
+  if (!command) {
+    io.stderr(`Unknown command: ${first}\n\n${HELP}`);
+    return 2;
+  }
+
+  try {
+    return await command.run(rest, io);
+  } catch (error) {
+    if (error instanceof UsageError) {
+      io.stderr(`${error.message}\nRun \`archtrail ${first} --help\` for usage.`);
+      return 2;
+    }
+    io.stderr(`error: ${error instanceof Error ? error.message : String(error)}`);
+    return 1;
+  }
+}
+
+function version(): string {
+  // ../package.json resolves the same from src/ (tests) and dist/ (published).
+  const pkg = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
+  return String(pkg.version);
+}

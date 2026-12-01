@@ -62,7 +62,7 @@ The hub reads the manifests of many repositories and builds the organization-wid
 | Package                                | Status         | Purpose                                            |
 | -------------------------------------- | -------------- | -------------------------------------------------- |
 | [`@archtrail/core`](packages/core)     | 🚧 in progress | Discover, parse and model diagrams                 |
-| `@archtrail/cli`                       | planned        | `archtrail init / serve / build / validate / diff` |
+| [`@archtrail/cli`](packages/cli)       | 🚧 in progress | `archtrail init / serve / build / validate / diff` |
 | `archtrail/action`                     | planned        | GitHub Action: build, deploy, PR comments          |
 | [`@archtrail/viewer`](packages/viewer) | 🚧 in progress | The static diagram site                            |
 | `@archtrail/hub`                       | planned        | Multi-repository catalog                           |
@@ -81,7 +81,7 @@ archtrail works in any project, whatever its language: besides npm, the CLI will
 
 The demo site is built from [`examples/diagrams`](examples/diagrams) on every push to `main`: https://archtrail.github.io/archtrail/
 
-Build it locally with `pnpm demo` (set `PLANTUML_JAR` to render PlantUML diagrams).
+Build it locally with `pnpm demo`, which runs `archtrail build examples/diagrams` (set `PLANTUML_JAR` to render PlantUML diagrams).
 
 ## Contributing
 
