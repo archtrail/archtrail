@@ -147,6 +147,26 @@ All options are in the [CLI reference](packages/cli#readme).
 
 PlantUML is rendered by a `plantuml.jar` on your machine or by a PlantUML server **you** run. archtrail never sends diagrams to a public server, because your architecture would leave your network. Without either, PlantUML pages show their source with a note that rendering is not configured.
 
+## Install
+
+archtrail is not released yet. Once it is, pick whichever fits your project. Only npm needs Node.js; the others bring what they need:
+
+```sh
+# Linux, macOS: a standalone build with Node.js inside
+curl -fsSL https://raw.githubusercontent.com/archtrail/archtrail/main/install.sh | sh
+
+# Windows (PowerShell)
+irm https://raw.githubusercontent.com/archtrail/archtrail/main/install.ps1 | iex
+
+# Docker, with Java, PlantUML and a browser for Mermaid included: any CI, any language
+docker run --rm -v "$PWD:/work" -w /work ghcr.io/archtrail/archtrail build
+
+# npm, in a Node.js project
+npm install --save-dev @archtrail/cli
+```
+
+How releases are made: [RELEASING.md](RELEASING.md).
+
 ## Try it
 
 Until the first release, run archtrail from source. You need Node.js 22+ and [pnpm](https://pnpm.io); for PlantUML, also Java and [`plantuml.jar`](https://plantuml.com/download).

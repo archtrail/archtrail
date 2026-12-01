@@ -10,3 +10,4 @@ coverage/
 _site/
 .cache/
 .archtrail-cache/
+release/

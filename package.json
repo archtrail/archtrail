@@ -16,10 +16,15 @@
     "format": "biome check --write .",
     "check": "pnpm lint && pnpm typecheck && pnpm test",
     "demo": "pnpm build && node packages/cli/dist/bin.js build",
-    "validate": "node packages/cli/dist/bin.js validate"
+    "validate": "node packages/cli/dist/bin.js validate",
+    "changeset": "changeset",
+    "version-packages": "changeset version && pnpm install --lockfile-only",
+    "release": "changeset publish",
+    "package": "node scripts/package.mjs"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.9",
+    "@changesets/cli": "3.0.3",
     "@types/node": "22.20.7",
     "@vitest/coverage-v8": "5.1.2",
     "typescript": "7.0.2",

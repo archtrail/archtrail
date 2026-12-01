@@ -38,11 +38,11 @@ archtrail grows in small, usable releases. Each milestone has a clear "done when
 - [x] Render cache keyed by diagram content, so unchanged diagrams are not re-rendered; in CI it persists across runs (`actions/cache`)
 - [x] CI output: `validate --format github` reports issues as workflow annotations, shown inline on the pull request's changed lines, and every run writes a job summary (diagrams built, issues found)
 - [x] Mermaid bundled with the viewer instead of loaded from a CDN: sites work offline and under a strict CSP
-- Distribution:
+- [x] Distribution (built and tested in CI; the first release is published by hand, see RELEASING.md):
   - standalone binaries for Linux, macOS and Windows on GitHub Releases, with an install script
   - Docker image on GHCR (`ghcr.io/archtrail/archtrail`) with Java, PlantUML and a browser included, ready for any CI
   - npm packages `@archtrail/core`, `@archtrail/viewer` and `@archtrail/cli`
-- Release tooling (Changesets) that publishes all channels from one version
+- [x] Release tooling (Changesets) that publishes all channels from one version
 
 **Done when:** zero to a working local site takes under 2 minutes, in a Java or Python project, without installing Node.js or Java.
 
