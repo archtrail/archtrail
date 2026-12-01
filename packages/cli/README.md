@@ -36,7 +36,7 @@ source: docs/architecture # diagrams directory
 out: _site # output directory
 title: Payments Architecture
 theme:
-  color: "#4f46e5" # accent color, hex
+  color: "#d23a26" # redline accent, hex (the default)
 ignore: # glob patterns, relative to source
   - drafts # a name, at any depth
   - "*.wip.puml"
