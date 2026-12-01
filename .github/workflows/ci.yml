@@ -66,7 +66,7 @@ jobs:
           ARCHTRAIL_HOME="$RUNNER_TEMP/home" ARCHTRAIL_BIN="$RUNNER_TEMP/bin" sh install.sh
           cd "$RUNNER_TEMP"
           ./bin/archtrail --version
-          ./bin/archtrail validate "$GITHUB_WORKSPACE/examples/diagrams" --no-mermaid
+          ./bin/archtrail validate "$GITHUB_WORKSPACE/examples/diagrams"
 
       - uses: docker/setup-buildx-action@v4
 
