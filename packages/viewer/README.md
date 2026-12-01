@@ -35,7 +35,7 @@ await buildSite({ diagrams, outDir: '_site', history: history.versions });
 - One page per diagram: pan (drag, arrow keys), zoom (wheel, `+`, `-`), fit (`0`, double-click), fullscreen, source view
 - With `history`: a version history panel (`h`) listing every committed version, plus uncommitted changes. Step through versions with `[` and `]`, or arrow keys in the list. Versions load on demand; the newest ones and those next to the selected version are prefetched, so stepping feels instant.
 - Light and dark themes that follow the system setting, with a toggle
-- `diagrams.json`, a machine-readable listing
+- `architecture.json`, a machine-readable manifest (see [`@archtrail/core`](../core/README.md#manifest)). Pass `repository` (from `readRepositoryInfo`) to record where the diagrams come from.
 - Only relative links, so the site works on GitHub Pages project URLs or any sub-path
 
 ## Rendering

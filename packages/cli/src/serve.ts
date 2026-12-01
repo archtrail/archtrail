@@ -3,7 +3,12 @@ import { readFile, stat } from 'node:fs/promises';
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { extname, isAbsolute, join, normalize, relative, resolve, sep } from 'node:path';
-import { type DiagramHistory, discoverProject, readDiagramHistory } from '@archtrail/core';
+import {
+  type DiagramHistory,
+  discoverProject,
+  readDiagramHistory,
+  readRepositoryInfo,
+} from '@archtrail/core';
 import { buildSite, type PlantUmlRenderer } from '@archtrail/viewer';
 import { DEFAULT_OUT_DIR } from './build.js';
 import { type CliIo, UsageError } from './io.js';
@@ -106,6 +111,7 @@ export async function serveCommand(
       const result = await buildSite({
         diagrams,
         outDir,
+        repository: await readRepositoryInfo(sourceDir),
         ...(config?.title !== undefined && { title: config.title }),
         ...(config?.theme?.color !== undefined && { themeColor: config.theme.color }),
         ...(plantuml && { plantuml }),

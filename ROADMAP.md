@@ -28,7 +28,7 @@ archtrail grows in small, usable releases. Each milestone has a clear "done when
 - [x] `archtrail validate`: syntax errors, duplicate titles
 - [x] Configuration file (`archtrail.config.*`): sources, ignore patterns, title, theme, renderer
 - [x] Diagram metadata (owner, domain, tags) via frontmatter or `architecture.yml`, with `validate` checking required fields
-- First version of the `architecture.json` manifest, with a `schemaVersion` field from day one
+- [x] First version of the `architecture.json` manifest, with a `schemaVersion` field from day one
 - Pluggable rendering, the same choice for both formats:
   - `local`: PlantUML through the JAR (needs Java); Mermaid through a headless browser, downloaded on first use
   - `kroki`: a Kroki server renders both PlantUML and Mermaid, no Java or browser needed
