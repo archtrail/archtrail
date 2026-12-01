@@ -1,0 +1,39 @@
+# Checkout
+
+How a customer order turns into a captured payment.
+
+## Checkout sequence
+
+```mermaid
+sequenceDiagram
+    autonumber
+    actor Customer
+    participant Web as Web App
+    participant Orders as Order Service
+    participant Payments as Payment Service
+    participant PSP as Payment Provider
+
+    Customer->>Web: Place order
+    Web->>Orders: POST /orders
+    Orders->>Payments: Authorize amount
+    Payments->>PSP: Create authorization
+    PSP-->>Payments: Authorized
+    Payments-->>Orders: Authorization id
+    Orders-->>Web: Order confirmed
+    Web-->>Customer: Confirmation page
+```
+
+## Order lifecycle
+
+```mermaid
+stateDiagram-v2
+    [*] --> Created
+    Created --> Authorized: payment authorized
+    Created --> Cancelled: payment declined
+    Authorized --> Captured: shipped
+    Authorized --> Cancelled: customer cancels
+    Captured --> Refunded: refund issued
+    Captured --> [*]
+    Refunded --> [*]
+    Cancelled --> [*]
+```

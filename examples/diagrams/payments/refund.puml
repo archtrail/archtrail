@@ -1,0 +1,19 @@
+@startuml
+title Refund Flow
+
+actor "Support Agent" as Agent
+participant "Back Office" as BO
+participant "Payment Service" as Payments
+participant "Payment Provider" as PSP
+database "Ledger" as Ledger
+
+Agent -> BO: Request refund
+BO -> Payments: POST /refunds
+activate Payments
+Payments -> PSP: Refund capture
+PSP --> Payments: Refunded
+Payments -> Ledger: Record refund entry
+Payments --> BO: 201 Created
+deactivate Payments
+BO --> Agent: Refund confirmed
+@enduml

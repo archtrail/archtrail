@@ -1,0 +1,16 @@
+---
+title: Production Deployment
+---
+flowchart LR
+    users([Users]) --> cdn[CDN]
+    cdn --> lb[Load Balancer]
+
+    subgraph cluster[Kubernetes Cluster]
+        lb --> web[Web App]
+        web --> orders[Order Service]
+        orders --> payments[Payment Service]
+    end
+
+    orders --> db[(PostgreSQL)]
+    payments --> ledger[(Ledger)]
+    payments --> psp{{Payment Provider}}

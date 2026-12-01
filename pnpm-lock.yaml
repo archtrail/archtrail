@@ -23,6 +23,12 @@ importers:
 
   packages/core: {}
 
+  packages/viewer:
+    dependencies:
+      '@archtrail/core':
+        specifier: workspace:*
+        version: link:../core
+
 packages:
 
   '@biomejs/biome@1.9.4':

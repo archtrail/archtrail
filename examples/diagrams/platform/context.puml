@@ -1,0 +1,28 @@
+@startuml
+' Smetana is PlantUML's built-in layout engine, so this renders without Graphviz.
+!pragma layout smetana
+title Platform Context
+
+actor Customer
+actor "Support Agent" as Agent
+
+rectangle "Commerce Platform" {
+  component "Web App" as Web
+  component "Order Service" as Orders
+  component "Payment Service" as Payments
+  component "Back Office" as BO
+  database "Orders DB" as OrdersDB
+  database "Ledger" as Ledger
+}
+
+cloud "Payment Provider" as PSP
+
+Customer --> Web
+Agent --> BO
+Web --> Orders
+BO --> Payments
+Orders --> Payments
+Orders --> OrdersDB
+Payments --> Ledger
+Payments --> PSP
+@enduml
