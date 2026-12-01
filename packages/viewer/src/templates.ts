@@ -15,6 +15,23 @@ const THEME_BOOTSTRAP =
   "document.documentElement.dataset.theme=t==='dark'||t==='light'?t:" +
   "(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light')})()";
 
+/** The archtrail mark: an arch with a trail of versions leading to the current one. */
+const MARK = raw(
+  '<svg class="mark" viewBox="0 0 64 64" fill="none" aria-hidden="true">' +
+    '<path class="mark-arch" d="M9 56V33a23 23 0 0 1 46 0v23" stroke-width="7" stroke-linecap="round"/>' +
+    '<g class="mark-trail"><circle cx="32" cy="60" r="2" opacity=".3"/><circle cx="32" cy="52" r="2.5" opacity=".55"/>' +
+    '<circle cx="32" cy="43" r="3" opacity=".8"/><circle cx="32" cy="31" r="6.5"/></g></svg>',
+);
+
+/** App icon in the site's accent colour, as a data URI so the site needs no extra file. */
+function favicon(accent: string): string {
+  const svg =
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="${accent}"/>` +
+    '<g transform="translate(11 9) scale(.66)" fill="#fbbf24"><path d="M9 56V33a23 23 0 0 1 46 0v23" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round"/>' +
+    '<circle cx="32" cy="52" r="2.5" opacity=".55"/><circle cx="32" cy="43" r="3" opacity=".8"/><circle cx="32" cy="31" r="6.5"/></g></svg>';
+  return `data:image/svg+xml,${encodeURIComponent(svg)}`;
+}
+
 interface LayoutOptions {
   pageTitle: string;
   accent: string;
@@ -30,6 +47,8 @@ function layout({ pageTitle, accent, assets, bodyClass, body }: LayoutOptions): 
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="generator" content="archtrail">
+<meta name="theme-color" content="${accent}">
+<link rel="icon" href="${favicon(accent)}">
 <title>${pageTitle}</title>
 <script>${raw(THEME_BOOTSTRAP)}</script>
 <link rel="stylesheet" href="${assets}viewer.css">
@@ -59,13 +78,16 @@ export function indexPage({ title, accent, diagrams }: IndexPageOptions): string
       ? html`<p class="empty">No diagrams found. Add <code>.puml</code>, <code>.mmd</code> or Markdown files with <code>mermaid</code> or <code>plantuml</code> blocks.</p>`
       : html`
 <div class="search">
-  <input id="search" type="search" placeholder="Search diagrams…" aria-label="Search diagrams" autocomplete="off">
+  <div class="search-field">
+    <input id="search" type="search" placeholder="Search diagrams…" aria-label="Search diagrams" autocomplete="off">
+    <kbd class="search-kbd" aria-hidden="true">/</kbd>
+  </div>
   <span id="search-count" class="muted" aria-live="polite"></span>
 </div>
 ${categories.map(
   ([category, items]) => html`
 <section class="category" data-category>
-  <h2>${category} <span class="muted">${items.length}</span></h2>
+  <h2>${category} <span class="count">${items.length}</span></h2>
   <ul class="cards">
     ${items.map(
       (
@@ -73,7 +95,7 @@ ${categories.map(
       ) => html`<li class="card" data-search="${`${d.title} ${d.category} ${d.path} ${d.format}`.toLowerCase()}">
       <a href="d/${d.id}.html">
         <span class="card-title">${d.title}</span>
-        <span class="badge">${FORMAT_LABELS[d.format]}</span>
+        <span class="badge" data-format="${d.format}">${FORMAT_LABELS[d.format]}</span>
         <span class="card-path">${d.path}</span>
       </a>
     </li>`,
@@ -90,14 +112,17 @@ ${categories.map(
     bodyClass: 'page-index',
     body: html`
 <header class="site-header">
-  <div>
-    <h1>${title}</h1>
-    <p class="muted">${count}</p>
+  <div class="site-brand">
+    ${MARK}
+    <div>
+      <h1>${title}</h1>
+      <p class="muted">${count}</p>
+    </div>
   </div>
   ${themeButton}
 </header>
 <main class="container">${content}</main>
-<footer class="site-footer muted">Built with <a href="https://github.com/archtrail/archtrail">archtrail</a></footer>`,
+<footer class="site-footer muted"><a class="built-with" href="https://github.com/archtrail/archtrail">${MARK}<span>Built with <strong>archtrail</strong></span></a></footer>`,
   });
 }
 

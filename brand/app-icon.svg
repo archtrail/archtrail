@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none" role="img" aria-label="archtrail">
+  <title>archtrail</title>
+  <rect width="64" height="64" rx="14" fill="#4f46e5"/>
+  <g transform="translate(11 9) scale(.66)"><path d="M9 56V33a23 23 0 0 1 46 0v23" stroke="#fff" stroke-width="7" stroke-linecap="round"/><circle cx="32" cy="60" r="2" fill="#fbbf24" fill-opacity=".3"/><circle cx="32" cy="52" r="2.5" fill="#fbbf24" fill-opacity=".55"/><circle cx="32" cy="43" r="3" fill="#fbbf24" fill-opacity=".8"/><circle cx="32" cy="31" r="6.5" fill="#fbbf24"/></g>
+</svg>
