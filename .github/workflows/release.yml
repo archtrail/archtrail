@@ -44,12 +44,14 @@ jobs:
       - id: changesets
         uses: changesets/action@v2
         with:
-          version: pnpm version-packages
-          publish: pnpm release
-          title: "chore: release"
-          commit: "chore: release"
+          version-script: pnpm version-packages
+          publish-script: pnpm release
+          pr-title: "chore: release"
+          commit-message: "chore: release"
+          # The github-release job publishes one v<version> release with the archives;
+          # skip the per-package releases Changesets would add.
+          create-github-releases: false
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
 
       - id: version
