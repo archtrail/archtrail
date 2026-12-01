@@ -23,10 +23,13 @@ Pick the bump (patch, minor; major after 1.0) and write the line for the changel
 
 The workflow is manual on purpose: nothing is published until someone decides to. Switching it to run on every push to `main` only needs a `push:` trigger.
 
-## Before the first release
+## Setup
 
-- An npm token with publish rights on the `@archtrail` scope, as the `NPM_TOKEN` repository secret.
-- After the first image push, make the GHCR package public (package settings on GitHub).
+Already done for `@archtrail/core`, `@archtrail/viewer` and `@archtrail/cli`; needed again only for a new package.
+
+- **npm trusted publishing**, no token: on npmjs.com, each package's Settings → Trusted Publisher → GitHub Actions, with organization `archtrail`, repository `archtrail` and workflow `release.yml`. A package must exist before it can trust a workflow, so a new package's first version is published by hand (`npm publish` with 2FA).
+- **GitHub Actions** may create pull requests (organization and repository settings → Actions → Workflow permissions), so Changesets can open the release pull request.
+- **GHCR**: the organization allows public packages, and the `archtrail` image is public.
 
 ## Trying the artifacts locally
 

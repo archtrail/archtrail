@@ -23,7 +23,7 @@ jobs:
     permissions:
       contents: write # version commits and tags
       pull-requests: write # the release pull request
-      id-token: write # npm provenance
+      id-token: write # npm trusted publishing (OIDC) and provenance
     outputs:
       published: ${{ steps.changesets.outputs.published }}
       version: ${{ steps.version.outputs.version }}
@@ -36,11 +36,12 @@ jobs:
         with:
           node-version: 24
           cache: pnpm
-          registry-url: https://registry.npmjs.org
 
       - run: pnpm install --frozen-lockfile
       - run: pnpm build
 
+      # No npm token: npm trusted publishing exchanges the workflow's OIDC token for a
+      # short-lived publish token. Each package trusts archtrail/archtrail, release.yml.
       - id: changesets
         uses: changesets/action@v2
         with:
@@ -51,8 +52,6 @@ jobs:
           # The github-release job publishes one v<version> release with the archives;
           # skip the per-package releases Changesets would add.
           create-github-releases: false
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
 
       - id: version
         run: echo "version=$(node -p "require('./packages/cli/package.json').version")" >> "$GITHUB_OUTPUT"
