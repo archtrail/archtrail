@@ -63,7 +63,12 @@ describe('buildSite', () => {
       'platform-context.html',
       'platform-context.svg',
     ]);
-    expect((await readdir(join(outDir, 'assets'))).sort()).toEqual(['viewer.css', 'viewer.js']);
+    expect((await readdir(join(outDir, 'assets'))).sort()).toEqual([
+      'fonts',
+      'viewer.css',
+      'viewer.js',
+    ]);
+    expect(await readdir(join(outDir, 'assets', 'fonts'))).toContain('archivo-latin.woff2');
     expect(JSON.parse(await read('diagrams.json'))).toEqual([
       {
         id: 'payments-flow',

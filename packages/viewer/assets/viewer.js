@@ -437,44 +437,60 @@ function createPanZoom(canvas, stage) {
 }
 
 /**
- * Mermaid's `base` theme coloured from the site accent, so diagrams match the page.
- * Mermaid derives its remaining colours from these, and it needs hex values to do so.
+ * Mermaid's `base` theme drawn like the rest of the sheet: graphite linework on paper,
+ * condensed labels. The accent is left out of the drawing; it is reserved for "now".
+ * Colours come from the page tokens; Mermaid needs hex values to derive the rest.
  */
 function mermaidTheme() {
   const dark = root.dataset.theme === 'dark';
-  const accent = parseHex(getComputedStyle(root).getPropertyValue('--accent'));
-  if (!accent) return { theme: dark ? 'dark' : 'default' };
-  const [bg, text, muted] = dark
-    ? [
-        [16, 19, 25],
-        [236, 236, 241],
-        [154, 156, 171],
-      ]
-    : [
-        [255, 255, 255],
-        [24, 24, 27],
-        [100, 100, 110],
-      ];
-  const tint = (amount) => toHex(mix(accent, bg, amount));
+  const style = getComputedStyle(root);
+  const token = (name) => parseHex(style.getPropertyValue(name));
+  const [ink, muted, surface, canvas, border] = [
+    token('--text'),
+    token('--muted'),
+    token('--surface'),
+    token('--canvas'),
+    token('--border-strong'),
+  ];
+  if (!ink || !muted || !surface || !canvas || !border) return { theme: dark ? 'dark' : 'default' };
+  const hex = toHex;
   return {
     theme: 'base',
     themeVariables: {
       darkMode: dark,
-      background: toHex(bg),
-      fontFamily: getComputedStyle(document.body).fontFamily,
-      primaryColor: tint(dark ? 0.28 : 0.1),
-      primaryBorderColor: toHex(mix(accent, bg, dark ? 0.75 : 0.85)),
-      primaryTextColor: toHex(text),
-      secondaryColor: toHex(mix([245, 158, 11], bg, dark ? 0.25 : 0.12)),
-      tertiaryColor: toHex(mix(muted, bg, 0.1)),
-      clusterBkg: tint(dark ? 0.08 : 0.04),
-      clusterBorder: tint(dark ? 0.4 : 0.3),
-      actorLineColor: tint(dark ? 0.5 : 0.4),
-      lineColor: toHex(muted),
-      textColor: toHex(text),
-      noteBkgColor: toHex(mix([245, 158, 11], bg, dark ? 0.2 : 0.14)),
-      noteBorderColor: toHex(mix([245, 158, 11], bg, 0.6)),
+      background: hex(canvas),
+      fontFamily: style.getPropertyValue('--sans').trim() || 'sans-serif',
+      fontSize: '14px',
+      primaryColor: hex(surface),
+      primaryBorderColor: hex(ink),
+      primaryTextColor: hex(ink),
+      secondaryColor: hex(mix(ink, surface, 0.06)),
+      secondaryBorderColor: hex(ink),
+      tertiaryColor: hex(mix(ink, canvas, 0.03)),
+      tertiaryBorderColor: hex(border),
+      clusterBkg: hex(mix(ink, canvas, 0.025)),
+      clusterBorder: hex(border),
+      lineColor: hex(muted),
+      textColor: hex(ink),
+      titleColor: hex(ink),
+      edgeLabelBackground: hex(canvas),
+      actorBkg: hex(surface),
+      actorBorder: hex(ink),
+      actorTextColor: hex(ink),
+      actorLineColor: hex(border),
+      signalColor: hex(ink),
+      signalTextColor: hex(ink),
+      labelBoxBkgColor: hex(surface),
+      labelBoxBorderColor: hex(ink),
+      noteBkgColor: hex(surface),
+      noteBorderColor: hex(muted),
+      noteTextColor: hex(ink),
+      sequenceNumberColor: hex(surface),
     },
+    // Labels set like drawing annotations: Archivo, slightly condensed.
+    themeCSS:
+      '.nodeLabel, .edgeLabel, .label, .cluster-label, .actor, .messageText, .noteText, .loopText, text' +
+      '{ font-stretch: 88%; } .cluster-label .nodeLabel { font-weight: 650; letter-spacing: .06em; text-transform: uppercase; font-size: 11px; }',
   };
 }
 

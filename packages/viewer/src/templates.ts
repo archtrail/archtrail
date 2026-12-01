@@ -45,15 +45,31 @@ const MARK_SMALL = raw(
     '<circle class="mark-node" cx="55" cy="56" r="7.5"/></svg>',
 );
 
-/** App icon in the site's accent colour, as a data URI so the site needs no extra file. */
+/** Graphite app icon with the node in the site's accent, as a data URI so the site needs no extra file. */
 function favicon(accent: string): string {
   const svg =
-    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="${accent}"/>` +
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="12" fill="#1d2124"/>' +
     '<defs><linearGradient id="f" x1="9" x2="55" y1="0" y2="0" gradientUnits="userSpaceOnUse">' +
-    '<stop stop-color="#fff" stop-opacity=".4"/><stop offset="1" stop-color="#fff"/></linearGradient></defs>' +
+    '<stop stop-color="#f3f4f1" stop-opacity=".4"/><stop offset="1" stop-color="#f3f4f1"/></linearGradient></defs>' +
     '<g transform="translate(11 9) scale(.66)"><path d="M9 56V33a23 23 0 0 1 46 0v14" fill="none" stroke="url(#f)" stroke-width="8" stroke-linecap="round"/>' +
-    '<circle cx="55" cy="56" r="7.5" fill="#fbbf24"/></g></svg>';
+    `<circle cx="55" cy="56" r="7.5" fill="${accent}"/></g></svg>`;
   return `data:image/svg+xml,${encodeURIComponent(svg)}`;
+}
+
+/** Grid-line letters for sections, as on a drawing set: A, B, …, Z, AA, AB, … */
+function gridLetter(index: number): string {
+  let n = index;
+  let out = '';
+  do {
+    out = String.fromCharCode(65 + (n % 26)) + out;
+    n = Math.floor(n / 26) - 1;
+  } while (n >= 0);
+  return out;
+}
+
+/** Revision triangle, the drafting symbol for "changed in revision n". */
+function revisionMark(label: string): Raw {
+  return html`<svg class="rev" viewBox="0 0 20 18" aria-hidden="true"><path d="M10 1.6 18.6 16.4H1.4Z"/><text x="10" y="14.2">${label}</text></svg>`;
 }
 
 interface LayoutOptions {
@@ -71,7 +87,8 @@ function layout({ pageTitle, accent, assets, bodyClass, body }: LayoutOptions): 
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="generator" content="archtrail">
-<meta name="theme-color" content="${accent}">
+<meta name="theme-color" content="#f3f4f1" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#14171a" media="(prefers-color-scheme: dark)">
 <link rel="icon" href="${favicon(accent)}">
 <title>${pageTitle}</title>
 <script>${raw(THEME_BOOTSTRAP)}</script>
@@ -95,7 +112,8 @@ export interface IndexPageOptions {
 
 export function indexPage({ title, accent, diagrams }: IndexPageOptions): string {
   const categories = groupByCategory(diagrams);
-  const count = `${diagrams.length} diagram${diagrams.length === 1 ? '' : 's'}`;
+  const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
+  const count = `${plural(diagrams.length, 'diagram')} · ${plural(categories.length, 'section')}`;
 
   const content =
     diagrams.length === 0
@@ -108,25 +126,26 @@ export function indexPage({ title, accent, diagrams }: IndexPageOptions): string
   </div>
   <span id="search-count" class="muted" aria-live="polite"></span>
 </div>
-${categories.map(
-  ([category, items]) => html`
+${categories.map(([category, items], section) => {
+  const letter = gridLetter(section);
+  return html`
 <section class="category" data-category>
-  <h2>${category} <span class="count">${items.length}</span></h2>
+  <h2><span class="grid-bubble" aria-hidden="true">${letter}</span><span class="category-name">${category}</span><span class="count">${items.length}</span></h2>
   <ul class="cards">
-    ${items.map(
-      (
-        d,
-      ) => html`<li class="card" data-search="${`${d.title} ${d.category} ${d.path} ${d.format}`.toLowerCase()}">
+    ${items.map((d, i) => {
+      const sheet = `${letter}-${101 + i}`;
+      return html`<li class="card" data-search="${`${sheet} ${d.title} ${d.category} ${d.path} ${d.format}`.toLowerCase()}">
       <a href="d/${d.id}.html">
-        <span class="card-title">${d.title}</span>
+        <span class="card-sheet">${sheet}</span>
         <span class="badge" data-format="${d.format}">${FORMAT_LABELS[d.format]}</span>
+        <span class="card-title">${d.title}</span>
         <span class="card-path">${d.path}</span>
       </a>
-    </li>`,
-    )}
+    </li>`;
+    })}
   </ul>
-</section>`,
-)}
+</section>`;
+})}
 <p id="no-results" class="empty" hidden>No diagrams match your search.</p>`;
 
   return layout({
@@ -146,7 +165,14 @@ ${categories.map(
   ${themeButton}
 </header>
 <main class="container">${content}</main>
-<footer class="site-footer muted"><a class="built-with" href="https://github.com/archtrail/archtrail">${MARK_SMALL}<span>Built with <strong>archtrail</strong></span></a></footer>`,
+<footer class="site-footer">
+  <dl class="title-block">
+    <div class="tb-project"><dt>Project</dt><dd>${title}</dd></div>
+    <div><dt>Sheets</dt><dd>${diagrams.length}</dd></div>
+    <div><dt>Sections</dt><dd>${categories.length}</dd></div>
+    <div class="tb-drawn"><dt>Drawn with</dt><dd><a class="built-with" href="https://github.com/archtrail/archtrail">${MARK_SMALL}<span>archtrail</span></a></dd></div>
+  </dl>
+</footer>`,
   });
 }
 
@@ -218,7 +244,7 @@ export function diagramPage({
     <button type="button" class="icon-btn" data-action="source" title="Show source" aria-label="Show source" aria-pressed="${showSource ? 'true' : 'false'}">&lt;/&gt;</button>
     ${
       history
-        ? html`<button type="button" class="icon-btn icon-btn-wide" data-action="history" title="Version history (h)" aria-label="Version history, ${history.length} ${history.length === 1 ? 'version' : 'versions'}" aria-pressed="false" aria-controls="history">🕘 <span class="count">${history.length}</span></button>`
+        ? html`<button type="button" class="icon-btn icon-btn-wide" data-action="history" title="Version history (h)" aria-label="Version history, ${history.length} ${history.length === 1 ? 'version' : 'versions'}" aria-pressed="false" aria-controls="history">Rev <span class="count">${history.length}</span></button>`
         : ''
     }
     ${themeButton}
@@ -246,7 +272,7 @@ export function diagramPage({
 
 function historyPanel(entries: readonly HistoryEntry[]): Raw {
   return html`<aside id="history" class="history" hidden aria-label="Version history">
-    <h2>History <span class="count">${entries.length}</span></h2>
+    <h2>Revisions <span class="count">${entries.length}</span></h2>
     <p class="muted history-hint">↑ ↓ to move, or <kbd>[</kbd> <kbd>]</kbd> anywhere</p>
     <ol class="history-list" role="listbox" aria-label="Versions" tabindex="0">
       ${entries.map(
@@ -256,6 +282,7 @@ function historyPanel(entries: readonly HistoryEntry[]): Raw {
         ) => html`<li role="option" id="version-${index}" class="history-item${index === 0 ? ' is-current' : ''}${entry.error ? ' has-error' : ''}" aria-selected="${index === 0 ? 'true' : 'false'}"
           data-code="${entry.code}"${entry.image ? html` data-image="${entry.image}"` : ''}${entry.error ? html` data-error="${entry.error}"` : ''}
           data-label="${entry.commit ? `${entry.commit.slice(0, 7)} · ${shortDate(entry.date)}` : entry.subject}">
+        ${revisionMark(String(entries.length - index))}
         <span class="history-subject">${entry.subject}</span>
         <span class="history-meta muted">${
           entry.commit
