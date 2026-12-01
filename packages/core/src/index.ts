@@ -1,4 +1,5 @@
 export { type DiscoverOptions, discoverDiagrams } from './discover.js';
+export { compileIgnore } from './glob.js';
 export {
   type DiagramHistory,
   type DiagramVersion,

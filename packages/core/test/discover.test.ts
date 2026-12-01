@@ -37,6 +37,20 @@ describe('discoverDiagrams', () => {
     ]);
   });
 
+  it('skips files and directories matching ignore patterns', async () => {
+    await write('payments/flow.mmd', 'flowchart TD');
+    await write('payments/flow.wip.mmd', 'flowchart TD');
+    await write('payments/drafts/idea.mmd', 'flowchart TD');
+    await write('legacy/old.mmd', 'flowchart TD');
+    await write('auth/legacy/kept.mmd', 'flowchart TD');
+
+    const diagrams = await discoverDiagrams(root, {
+      ignore: ['*.wip.mmd', 'drafts/', '/legacy/**'],
+    });
+
+    expect(diagrams.map((d) => d.path)).toEqual(['auth/legacy/kept.mmd', 'payments/flow.mmd']);
+  });
+
   it('skips hidden and ignored directories', async () => {
     await write('.git/x.mmd', 'flowchart TD');
     await write('node_modules/pkg/x.mmd', 'flowchart TD');
