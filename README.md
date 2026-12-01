@@ -35,7 +35,7 @@ You keep writing diagrams the way you already do: PlantUML and Mermaid, in plain
   <a href="https://archtrail.github.io/archtrail/">
     <picture>
       <source media="(prefers-color-scheme: dark)" srcset="docs/images/site-index-dark.png">
-      <img src="docs/images/site-index.png" alt="The archtrail demo site: a searchable index of six diagrams grouped into General, Payments and Platform sections, laid out like sheets of an architectural drawing set." width="840">
+      <img src="docs/images/site-index.png" alt="The archtrail demo site: tabs for 6 diagrams, 21 elements and 5 decisions above a search box with owner, domain and tag filters, and the diagrams grouped into General, Payments and Platform sections, laid out like sheets of an architectural drawing set." width="840">
     </picture>
   </a>
 </p>
@@ -46,15 +46,34 @@ You keep writing diagrams the way you already do: PlantUML and Mermaid, in plain
 
 **A static website from your diagrams**, built with one command, `archtrail build`, and checked with `archtrail validate`:
 
-- **Index with search.** All diagrams on one page, grouped by folder, with instant search (press `/`) and filters for owner, domain and tag.
-- **Decisions next to the diagrams.** Architecture Decision Records (MADR or adr-tools) get their own pages, linked from the diagrams they explain and the services they name, so a diagram answers "why does it look like this?".
-- **A page per element.** Every service, database and person your diagrams show gets a page: which diagrams it appears in, and what it talks to. Search "Orders DB" to answer "where does it appear?".
-- **A page per diagram.** Pan, zoom, fit to screen, fullscreen and a source view, all usable from the keyboard.
+- **Diagrams, Elements and Decisions**, each a tab with its count, each searchable (press `/` on any page). Searches and filters live in the URL, so a result can be shared as a link.
+- **Index with search.** All diagrams on one page, grouped by folder, with instant search and filters for owner, domain and tag. Search also finds diagrams by the elements they draw.
+- **A page per element.** Every service, database and person your diagrams show gets a page: which diagrams it appears in (with the line), its owners, and what it talks to. The elements list has a search and a filter by kind. Search "Orders DB" to answer "where does it appear?".
+- **Decisions next to the diagrams.** Architecture Decision Records (MADR or adr-tools) get their own pages and a searchable list, linked from the diagrams they explain and the elements they name, so a diagram answers "why does it look like this?".
+- **A page per diagram.** Pan, zoom, fit to screen, fullscreen and a source view, plus panels for its elements (`e`), decisions (`d`) and revisions (`h`), all usable from the keyboard.
 - **Revision history from git.** Every committed version of every diagram, plus uncommitted changes. Step through them with `[` and `]` to see how the architecture evolved, who changed it and why.
 - **Light and dark themes** that follow the system setting.
 - **Static files only.** Host it anywhere: GitHub Pages, S3, an internal web server. Links are relative, so it works under any sub-path.
 - **Ownership.** Say who owns each diagram, its domain and tags in an `architecture.yml` per folder or in Markdown front matter. Search finds diagrams by team, and `validate` can require an owner on every diagram.
 - **`architecture.json`**, a machine-readable manifest of every diagram, with its metadata, last change and the repository it comes from, plus the model: every element and relation, merged across diagrams. A [JSON Schema](packages/core/schema/architecture.schema.json) describes it, so any language can read it.
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/element-page-dark.png">
+    <img src="docs/images/element-page.png" alt="The page of the Order Service element in the archtrail demo: its owners, domains and tags, the three diagrams it appears in with file and line, and its relations to Fraud Service, Kafka, Order Events, Orders DB and Payment Service, each linking to the diagrams that draw it." width="840">
+  </picture>
+  <br>
+  <sub>An element page: where <em>Order Service</em> appears, who owns it and what it talks to, merged across PlantUML and Mermaid diagrams.</sub>
+</p>
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/diagram-decisions-dark.png">
+    <img src="docs/images/diagram-decisions.png" alt="The Checkout sequence diagram in the archtrail demo with its Decisions panel open: two records linked to the diagram and two more that name its elements, each with its status (accepted, proposed, superseded) and date." width="840">
+  </picture>
+  <br>
+  <sub>A diagram with its decisions panel open (<code>d</code>): the records that shaped it, and those naming its elements.</sub>
+</p>
 
 <p align="center">
   <picture>
@@ -69,7 +88,7 @@ You keep writing diagrams the way you already do: PlantUML and Mermaid, in plain
 
 ### 1. Write diagrams next to your code
 
-Any folder works; `docs/architecture` is the default. Each subfolder becomes a section of the site.
+Any folder works; `docs/architecture` is the default. Each subfolder becomes a section of the site. `archtrail init` sets this up for you, with an example diagram, a config file and a GitHub workflow that publishes the site to GitHub Pages.
 
 ````text
 your-service/
@@ -81,6 +100,8 @@ your-service/
 │   │   └── refund.puml      ← PlantUML
 │   └── platform/
 │       └── deployment.mmd   ← Mermaid
+├── docs/adr/
+│   └── 0001-use-kafka.md    ← decision records, found automatically (optional)
 └── archtrail.config.yml     ← optional
 ````
 
@@ -135,6 +156,8 @@ title: Payments Architecture
 ignore: [drafts, "*.wip.puml"]
 plantuml:
   jar: tools/plantuml.jar # or server: http://localhost:8080
+# kroki: # or a Kroki server, instead of plantuml
+#   server: http://localhost:8000
 ```
 
 All options are in the [CLI reference](packages/cli#readme).
@@ -149,7 +172,7 @@ All options are in the [CLI reference](packages/cli#readme).
 
 Any diagram renders. archtrail also reads a subset of each language (Mermaid flowcharts and sequence diagrams; PlantUML component, deployment and sequence diagrams and C4-PlantUML) to know which elements and relations a diagram contains. The subset is specified in [docs/supported-syntax.md](docs/supported-syntax.md).
 
-PlantUML is rendered by a `plantuml.jar` on your machine or by a PlantUML server **you** run. archtrail never sends diagrams to a public server, because your architecture would leave your network. Without either, PlantUML pages show their source with a note that rendering is not configured.
+PlantUML is rendered by a `plantuml.jar` on your machine, or by a [Kroki](https://kroki.io) or PlantUML server **you** run. Kroki needs no Java where the site is built: `docker run -p 8000:8000 yuzutech/kroki`. archtrail has no default server and refuses the public ones (`kroki.io`, `plantuml.com`) unless you pass `--allow-public-server`, because your architecture would leave your network. Without a renderer, PlantUML pages show their source with a note that rendering is not configured, and `build` exits with an error. The [CLI reference](packages/cli/README.md#rendering) has the details.
 
 ## Install
 
@@ -173,7 +196,7 @@ How releases are made: [RELEASING.md](RELEASING.md).
 
 ## Try it
 
-Until the first release, run archtrail from source. You need Node.js 22+ and [pnpm](https://pnpm.io); for PlantUML, also Java and [`plantuml.jar`](https://plantuml.com/download).
+Until the first release, run archtrail from source. You need Node.js 22+ and [pnpm](https://pnpm.io); for PlantUML, also Java, Graphviz and [`plantuml.jar`](https://plantuml.com/download), or a Kroki server.
 
 ```sh
 git clone https://github.com/archtrail/archtrail.git
@@ -181,8 +204,8 @@ cd archtrail
 pnpm install
 pnpm build
 
-# the demo site, from examples/diagrams
-pnpm demo
+# the demo site, from examples/diagrams, into _site
+PLANTUML_JAR=/path/to/plantuml.jar pnpm demo
 
 # or your own diagrams
 node packages/cli/dist/bin.js build /path/to/your-repo/docs/architecture -o /tmp/site
@@ -194,13 +217,13 @@ Revision history needs the full git history. In CI, check out with `fetch-depth:
 
 archtrail is built in small, usable releases. The [roadmap](ROADMAP.md) has the full plan, with what "done" means for each step.
 
-| Release  | What it adds                                                                                                                                                                       |
-| -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **v0.1** | ✅ The static site, revision history from git, the live demo                                                                                                                       |
-| **v0.2** | 🚧 The CLI (`build` ✅, `validate` ✅, `init` ✅, `serve --watch` ✅), the config file ✅, standalone binaries and a Docker image: no Node.js or Java needed                       |
-| **v0.3** | A model of each diagram: which components and relations it contains. Ask "where does `Auth Service` appear?" Decisions (ADRs) linked to the diagrams they shaped                   |
-| **v0.4** | Review: a pull request comment showing what changed in the architecture, with before/after images and the changed components marked. An audit trail of who changed and approved it |
-| **v0.5** | A hub that collects the diagrams of many repositories into one catalog and dependency graph, also available to AI coding agents over MCP                                           |
+| Release  | What it adds                                                                                                                                                                                     |
+| -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **v0.1** | ✅ The static site, revision history from git, the live demo                                                                                                                                     |
+| **v0.2** | 🚧 The CLI (`build` ✅, `validate` ✅, `init` ✅, `serve --watch` ✅), the config file ✅, standalone binaries and a Docker image ✅ (built in CI, not yet published): no Node.js or Java needed |
+| **v0.3** | ✅ A model of each diagram: which components and relations it contains. Ask "where does `Order Service` appear?" Decisions (ADRs) linked to the diagrams they shaped                             |
+| **v0.4** | Review: a pull request comment showing what changed in the architecture, with before/after images and the changed components marked. An audit trail of who changed and approved it               |
+| **v0.5** | A hub that collects the diagrams of many repositories into one catalog and dependency graph, also available to AI coding agents over MCP                                                         |
 
 archtrail works in any project, whatever its language. It reads diagrams, not code, and will ship as a standalone binary and a Docker image, so Java, Python, Go or .NET teams never need Node.js.
 
@@ -208,14 +231,14 @@ archtrail works in any project, whatever its language. It reads diagrams, not co
 
 - **Wikis and drawing tools** (Confluence, draw.io, Miro): diagrams live far from the code and changes to them go unreviewed, so they drift. With archtrail they live in the repository and change in the same pull request as the code.
 - **[Structurizr](https://structurizr.com)** models architecture in its own DSL. archtrail starts from the PlantUML and Mermaid diagrams teams already have, with nothing new to learn.
-- **[Kroki](https://kroki.io) and PlantUML servers** render one diagram to an image. archtrail builds the whole site around them: history today, diffs and a catalog next. It will be able to use Kroki as its renderer.
+- **[Kroki](https://kroki.io) and PlantUML servers** render one diagram to an image. archtrail builds the whole site around them: history, elements and decisions today, diffs and a catalog next. It can use Kroki as its renderer.
 
 ## Packages
 
 | Package                                | Status         | Purpose                                            |
 | -------------------------------------- | -------------- | -------------------------------------------------- |
-| [`@archtrail/core`](packages/core)     | 🚧 in progress | Discover, parse and model diagrams                 |
-| [`@archtrail/cli`](packages/cli)       | 🚧 in progress | `archtrail init / serve / build / validate / diff` |
+| [`@archtrail/core`](packages/core)     | 🚧 in progress | Discover, parse and model diagrams; read decisions |
+| [`@archtrail/cli`](packages/cli)       | 🚧 in progress | `archtrail init / serve / build / validate`        |
 | [`@archtrail/viewer`](packages/viewer) | 🚧 in progress | The static diagram site                            |
 | `archtrail/action`                     | planned        | GitHub Action: build, deploy, PR comments          |
 | `@archtrail/hub`                       | planned        | Multi-repository catalog                           |
