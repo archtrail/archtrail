@@ -1,0 +1,223 @@
+import { posix } from 'node:path';
+import type { DiagramFormat, DiagramSource } from './types.js';
+
+type SourceKind = DiagramFormat | 'markdown';
+
+const EXTENSION_KINDS: Readonly<Record<string, SourceKind>> = {
+  '.mmd': 'mermaid',
+  '.mermaid': 'mermaid',
+  '.puml': 'plantuml',
+  '.plantuml': 'plantuml',
+  '.pu': 'plantuml',
+  '.md': 'markdown',
+};
+
+const FENCE_LANGUAGES: Readonly<Record<string, DiagramFormat>> = {
+  mermaid: 'mermaid',
+  plantuml: 'plantuml',
+  puml: 'plantuml',
+};
+
+/** Mermaid diagram types that accept a `title <text>` statement. */
+const MERMAID_TYPES_WITH_TITLE = new Set([
+  'gantt',
+  'pie',
+  'journey',
+  'timeline',
+  'quadrantchart',
+  'xychart-beta',
+  'xychart',
+  'radar-beta',
+]);
+
+export const DEFAULT_CATEGORY = 'general';
+
+/** Whether the file extension is one archtrail scans for diagrams. */
+export function isDiagramFile(path: string): boolean {
+  return kindOf(extensionOf(path)) !== undefined;
+}
+
+/**
+ * Extracts every diagram from a single file.
+ *
+ * @param path - Path relative to the scanned root. Backslashes are accepted.
+ * @param content - Raw file content.
+ * @returns The diagrams in the file, in source order. Empty for unsupported files
+ *   and for Markdown files without diagram blocks.
+ */
+export function parseDiagramFile(path: string, content: string): DiagramSource[] {
+  const relPath = path.replaceAll('\\', '/');
+  const ext = extensionOf(relPath);
+  const kind = kindOf(ext);
+  if (!kind) return [];
+
+  const text = content.replace(/\r\n?/g, '\n');
+  const baseId = toId(relPath.slice(0, relPath.length - ext.length));
+  const fileTitle = posix.basename(relPath, posix.extname(relPath));
+  const category = categoryOf(relPath);
+
+  if (kind !== 'markdown') {
+    const code = text.trim();
+    return [
+      {
+        id: baseId,
+        title: titleFromCode(kind, code) ?? fileTitle,
+        format: kind,
+        path: relPath,
+        category,
+        code,
+      },
+    ];
+  }
+
+  const blocks = extractMarkdownBlocks(text);
+  return blocks.map((block, index) => ({
+    id: index === 0 ? baseId : `${baseId}-${index + 1}`,
+    title:
+      block.heading ??
+      titleFromCode(block.format, block.code) ??
+      (blocks.length > 1 ? `${fileTitle} (${index + 1})` : fileTitle),
+    format: block.format,
+    path: relPath,
+    category,
+    code: block.code,
+  }));
+}
+
+/** Turns arbitrary text into a lowercase, dash-separated, URL-safe id. */
+export function toId(value: string): string {
+  const id = value
+    .normalize('NFKD')
+    .replace(/\p{M}/gu, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '');
+  return id || 'diagram';
+}
+
+interface MarkdownBlock {
+  format: DiagramFormat;
+  code: string;
+  heading: string | undefined;
+}
+
+interface OpenFence {
+  marker: string;
+  format: DiagramFormat | undefined;
+  lines: string[];
+}
+
+const HEADING = /^ {0,3}#{1,6}[ \t]+(.+?)(?:[ \t]+#+)?[ \t]*$/;
+const FENCE_OPEN = /^ {0,3}(`{3,}|~{3,})[ \t]*([^\s`]*)/;
+const FENCE_CLOSE = /^ {0,3}(`{3,}|~{3,})[ \t]*$/;
+
+function extractMarkdownBlocks(text: string): MarkdownBlock[] {
+  const blocks: MarkdownBlock[] = [];
+  const headingUses = new Map<string, number>();
+  let heading: string | undefined;
+  let fence: OpenFence | undefined;
+
+  for (const line of text.split('\n')) {
+    if (fence) {
+      if (closesFence(line, fence.marker)) {
+        if (fence.format) {
+          blocks.push({
+            format: fence.format,
+            code: fence.lines.join('\n').trim(),
+            heading: uniqueHeading(heading, headingUses),
+          });
+        }
+        fence = undefined;
+      } else {
+        fence.lines.push(line);
+      }
+      continue;
+    }
+
+    const open = FENCE_OPEN.exec(line);
+    if (open) {
+      const language = (open[2] ?? '').toLowerCase();
+      fence = {
+        marker: open[1] ?? '```',
+        format: Object.hasOwn(FENCE_LANGUAGES, language) ? FENCE_LANGUAGES[language] : undefined,
+        lines: [],
+      };
+      continue;
+    }
+
+    const headingText = HEADING.exec(line)?.[1];
+    if (headingText) heading = headingText.trim();
+  }
+
+  return blocks;
+}
+
+function closesFence(line: string, marker: string): boolean {
+  const close = FENCE_CLOSE.exec(line)?.[1];
+  return close !== undefined && close[0] === marker[0] && close.length >= marker.length;
+}
+
+/** Returns the heading, suffixed with ` (n)` when several blocks share it. */
+function uniqueHeading(heading: string | undefined, uses: Map<string, number>): string | undefined {
+  if (heading === undefined) return undefined;
+  const count = (uses.get(heading) ?? 0) + 1;
+  uses.set(heading, count);
+  return count === 1 ? heading : `${heading} (${count})`;
+}
+
+function titleFromCode(format: DiagramFormat, code: string): string | undefined {
+  return format === 'mermaid' ? mermaidTitle(code) : plantumlTitle(code);
+}
+
+function mermaidTitle(code: string): string | undefined {
+  const frontmatter = /^---\n([\s\S]*?)\n---/.exec(code);
+  const frontmatterTitle = frontmatter?.[1]
+    ? /^title:[ \t]*(.+)$/m.exec(frontmatter[1])?.[1]
+    : undefined;
+  if (frontmatterTitle) return clean(frontmatterTitle);
+
+  const commentTitle = /^[ \t]*%%[ \t]*title:[ \t]*(.+)$/im.exec(code)?.[1];
+  if (commentTitle) return clean(commentTitle);
+
+  const body = frontmatter ? code.slice(frontmatter[0].length) : code;
+  const diagramType = body
+    .split('\n')
+    .map((line) => line.trim())
+    .find((line) => line !== '' && !line.startsWith('%%'))
+    ?.split(/\s+/)[0]
+    ?.toLowerCase();
+  if (diagramType && MERMAID_TYPES_WITH_TITLE.has(diagramType)) {
+    const statement = /^[ \t]*title[ \t]+(.+)$/m.exec(body)?.[1];
+    if (statement) return clean(statement);
+  }
+  return undefined;
+}
+
+function plantumlTitle(code: string): string | undefined {
+  const statement = /^[ \t]*title[ \t]+(.+)$/im.exec(code)?.[1];
+  if (statement) return clean(statement);
+
+  const name = /^[ \t]*@startuml[ \t]+([^(\s].*)$/im.exec(code)?.[1];
+  return name ? clean(name) : undefined;
+}
+
+function clean(value: string): string | undefined {
+  const trimmed = value
+    .trim()
+    .replace(/^(["'])(.*)\1$/, '$2')
+    .trim();
+  return trimmed || undefined;
+}
+
+function kindOf(ext: string): SourceKind | undefined {
+  return Object.hasOwn(EXTENSION_KINDS, ext) ? EXTENSION_KINDS[ext] : undefined;
+}
+
+function extensionOf(path: string): string {
+  return posix.extname(path.replaceAll('\\', '/')).toLowerCase();
+}
+
+function categoryOf(relPath: string): string {
+  const slash = relPath.indexOf('/');
+  return slash > 0 ? relPath.slice(0, slash) : DEFAULT_CATEGORY;
+}

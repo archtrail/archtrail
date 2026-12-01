@@ -1,0 +1,29 @@
+{
+  "name": "@archtrail/core",
+  "version": "0.0.0",
+  "description": "Core library for archtrail: discover, parse and model architecture diagrams as code.",
+  "license": "Apache-2.0",
+  "type": "module",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/archtrail/archtrail.git",
+    "directory": "packages/core"
+  },
+  "homepage": "https://github.com/archtrail/archtrail#readme",
+  "bugs": "https://github.com/archtrail/archtrail/issues",
+  "keywords": ["architecture", "diagrams-as-code", "plantuml", "mermaid", "c4-model"],
+  "engines": {
+    "node": ">=22"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": ["dist"],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  }
+}

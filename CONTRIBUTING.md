@@ -1,0 +1,58 @@
+# Contributing to archtrail
+
+Thanks for your interest! Bug reports, ideas, docs and code are all welcome.
+
+## Before you start
+
+- **Bugs and small fixes:** open a pull request directly, or an issue first if you are unsure.
+- **New features:** open an issue or a [discussion](https://github.com/archtrail/archtrail/discussions) first, so we can agree on the approach before you invest time.
+- Check the [roadmap](ROADMAP.md) to see where the project is heading.
+
+By participating you agree to follow the [Code of Conduct](CODE_OF_CONDUCT.md).
+
+## Development setup
+
+Requirements: Node.js 22 or newer and pnpm 9 (`corepack enable` installs the right version).
+
+```sh
+git clone https://github.com/archtrail/archtrail.git
+cd archtrail
+pnpm install
+pnpm check      # lint + typecheck + tests
+```
+
+Useful scripts:
+
+| Command | What it does |
+|---|---|
+| `pnpm test` | run all tests once |
+| `pnpm test:watch` | run tests in watch mode |
+| `pnpm lint` | lint and check formatting (Biome) |
+| `pnpm format` | fix formatting and safe lint issues |
+| `pnpm typecheck` | type-check every package |
+| `pnpm build` | build every package |
+
+## Project layout
+
+```text
+packages/
+  core/     discovery, parsing and the diagram model (no network, no CI specifics)
+```
+
+More packages (`cli`, `action`, `viewer`, `hub`) will join as the roadmap progresses.
+
+## Pull requests
+
+1. Fork the repo and create a branch from `main`.
+2. Add tests for any behaviour you change. Keep `pnpm check` green.
+3. Use [Conventional Commits](https://www.conventionalcommits.org/) for commit messages, for example `feat(core): parse C4 relations` or `fix(core): handle CRLF in fences`.
+4. Keep pull requests focused: one change per PR is easier to review.
+5. Fill in the pull request template.
+
+## Reporting security issues
+
+Please do **not** open public issues for vulnerabilities. See [SECURITY.md](SECURITY.md).
+
+## License
+
+By contributing, you agree that your contributions are licensed under the [Apache-2.0 License](LICENSE).
