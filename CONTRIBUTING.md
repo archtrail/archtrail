@@ -23,14 +23,15 @@ pnpm check      # lint + typecheck + tests
 
 Useful scripts:
 
-| Command           | What it does                        |
-| ----------------- | ----------------------------------- |
-| `pnpm test`       | run all tests once                  |
-| `pnpm test:watch` | run tests in watch mode             |
-| `pnpm lint`       | lint and check formatting (Biome)   |
-| `pnpm format`     | fix formatting and safe lint issues |
-| `pnpm typecheck`  | type-check every package            |
-| `pnpm build`      | build every package                 |
+| Command              | What it does                        |
+| -------------------- | ----------------------------------- |
+| `pnpm test`          | run all tests once                  |
+| `pnpm test:watch`    | run tests in watch mode             |
+| `pnpm test:coverage` | run tests with coverage thresholds  |
+| `pnpm lint`          | lint and check formatting (Biome)   |
+| `pnpm format`        | fix formatting and safe lint issues |
+| `pnpm typecheck`     | type-check every package            |
+| `pnpm build`         | build every package                 |
 
 ## Project layout
 
