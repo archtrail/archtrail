@@ -1,9 +1,13 @@
+import { readFile, stat } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { type ParseArgsConfig, parseArgs } from 'node:util';
 import {
+  DEFAULT_DECISION_DIRS,
+  type Decision,
   type DiagramSource,
   discoverProject,
   type ElementIdentity,
+  readDecisions,
   type ValidationIssue,
 } from '@archtrail/core';
 import {
@@ -31,6 +35,7 @@ export const SOURCE_OPTIONS = {
   // No default: an absent flag lets the config file decide.
   cache: { type: 'boolean' },
   'cache-dir': { type: 'string' },
+  decisions: { type: 'string' },
   config: { type: 'string', short: 'c' },
   help: { type: 'boolean', short: 'h' },
 } as const satisfies ParseArgsConfig['options'];
@@ -44,6 +49,9 @@ export const SOURCE_OPTIONS_HELP = `      --plantuml-jar <path>  Render PlantUML
       --cache-dir <dir>      Keep rendered diagrams here between builds
                              (default: ${DEFAULT_CACHE_DIR})
       --no-cache             Render every diagram, without reading or writing the cache
+      --decisions <dir>      Architecture Decision Records, MADR or adr-tools (default: the
+                             directory in .adr-dir, else the first of docs/adr,
+                             docs/decisions, doc/adr, adr, … that exists)
   -c, --config <file>        Config file (default: archtrail.config.yml, .yaml or .json
                              in the current directory, if present)
   -h, --help                 Show this help`;
@@ -86,6 +94,10 @@ export interface Project {
   mermaid: DiagramRenderer | undefined;
   /** Render cache directory, when rendering is configured and the cache is on. */
   cacheDir: string | undefined;
+  /** The decisions directory, when there is one. */
+  decisionsDir: string | undefined;
+  /** Decision records read from it. */
+  decisions: Decision[];
 }
 
 type SourceValues = {
@@ -96,6 +108,7 @@ type SourceValues = {
   'allow-public-server'?: boolean | undefined;
   cache?: boolean | undefined;
   'cache-dir'?: string | undefined;
+  decisions?: string | undefined;
 };
 
 /**
@@ -136,7 +149,70 @@ export async function loadProject(
   });
   if (diagrams.length === 0) io.stderr(`warning: no diagrams found in ${sourceDir}`);
 
-  return { config, sourceDir, diagrams, metadataIssues, identity, plantuml, mermaid, cacheDir };
+  const decisionsDir = await findDecisionsDir(values, config, io);
+  let decisions: Decision[] = [];
+  if (decisionsDir) {
+    const read = await readDecisions(decisionsDir, { sourceDir, diagrams });
+    decisions = read.decisions;
+    metadataIssues.push(...read.issues);
+  }
+
+  return {
+    config,
+    sourceDir,
+    diagrams,
+    metadataIssues,
+    identity,
+    plantuml,
+    mermaid,
+    cacheDir,
+    decisionsDir,
+    decisions,
+  };
+}
+
+/**
+ * The decisions directory: `--decisions`, else `decisions` in the config file, else the
+ * directory adr-tools records in `.adr-dir`, else the first of {@link DEFAULT_DECISION_DIRS}
+ * that exists. Relative paths are resolved against the working directory.
+ */
+export async function findDecisionsDir(
+  values: Pick<SourceValues, 'decisions'>,
+  config: ArchtrailConfig | undefined,
+  io: CliIo,
+): Promise<string | undefined> {
+  if (values.decisions !== undefined) {
+    const dir = resolve(io.cwd, values.decisions);
+    if (!(await isDirectory(dir))) throw new UsageError(`Not a directory: ${dir}`);
+    return dir;
+  }
+  if (config?.decisions === false) return undefined;
+  if (config?.decisions !== undefined) {
+    if (await isDirectory(config.decisions)) return config.decisions;
+    io.stderr(`warning: the decisions directory ${config.decisions} does not exist`);
+    return undefined;
+  }
+  try {
+    const recorded = (await readFile(resolve(io.cwd, '.adr-dir'), 'utf8')).trim();
+    if (recorded && (await isDirectory(resolve(io.cwd, recorded)))) {
+      return resolve(io.cwd, recorded);
+    }
+  } catch {
+    // No .adr-dir: look in the usual places.
+  }
+  for (const candidate of DEFAULT_DECISION_DIRS) {
+    const dir = resolve(io.cwd, candidate);
+    if (await isDirectory(dir)) return dir;
+  }
+  return undefined;
+}
+
+async function isDirectory(path: string): Promise<boolean> {
+  try {
+    return (await stat(path)).isDirectory();
+  } catch {
+    return false;
+  }
 }
 
 type RendererChoice =

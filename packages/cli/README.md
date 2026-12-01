@@ -115,6 +115,7 @@ plantuml: # one renderer, either this...
 cache: .archtrail-cache # render cache directory, or false
 metadata:
   required: [owner] # validate fails on diagrams without these fields
+decisions: docs/adr # Architecture Decision Records, or false
 ```
 
 - Paths in the file are relative to the file itself, so the result does not depend on where you run the command from.
@@ -171,6 +172,17 @@ elements:
 
 `elements:` applies to the whole project, whichever folder the file is in, since an element has one identity across all diagrams. Names are compared ignoring case, accents and punctuation. Two names used together in one diagram are never reported: the author clearly meant two elements. Entries that no diagram uses are reported, so the list does not go stale.
 
+## Decisions
+
+Architecture Decision Records explain why a diagram looks the way it does. archtrail reads them in the [MADR](https://adr.github.io/madr/) and [adr-tools](https://github.com/npryce/adr-tools) formats, gives each one a page, and links it to diagrams and elements:
+
+- **Diagrams** a record links to, with an ordinary Markdown link to the diagram file (`[checkout](../architecture/payments/checkout.mmd)`), or lists in its front matter (`diagrams: [payments/checkout.mmd]`, relative to the diagrams directory). In a Markdown file with several diagrams, an anchor naming a diagram's heading (`checkout.md#checkout-sequence`) picks that one. The diagram's page gets a Decisions panel (`d`).
+- **Elements** a record names in its text, by their name or any synonym. The element's page lists it, and so does the Decisions panel of every diagram the element appears in.
+
+Records are the `.md` files in the decisions directory and below, except `README`, `index` and `template` files. The directory is `--decisions <dir>`, else `decisions` in the config file (`false` turns them off), else the directory adr-tools records in `.adr-dir`, else the first of `docs/adr`, `docs/adrs`, `docs/decisions`, `docs/architecture/decisions`, `docs/architecture/adr`, `doc/adr`, `doc/architecture/decisions`, `adr` and `decisions` that exists.
+
+Number, title, status, date and deciders come from the file name, the title (`# 2. Use Kafka`), front matter, `* Status:` lines or a `## Status` section. Raw HTML in a record is shown as text, and links to files that are not on the site become plain text.
+
 ## `archtrail serve [dir]`
 
 Builds the site, serves it on <http://127.0.0.1:4000> and rebuilds it whenever a diagram changes. Open pages reload by themselves, so you can keep the browser next to your editor while you draw.
@@ -218,6 +230,7 @@ payments/refund.puml:1: error [plantuml-markers] @startuml has no @enduml.
 | `model-skipped`     | warning  | A line in a diagram that archtrail could not read as elements or relations, see [supported syntax](../../docs/supported-syntax.md) |
 | `elements`          | error    | Contradicting `elements:` entries, such as a name that is a synonym of two others                                                  |
 | `unused-elements`   | warning  | An `elements:` entry that no diagram uses                                                                                          |
+| `decision`          | warning  | A decision record whose front matter cannot be read, or lists a diagram that does not exist, see [Decisions](#decisions)           |
 | `model-unsupported` | info     | A diagram type outside the supported syntax, such as a Gantt chart: it renders, but has no elements or relations. Never fails      |
 
 It reads the same config file and takes the same renderer, cache and `--config` options as `build`, and shares the render cache with it: diagrams that rendered once are not rendered again.

@@ -1,3 +1,4 @@
+import { type Decision, mentionedElements } from './decisions.js';
 import type { DiagramVersion } from './history.js';
 import type { ElementKind } from './model.js';
 import type { DiagramModelSummary, ProjectModel } from './project-model.js';
@@ -33,6 +34,26 @@ export interface Manifest {
   elements?: ManifestElement[];
   /** Present when the model was built: every relation, merged across diagrams. */
   relations?: ManifestRelation[];
+  /** Present when decision records were read. */
+  decisions?: ManifestDecision[];
+}
+
+/** An Architecture Decision Record. */
+export interface ManifestDecision {
+  id: string;
+  number?: number;
+  title: string;
+  status?: string;
+  date?: string;
+  deciders?: string[];
+  /** File, relative to the decisions directory. */
+  path: string;
+  /** The decision's page, relative to the manifest. */
+  page: string;
+  /** Ids of the diagrams it links to. */
+  diagrams: string[];
+  /** Keys of the elements it names. Present when the model was built. */
+  elements?: string[];
 }
 
 export interface ManifestElement {
@@ -91,12 +112,14 @@ export interface CreateManifestOptions {
   history?: ReadonlyMap<string, readonly DiagramVersion[]>;
   /** Elements and relations, as from `buildProjectModel`. */
   model?: ProjectModel;
+  /** Decision records, as from `readDecisions`. */
+  decisions?: readonly Decision[];
   /** Override for reproducible output in tests. @defaultValue now */
   generatedAt?: Date;
 }
 
 export function createManifest(options: CreateManifestOptions): Manifest {
-  const { diagrams, title, generatorVersion, repository, history, model } = options;
+  const { diagrams, title, generatorVersion, repository, history, model, decisions } = options;
   return {
     $schema: MANIFEST_SCHEMA_URL,
     schemaVersion: MANIFEST_SCHEMA_VERSION,
@@ -146,6 +169,20 @@ export function createManifest(options: CreateManifestOptions): Manifest {
         from: relation.from,
         to: relation.to,
         diagrams: relation.occurrences.map(({ diagram, ...rest }) => ({ id: diagram, ...rest })),
+      })),
+    }),
+    ...(decisions && {
+      decisions: decisions.map((decision) => ({
+        id: decision.id,
+        ...(decision.number !== undefined && { number: decision.number }),
+        title: decision.title,
+        ...(decision.status !== undefined && { status: decision.status }),
+        ...(decision.date !== undefined && { date: decision.date }),
+        ...(decision.deciders !== undefined && { deciders: decision.deciders }),
+        path: decision.path,
+        page: `adr/${decision.id}.html`,
+        diagrams: decision.diagrams,
+        ...(model && { elements: mentionedElements(decision, model.elements) }),
       })),
     }),
   };

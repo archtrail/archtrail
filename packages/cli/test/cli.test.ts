@@ -1,4 +1,4 @@
-import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -166,5 +166,62 @@ describe('build', () => {
     ).toBe(2);
     expect(err[0]).toContain('at most one diagrams directory');
     expect(err.every((line) => line.includes('archtrail build --help'))).toBe(true);
+  });
+});
+
+describe('decisions', () => {
+  const adr = async (dir: string, name: string, content: string) => {
+    await mkdir(join(cwd, dir), { recursive: true });
+    await writeFile(join(cwd, dir, name), content);
+  };
+  const decisionPages = async () => {
+    try {
+      return (await readdir(join(cwd, '_site/adr'))).sort();
+    } catch {
+      return [];
+    }
+  };
+
+  it('finds records in docs/adr and links them to diagrams', async () => {
+    await adr(
+      'docs/adr',
+      '0001-flow.md',
+      '# 1. Draw the flow\n\nDate: 2026-01-02\n\n## Status\n\nAccepted\n\nSee [the flow](../architecture/flow.mmd).\n',
+    );
+    expect(await main(['build', '--no-history'], io())).toBe(0);
+    expect(await decisionPages()).toEqual(['adr-0001.html']);
+    const manifest = JSON.parse(await readFile(join(cwd, '_site/architecture.json'), 'utf8'));
+    expect(manifest.decisions[0]).toMatchObject({ id: 'adr-0001', diagrams: ['flow'] });
+  });
+
+  it('uses the directory adr-tools records in .adr-dir', async () => {
+    await writeFile(join(cwd, '.adr-dir'), 'records/decisions\n');
+    await adr('records/decisions', '0001-a.md', '# 1. A\n');
+    await adr('docs/adr', '0001-b.md', '# 1. B\n');
+    expect(await main(['build', '--no-history'], io())).toBe(0);
+    expect(await readFile(join(cwd, '_site/adr/adr-0001.html'), 'utf8')).toContain('<h1>A</h1>');
+  });
+
+  it('takes --decisions and the config file, and can be turned off', async () => {
+    await adr('notes', '0007-x.md', '# X\n');
+    expect(await main(['build', '--no-history', '--decisions', 'notes'], io())).toBe(0);
+    expect(await decisionPages()).toEqual(['adr-0007.html']);
+
+    expect(await main(['build', '--no-history', '--decisions', 'missing'], io())).toBe(2);
+    expect(err.at(-1)).toContain('Not a directory');
+
+    await rm(join(cwd, '_site'), { recursive: true });
+    await adr('docs/adr', '0001-b.md', '# 1. B\n');
+    await writeFile(join(cwd, 'archtrail.config.yml'), 'decisions: false\n');
+    expect(await main(['build', '--no-history'], io())).toBe(0);
+    expect(await decisionPages()).toEqual([]);
+  });
+
+  it('reports diagrams a record names that do not exist', async () => {
+    await adr('docs/adr', '0001-a.md', '---\ndiagrams: [gone.mmd]\n---\n# A\n');
+    expect(await main(['validate'], io())).toBe(0);
+    expect(out[0]).toBe(
+      '../adr/0001-a.md: warning [decision] "diagrams" names gone.mmd, which is not a diagram file. Paths are relative to the diagrams directory.',
+    );
   });
 });

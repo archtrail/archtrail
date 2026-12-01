@@ -57,7 +57,7 @@ export async function buildCommand(args: string[], io: CliIo): Promise<number> {
     return 0;
   }
 
-  const { config, sourceDir, diagrams, metadataIssues, identity, plantuml, cacheDir } =
+  const { config, sourceDir, diagrams, metadataIssues, identity, plantuml, cacheDir, decisions } =
     await loadProject(values, positionals, io);
   warnAboutMetadata(metadataIssues, io);
   const outDir =
@@ -78,6 +78,7 @@ export async function buildCommand(args: string[], io: CliIo): Promise<number> {
     outDir,
     repository: await readRepositoryInfo(sourceDir),
     identity,
+    decisions,
     ...(title !== undefined && { title }),
     ...(themeColor !== undefined && { themeColor }),
     ...(plantuml && { plantuml }),
@@ -137,6 +138,7 @@ function buildSummary(
   const rows = [
     ['Diagram pages', String(result.pages)],
     ['Element pages', String(result.elements)],
+    ['Decision pages', String(result.decisions)],
     ['Mermaid', String(count('mermaid'))],
     [
       'PlantUML',

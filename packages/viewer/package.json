@@ -38,6 +38,7 @@
   "dependencies": {
     "@archtrail/core": "workspace:*",
     "@puppeteer/browsers": "3.2.7",
+    "marked": "15.0.12",
     "mermaid": "12.4.1",
     "puppeteer-core": "25.18.1"
   },

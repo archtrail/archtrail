@@ -7,21 +7,26 @@ import { fileURLToPath } from 'node:url';
 import {
   buildProjectModel,
   createManifest,
+  type Decision,
   type DiagramModelSummary,
   type DiagramSource,
   type DiagramVersion,
   type ElementIdentity,
+  mentionedElements,
   type ProjectElement,
   type RepositoryInfo,
 } from '@archtrail/core';
 import type { PlantUmlRenderer } from './plantuml.js';
 import {
   type DiagramRender,
+  decisionPage,
+  decisionsPage,
   diagramPage,
   elementPage,
   elementsPage,
   type HistoryEntry,
   indexPage,
+  sheetNumbers,
 } from './templates.js';
 
 export interface BuildSiteOptions {
@@ -55,6 +60,11 @@ export interface BuildSiteOptions {
    * merged in the model written to `architecture.json`.
    */
   identity?: ElementIdentity;
+  /**
+   * Architecture Decision Records, as from `readDecisions` in `@archtrail/core`. Each gets
+   * a page, linked from the diagrams it links to and the elements it names.
+   */
+  decisions?: readonly Decision[];
   /** Tool version recorded in `architecture.json`. @defaultValue this package's version */
   generatorVersion?: string;
 }
@@ -77,6 +87,8 @@ export interface BuildSiteResult {
   versions: number;
   /** Element pages written: one per element of the model. */
   elements: number;
+  /** Decision pages written. */
+  decisions: number;
 }
 
 const VIEWER_VERSION: string = JSON.parse(
@@ -124,6 +136,14 @@ export async function buildSite(options: BuildSiteOptions): Promise<BuildSiteRes
   await mkdir(pagesDir, { recursive: true });
   const model = buildProjectModel(diagrams, options.identity);
   const elementsByKey = new Map(model.elements.map((element) => [element.key, element]));
+  const decisions = options.decisions ?? [];
+  const mentions = new Map(
+    decisions.map((decision) => [decision.id, mentionedElements(decision, model.elements)]),
+  );
+  const decisionsLinking = (diagramId: string) =>
+    decisions.filter((decision) => decision.diagrams.includes(diagramId));
+  const decisionsNaming = (keys: readonly string[]) =>
+    decisions.filter((decision) => mentions.get(decision.id)?.some((key) => keys.includes(key)));
   await mkdir(join(outDir, 'assets', 'fonts'), { recursive: true });
   await Promise.all(
     ASSET_FILES.map((file) => copyFile(join(ASSETS_DIR, file), join(outDir, 'assets', file))),
@@ -162,13 +182,19 @@ export async function buildSite(options: BuildSiteOptions): Promise<BuildSiteRes
       ? historyEntries(diagram, versions, plantuml, rendered, versionFiles)
       : undefined;
 
+    const elements = elementsOf(model.diagrams.get(diagram.id), elementsByKey);
+    const linked = decisionsLinking(diagram.id);
     const page = diagramPage({
       siteTitle: title,
       accent: themeColor,
       diagram,
       render,
       ...(entries && { history: entries }),
-      elements: elementsOf(model.diagrams.get(diagram.id), elementsByKey),
+      elements,
+      decisions: linked,
+      mentions: decisionsNaming(elements.map((element) => element.key)).filter(
+        (decision) => !linked.includes(decision),
+      ),
     });
     await writeFile(join(pagesDir, `${diagram.id}.html`), page);
   }
@@ -184,7 +210,7 @@ export async function buildSite(options: BuildSiteOptions): Promise<BuildSiteRes
 
   await writeFile(
     join(outDir, 'index.html'),
-    indexPage({ title, accent: themeColor, diagrams, model }),
+    indexPage({ title, accent: themeColor, diagrams, model, decisions }),
   );
   await writeFile(
     join(outDir, 'elements.html'),
@@ -197,7 +223,41 @@ export async function buildSite(options: BuildSiteOptions): Promise<BuildSiteRes
       model.elements.map((element) =>
         writeFile(
           join(elementsDir, `${element.key}.html`),
-          elementPage({ siteTitle: title, accent: themeColor, element, model, diagrams }),
+          elementPage({
+            siteTitle: title,
+            accent: themeColor,
+            element,
+            model,
+            diagrams,
+            decisions: decisionsNaming([element.key]),
+          }),
+        ),
+      ),
+    );
+  }
+  if (decisions.length > 0) {
+    await writeFile(
+      join(outDir, 'decisions.html'),
+      decisionsPage({ title, accent: themeColor, decisions }),
+    );
+    const decisionsDir = join(outDir, 'adr');
+    await mkdir(decisionsDir, { recursive: true });
+    const sheets = sheetNumbers(diagrams);
+    await Promise.all(
+      decisions.map((decision) =>
+        writeFile(
+          join(decisionsDir, `${decision.id}.html`),
+          decisionPage({
+            siteTitle: title,
+            accent: themeColor,
+            decision,
+            diagrams: diagrams.filter((d) => decision.diagrams.includes(d.id)),
+            elements: (mentions.get(decision.id) ?? []).flatMap((key) => {
+              const element = elementsByKey.get(key);
+              return element ? [element] : [];
+            }),
+            sheets,
+          }),
         ),
       ),
     );
@@ -209,6 +269,7 @@ export async function buildSite(options: BuildSiteOptions): Promise<BuildSiteRes
     ...(options.repository && { repository: options.repository }),
     ...(history && { history }),
     model,
+    ...(options.decisions && { decisions: options.decisions }),
   });
   await writeFile(
     join(outDir, 'architecture.json'),
@@ -219,6 +280,7 @@ export async function buildSite(options: BuildSiteOptions): Promise<BuildSiteRes
   return {
     pages: diagrams.length,
     elements: model.elements.length,
+    decisions: decisions.length,
     errors,
     versions: [...versionFiles.keys()].filter((file) => file.endsWith('.txt')).length,
   };
