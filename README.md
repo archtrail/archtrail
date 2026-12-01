@@ -1,9 +1,28 @@
-# archtrail
+<p align="center">
+  <a href="https://archtrail.github.io/archtrail/">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="brand/logo-wordmark-dark.svg">
+      <img src="brand/logo-wordmark.svg" alt="archtrail" height="64">
+    </picture>
+  </a>
+</p>
 
-**Architecture as code: diagrams next to your code, visual diffs in every pull request, one catalog for your whole organization.**
+<p align="center">
+  <strong>Architecture as code: diagrams next to your code, visual diffs in every pull request, one catalog for your whole organization.</strong>
+</p>
 
-[![CI](https://github.com/archtrail/archtrail/actions/workflows/ci.yml/badge.svg)](https://github.com/archtrail/archtrail/actions/workflows/ci.yml)
-[![License: Apache-2.0](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](LICENSE)
+<p align="center">
+  <a href="https://github.com/archtrail/archtrail/actions/workflows/ci.yml"><img src="https://github.com/archtrail/archtrail/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-Apache_2.0-4f46e5.svg" alt="License: Apache-2.0"></a>
+  <a href="https://archtrail.github.io/archtrail/"><img src="https://img.shields.io/badge/demo-live-f59e0b.svg" alt="Live demo"></a>
+</p>
+
+<p align="center">
+  <a href="https://archtrail.github.io/archtrail/">Demo</a> ·
+  <a href="ROADMAP.md">Roadmap</a> ·
+  <a href="CONTRIBUTING.md">Contributing</a> ·
+  <a href="https://github.com/archtrail/archtrail/discussions">Discussions</a>
+</p>
 
 > **Status: early development.** Nothing is published yet. Follow the [roadmap](ROADMAP.md) or join the [discussions](https://github.com/archtrail/archtrail/discussions).
 

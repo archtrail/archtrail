@@ -15,6 +15,47 @@ const THEME_BOOTSTRAP =
   "document.documentElement.dataset.theme=t==='dark'||t==='light'?t:" +
   "(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light')})()";
 
+/** The arch every archtrail mark is drawn on (see brand/). */
+const ARCH_PATH = 'M9 56V33a23 23 0 0 1 46 0v23';
+
+/** Commits along the arch, oldest first: [cx, cy, r, opacity]. Generated with brand/logo-mark.svg. */
+const COMMITS: readonly (readonly [number, number, number, number])[] = [
+  [9, 56, 2.7, 0.5],
+  [9, 42.84, 2.91, 0.56],
+  [9.24, 29.7, 3.13, 0.63],
+  [14.65, 17.9, 3.34, 0.69],
+  [25.59, 10.91, 3.55, 0.75],
+  [38.56, 10.96, 3.76, 0.81],
+  [49.45, 18.02, 3.98, 0.88],
+  [54.78, 29.85, 4.19, 0.94],
+  [55, 43, 4.4, 1],
+];
+
+/** The archtrail mark: commits growing along an arch toward the current version. */
+const MARK = raw(
+  `<svg class="mark" viewBox="0 0 64 64" fill="none" aria-hidden="true"><path class="mark-track" d="${ARCH_PATH}" stroke-width="2.5"/>` +
+    `<g class="mark-commits">${COMMITS.map(([x, y, r, o]) => `<circle cx="${x}" cy="${y}" r="${r}" opacity="${o}"/>`).join('')}</g>` +
+    '<circle class="mark-node" cx="55" cy="56" r="7.5"/></svg>',
+);
+
+/** Simplified mark for 24 px and below, where single commits are no longer visible. */
+const MARK_SMALL = raw(
+  '<svg class="mark" viewBox="0 0 64 64" fill="none" aria-hidden="true">' +
+    '<path class="mark-arch" d="M9 56V33a23 23 0 0 1 46 0v14" stroke-width="8" stroke-linecap="round"/>' +
+    '<circle class="mark-node" cx="55" cy="56" r="7.5"/></svg>',
+);
+
+/** App icon in the site's accent colour, as a data URI so the site needs no extra file. */
+function favicon(accent: string): string {
+  const svg =
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="${accent}"/>` +
+    '<defs><linearGradient id="f" x1="9" x2="55" y1="0" y2="0" gradientUnits="userSpaceOnUse">' +
+    '<stop stop-color="#fff" stop-opacity=".4"/><stop offset="1" stop-color="#fff"/></linearGradient></defs>' +
+    '<g transform="translate(11 9) scale(.66)"><path d="M9 56V33a23 23 0 0 1 46 0v14" fill="none" stroke="url(#f)" stroke-width="8" stroke-linecap="round"/>' +
+    '<circle cx="55" cy="56" r="7.5" fill="#fbbf24"/></g></svg>';
+  return `data:image/svg+xml,${encodeURIComponent(svg)}`;
+}
+
 interface LayoutOptions {
   pageTitle: string;
   accent: string;
@@ -30,6 +71,8 @@ function layout({ pageTitle, accent, assets, bodyClass, body }: LayoutOptions): 
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="generator" content="archtrail">
+<meta name="theme-color" content="${accent}">
+<link rel="icon" href="${favicon(accent)}">
 <title>${pageTitle}</title>
 <script>${raw(THEME_BOOTSTRAP)}</script>
 <link rel="stylesheet" href="${assets}viewer.css">
@@ -59,13 +102,16 @@ export function indexPage({ title, accent, diagrams }: IndexPageOptions): string
       ? html`<p class="empty">No diagrams found. Add <code>.puml</code>, <code>.mmd</code> or Markdown files with <code>mermaid</code> or <code>plantuml</code> blocks.</p>`
       : html`
 <div class="search">
-  <input id="search" type="search" placeholder="Search diagrams…" aria-label="Search diagrams" autocomplete="off">
+  <div class="search-field">
+    <input id="search" type="search" placeholder="Search diagrams…" aria-label="Search diagrams" autocomplete="off">
+    <kbd class="search-kbd" aria-hidden="true">/</kbd>
+  </div>
   <span id="search-count" class="muted" aria-live="polite"></span>
 </div>
 ${categories.map(
   ([category, items]) => html`
 <section class="category" data-category>
-  <h2>${category} <span class="muted">${items.length}</span></h2>
+  <h2>${category} <span class="count">${items.length}</span></h2>
   <ul class="cards">
     ${items.map(
       (
@@ -73,7 +119,7 @@ ${categories.map(
       ) => html`<li class="card" data-search="${`${d.title} ${d.category} ${d.path} ${d.format}`.toLowerCase()}">
       <a href="d/${d.id}.html">
         <span class="card-title">${d.title}</span>
-        <span class="badge">${FORMAT_LABELS[d.format]}</span>
+        <span class="badge" data-format="${d.format}">${FORMAT_LABELS[d.format]}</span>
         <span class="card-path">${d.path}</span>
       </a>
     </li>`,
@@ -90,14 +136,17 @@ ${categories.map(
     bodyClass: 'page-index',
     body: html`
 <header class="site-header">
-  <div>
-    <h1>${title}</h1>
-    <p class="muted">${count}</p>
+  <div class="site-brand">
+    ${MARK}
+    <div>
+      <h1>${title}</h1>
+      <p class="muted">${count}</p>
+    </div>
   </div>
   ${themeButton}
 </header>
 <main class="container">${content}</main>
-<footer class="site-footer muted">Built with <a href="https://github.com/archtrail/archtrail">archtrail</a></footer>`,
+<footer class="site-footer muted"><a class="built-with" href="https://github.com/archtrail/archtrail">${MARK_SMALL}<span>Built with <strong>archtrail</strong></span></a></footer>`,
   });
 }
 
@@ -197,7 +246,7 @@ export function diagramPage({
 
 function historyPanel(entries: readonly HistoryEntry[]): Raw {
   return html`<aside id="history" class="history" hidden aria-label="Version history">
-    <h2>History <span class="muted">${entries.length}</span></h2>
+    <h2>History <span class="count">${entries.length}</span></h2>
     <p class="muted history-hint">↑ ↓ to move, or <kbd>[</kbd> <kbd>]</kbd> anywhere</p>
     <ol class="history-list" role="listbox" aria-label="Versions" tabindex="0">
       ${entries.map(

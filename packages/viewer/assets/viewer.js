@@ -124,7 +124,7 @@ function createDisplay(stage, view) {
     mermaid.initialize({
       startOnLoad: false,
       securityLevel: 'strict',
-      theme: root.dataset.theme === 'dark' ? 'dark' : 'default',
+      ...mermaidTheme(),
     });
     try {
       const { svg } = await mermaid.render(`archtrail-mermaid-${++renderCount}`, code);
@@ -434,4 +434,63 @@ function createPanZoom(canvas, stage) {
   }).observe(canvas);
 
   return { fit, zoomBy };
+}
+
+/**
+ * Mermaid's `base` theme coloured from the site accent, so diagrams match the page.
+ * Mermaid derives its remaining colours from these, and it needs hex values to do so.
+ */
+function mermaidTheme() {
+  const dark = root.dataset.theme === 'dark';
+  const accent = parseHex(getComputedStyle(root).getPropertyValue('--accent'));
+  if (!accent) return { theme: dark ? 'dark' : 'default' };
+  const [bg, text, muted] = dark
+    ? [
+        [16, 19, 25],
+        [236, 236, 241],
+        [154, 156, 171],
+      ]
+    : [
+        [255, 255, 255],
+        [24, 24, 27],
+        [100, 100, 110],
+      ];
+  const tint = (amount) => toHex(mix(accent, bg, amount));
+  return {
+    theme: 'base',
+    themeVariables: {
+      darkMode: dark,
+      background: toHex(bg),
+      fontFamily: getComputedStyle(document.body).fontFamily,
+      primaryColor: tint(dark ? 0.28 : 0.1),
+      primaryBorderColor: toHex(mix(accent, bg, dark ? 0.75 : 0.85)),
+      primaryTextColor: toHex(text),
+      secondaryColor: toHex(mix([245, 158, 11], bg, dark ? 0.25 : 0.12)),
+      tertiaryColor: toHex(mix(muted, bg, 0.1)),
+      clusterBkg: tint(dark ? 0.08 : 0.04),
+      clusterBorder: tint(dark ? 0.4 : 0.3),
+      actorLineColor: tint(dark ? 0.5 : 0.4),
+      lineColor: toHex(muted),
+      textColor: toHex(text),
+      noteBkgColor: toHex(mix([245, 158, 11], bg, dark ? 0.2 : 0.14)),
+      noteBorderColor: toHex(mix([245, 158, 11], bg, 0.6)),
+    },
+  };
+}
+
+function parseHex(value) {
+  const hex = value.trim().replace('#', '');
+  const full = hex.length <= 4 ? [...hex.slice(0, 3)].map((c) => c + c).join('') : hex.slice(0, 6);
+  return /^[0-9a-f]{6}$/i.test(full)
+    ? [0, 2, 4].map((i) => Number.parseInt(full.slice(i, i + 2), 16))
+    : null;
+}
+
+/** `amount` of `color` over `base`. */
+function mix(color, base, amount) {
+  return color.map((channel, i) => Math.round(channel * amount + base[i] * (1 - amount)));
+}
+
+function toHex(rgb) {
+  return `#${rgb.map((channel) => channel.toString(16).padStart(2, '0')).join('')}`;
 }
