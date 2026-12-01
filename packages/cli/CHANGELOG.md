@@ -1,5 +1,14 @@
 # @archtrail/cli
 
+## 0.2.1
+
+### Patch Changes
+
+- d225ae4: Published through npm trusted publishing: no long-lived npm token, provenance attached automatically.
+- Updated dependencies [d225ae4]
+  - @archtrail/core@0.2.1
+  - @archtrail/viewer@0.2.1
+
 ## 0.2.0
 
 ### Minor Changes
