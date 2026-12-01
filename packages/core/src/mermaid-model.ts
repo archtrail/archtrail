@@ -152,7 +152,7 @@ function flowchart(lines: readonly SourceLine[]) {
       }
       chain.links.forEach((label, i) => {
         for (const from of chain.groups[i] ?? []) {
-          for (const to of chain.groups[i + 1] ?? []) model.relate(from.id, to.id, label, line);
+          for (const to of chain.groups[i + 1] ?? []) model.relate(from.id, to.id, { label, line });
         }
       });
     }
@@ -350,7 +350,7 @@ function sequence(lines: readonly SourceLine[]) {
     const message = MESSAGE.exec(trimmed);
     if (message?.[1] && message[2]) {
       const label = cleanLabel(message[3] ?? '');
-      model.relate(message[1], message[2], label || undefined, line);
+      model.relate(message[1], message[2], { label: label || undefined, line });
       continue;
     }
     model.skip(line, trimmed);

@@ -1,0 +1,137 @@
+{
+  "supported": true,
+  "model": {
+    "elements": [
+      {
+        "key": "customer",
+        "label": "Customer",
+        "alias": "customer",
+        "kind": "person",
+        "line": 3
+      },
+      {
+        "key": "online-shop",
+        "label": "Online Shop",
+        "alias": "shop",
+        "kind": "boundary",
+        "line": 4
+      },
+      {
+        "key": "web-app",
+        "label": "Web App",
+        "alias": "web",
+        "kind": "container",
+        "technology": "React",
+        "description": "Storefront",
+        "line": 5,
+        "parent": "online-shop"
+      },
+      {
+        "key": "orders-api",
+        "label": "Orders API",
+        "alias": "api",
+        "kind": "container",
+        "technology": "Java, Spring Boot",
+        "description": "Takes orders",
+        "line": 6,
+        "parent": "online-shop"
+      },
+      {
+        "key": "orders-db",
+        "label": "Orders DB",
+        "alias": "db",
+        "kind": "database",
+        "technology": "PostgreSQL",
+        "description": "Stores orders",
+        "line": 7,
+        "parent": "online-shop"
+      },
+      {
+        "key": "order-events",
+        "label": "Order Events",
+        "alias": "events",
+        "kind": "queue",
+        "technology": "Kafka",
+        "line": 8,
+        "parent": "online-shop"
+      },
+      {
+        "key": "payments",
+        "label": "Payments",
+        "alias": "payments",
+        "kind": "boundary",
+        "line": 9,
+        "parent": "online-shop"
+      },
+      {
+        "key": "authorizer",
+        "label": "Authorizer",
+        "alias": "auth",
+        "kind": "component",
+        "technology": "Java",
+        "line": 10,
+        "parent": "payments"
+      },
+      {
+        "key": "ledger",
+        "label": "Ledger",
+        "alias": "ledger",
+        "kind": "database",
+        "technology": "PostgreSQL",
+        "line": 11,
+        "parent": "payments"
+      },
+      {
+        "key": "payment-provider",
+        "label": "Payment Provider",
+        "alias": "psp",
+        "kind": "container",
+        "technology": "REST",
+        "description": "External PSP",
+        "line": 14
+      }
+    ],
+    "relations": [
+      {
+        "from": "customer",
+        "to": "web-app",
+        "label": "Uses",
+        "technology": "HTTPS",
+        "line": 15
+      },
+      {
+        "from": "web-app",
+        "to": "orders-api",
+        "label": "Calls",
+        "technology": "JSON/HTTPS",
+        "line": 16
+      },
+      {
+        "from": "orders-api",
+        "to": "orders-db",
+        "label": "Reads and writes",
+        "technology": "JDBC",
+        "line": 17
+      },
+      {
+        "from": "orders-api",
+        "to": "order-events",
+        "label": "Publishes",
+        "line": 18
+      },
+      {
+        "from": "orders-api",
+        "to": "authorizer",
+        "label": "Authorizes payment",
+        "line": 19
+      },
+      {
+        "from": "authorizer",
+        "to": "payment-provider",
+        "label": "Charges card",
+        "line": 20
+      }
+    ],
+    "skipped": []
+  }
+}

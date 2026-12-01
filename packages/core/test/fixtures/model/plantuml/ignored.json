@@ -1,0 +1,27 @@
+{
+  "supported": true,
+  "model": {
+    "elements": [
+      {
+        "key": "a",
+        "label": "A",
+        "kind": "component",
+        "line": 32
+      },
+      {
+        "key": "b",
+        "label": "B",
+        "kind": "component",
+        "line": 33
+      }
+    ],
+    "relations": [
+      {
+        "from": "a",
+        "to": "b",
+        "line": 34
+      }
+    ],
+    "skipped": []
+  }
+}

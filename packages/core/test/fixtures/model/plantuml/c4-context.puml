@@ -1,0 +1,18 @@
+@startuml
+!include <C4/C4_Context>
+LAYOUT_WITH_LEGEND()
+title System Context
+Person(customer, "Customer", "A customer of the shop")
+Person_Ext(agent, "Support Agent")
+System(shop, "Online Shop", "Lets customers buy things")
+System_Ext(psp, "Payment Provider", "Card payments")
+SystemDb(dw, "Data Warehouse")
+SystemQueue_Ext(bus, "Event Bus")
+Rel(customer, shop, "Buys from", "HTTPS")
+Rel_D(shop, psp, "Takes payments using")
+Rel_Back(agent, shop, "Notifies")
+BiRel(shop, dw, "Syncs")
+Rel(shop, bus, "Publishes", $techn="Kafka")
+Lay_R(customer, agent)
+SHOW_LEGEND()
+@enduml

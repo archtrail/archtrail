@@ -1,0 +1,4 @@
+{
+  "supported": false,
+  "reason": "PlantUML state diagrams are outside the supported syntax subset (component, deployment, sequence, C4)"
+}

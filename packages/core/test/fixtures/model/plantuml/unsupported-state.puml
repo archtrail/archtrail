@@ -1,0 +1,4 @@
+@startuml
+[*] --> Created
+state Created
+@enduml

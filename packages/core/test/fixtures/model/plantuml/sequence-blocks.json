@@ -1,0 +1,52 @@
+{
+  "supported": true,
+  "model": {
+    "elements": [
+      {
+        "key": "a",
+        "label": "A",
+        "kind": "element",
+        "line": 4
+      },
+      {
+        "key": "b",
+        "label": "B",
+        "kind": "element",
+        "line": 5
+      }
+    ],
+    "relations": [
+      {
+        "from": "a",
+        "to": "b",
+        "label": "ok",
+        "line": 8
+      },
+      {
+        "from": "a",
+        "to": "b",
+        "label": "retry",
+        "line": 10
+      },
+      {
+        "from": "a",
+        "to": "b",
+        "label": "poll",
+        "line": 13
+      },
+      {
+        "from": "a",
+        "to": "b",
+        "label": "grouped",
+        "line": 16
+      },
+      {
+        "from": "a",
+        "to": "b",
+        "label": "call",
+        "line": 19
+      }
+    ],
+    "skipped": []
+  }
+}

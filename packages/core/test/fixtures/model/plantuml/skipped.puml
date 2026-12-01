@@ -1,0 +1,8 @@
+@startuml
+component A
+A --> B
+this is not valid
+}
+component "Unclosed
+B --> C
+@enduml

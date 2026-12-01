@@ -1,0 +1,17 @@
+@startuml
+title Checkout
+actor "Customer" as C
+participant "Web App" as Web
+participant Orders order 10
+database "Orders DB" as Db
+queue Events
+C -> Web : Place order
+Web ->> Orders ++ : POST /orders
+Orders -> Db : INSERT
+Db --> Orders
+Orders ->x Events : OrderPlaced
+Orders --> Web -- : 201 Created
+Web <- Orders : late reply
+Orders -> Orders : validate
+Web -> Payments : implicit participant
+@enduml

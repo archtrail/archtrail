@@ -1,0 +1,8 @@
+@startuml
+start
+:Place order;
+if (paid?) then (yes)
+  :Ship;
+endif
+stop
+@enduml

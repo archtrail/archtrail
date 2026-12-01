@@ -1,0 +1,38 @@
+@startuml
+autonumber
+box "Internal" #LightBlue
+participant A
+participant B
+end box
+alt success
+  A -> B : ok
+else failure
+  A -> B : retry
+end
+loop 3 times
+  A -> B : poll
+end
+group My group [label]
+  A -> B : grouped
+end
+activate A
+A -> B : call
+return done
+deactivate A
+== Phase 2 ==
+...
+...5 minutes later...
+|||
+||45||
+ref over A, B : init
+ref over A
+  multi-line reference
+end ref
+note left of A : single line
+note over A, B
+  multi-line note
+end note
+hnote over A : hexagonal
+destroy B
+[-> A : from outside
+@enduml
