@@ -208,13 +208,18 @@ export async function buildSite(options: BuildSiteOptions): Promise<BuildSiteRes
     );
   }
 
+  const counts = {
+    diagrams: diagrams.length,
+    elements: model.elements.length,
+    decisions: decisions.length,
+  };
   await writeFile(
     join(outDir, 'index.html'),
     indexPage({ title, accent: themeColor, diagrams, model, decisions }),
   );
   await writeFile(
     join(outDir, 'elements.html'),
-    elementsPage({ title, accent: themeColor, model }),
+    elementsPage({ title, accent: themeColor, model, counts }),
   );
   if (model.elements.length > 0) {
     const elementsDir = join(outDir, 'e');
@@ -230,6 +235,7 @@ export async function buildSite(options: BuildSiteOptions): Promise<BuildSiteRes
             model,
             diagrams,
             decisions: decisionsNaming([element.key]),
+            counts,
           }),
         ),
       ),
@@ -238,7 +244,7 @@ export async function buildSite(options: BuildSiteOptions): Promise<BuildSiteRes
   if (decisions.length > 0) {
     await writeFile(
       join(outDir, 'decisions.html'),
-      decisionsPage({ title, accent: themeColor, decisions }),
+      decisionsPage({ title, accent: themeColor, decisions, counts }),
     );
     const decisionsDir = join(outDir, 'adr');
     await mkdir(decisionsDir, { recursive: true });
@@ -257,6 +263,7 @@ export async function buildSite(options: BuildSiteOptions): Promise<BuildSiteRes
               return element ? [element] : [];
             }),
             sheets,
+            counts,
           }),
         ),
       ),

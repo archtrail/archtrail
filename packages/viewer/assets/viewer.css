@@ -324,6 +324,84 @@ kbd {
   height: 3rem;
 }
 
+.home {
+  display: block;
+  flex: none;
+  color: inherit;
+}
+
+.home:hover .mark-node {
+  fill: var(--accent-text);
+}
+
+/* Detail pages: the list they belong to, above the title. */
+.back-link {
+  display: inline-block;
+  margin-bottom: 0.3rem;
+  color: var(--muted);
+  font-size: 0.72rem;
+  font-stretch: var(--label-stretch);
+  font-weight: 650;
+  letter-spacing: 0.1em;
+  text-decoration: none;
+  text-transform: uppercase;
+}
+
+.back-link:hover {
+  color: var(--accent-text);
+}
+
+.header-tools {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+/* Divider tabs, as in a drawing binder: the red underline is the part you are in. */
+.site-tabs {
+  max-width: 1100px;
+  margin: 1.75rem auto 0;
+  padding: 0 16px;
+}
+
+.site-tabs-inner {
+  display: flex;
+  gap: 1.75rem;
+  overflow: auto hidden;
+  box-shadow: inset 0 -1px 0 var(--border-strong);
+  scrollbar-width: none;
+}
+
+.tab {
+  display: inline-flex;
+  flex: none;
+  align-items: baseline;
+  gap: 0.4rem;
+  padding: 0.55rem 0 0.5rem;
+  border-bottom: 2px solid transparent;
+  color: var(--muted);
+  font-size: 0.75rem;
+  font-stretch: var(--label-stretch);
+  font-weight: 650;
+  letter-spacing: 0.1em;
+  text-decoration: none;
+  text-transform: uppercase;
+  transition:
+    border-color 0.15s var(--ease),
+    color 0.15s var(--ease);
+}
+
+.tab:hover {
+  border-bottom-color: var(--border-strong);
+  color: var(--text);
+}
+
+.tab.is-active {
+  border-bottom-color: var(--accent);
+  color: var(--text);
+}
+
 .site-header h1 {
   margin: 0;
   font-size: clamp(1.6rem, 4vw, 2.3rem);
@@ -409,6 +487,18 @@ kbd {
   font-family: var(--mono);
   font-size: 0.8rem;
   white-space: nowrap;
+}
+
+/* Detail pages: a smaller search in the header, opening the list it belongs to. */
+.search.search-jump {
+  width: min(18rem, 40vw);
+  margin: 0;
+}
+
+.search.search-jump input {
+  padding-top: 0.45rem;
+  padding-bottom: 0.4rem;
+  font-size: 0.85rem;
 }
 
 /* Section heading: a grid-line bubble and a dash-dot axis, as on a floor plan. */
@@ -560,19 +650,7 @@ kbd {
   border-color: var(--text);
 }
 
-/* Elements: a schedule, one row per element, as on a drawing's legend. */
-.element-results {
-  margin: 1.75rem 0 0;
-}
-
-.element-results h2 {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  margin: 0 0 0.5rem;
-  font-size: 0.75rem;
-}
-
+/* Elements in a diagram's panel or a decision: a schedule, one row each, as on a legend. */
 .element-list {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
@@ -616,24 +694,69 @@ kbd {
   font-size: 0.72rem;
 }
 
-/* Element page. */
-.crumbs {
-  margin-bottom: 0.2rem;
+/* Elements page: cards like diagram cards, and kind chips over them. */
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin: 0.75rem 0 0;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.4rem;
+  padding: 0.3rem 0.6rem;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
   color: var(--muted);
+  font: inherit;
   font-size: 0.7rem;
   font-stretch: var(--label-stretch);
   font-weight: 650;
   letter-spacing: 0.1em;
   text-transform: uppercase;
+  cursor: pointer;
+  transition:
+    border-color 0.15s var(--ease),
+    color 0.15s var(--ease);
 }
 
-.crumb {
-  color: inherit;
-  text-decoration: none;
-}
-
-.crumb:hover {
+.chip:hover {
+  border-color: var(--text);
   color: var(--text);
+}
+
+.chip[aria-pressed="true"] {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent-text);
+}
+
+.chip:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.element-card .card-title {
+  font-size: 0.98rem;
+}
+
+.card-tech {
+  grid-column: 1 / -1;
+  font-family: var(--mono);
+  font-size: 0.75rem;
+  overflow-wrap: anywhere;
+}
+
+.search-hint {
+  margin: 0.6rem 0 0;
+  font-size: 0.8rem;
+}
+
+.search-hint:has([hidden]) {
+  display: none;
 }
 
 .count-link {
@@ -1314,6 +1437,21 @@ kbd {
 }
 
 @media (max-width: 700px) {
+  .site-header {
+    flex-wrap: wrap;
+  }
+
+  .header-tools {
+    flex: 1 1 100%;
+    min-width: 0;
+  }
+
+  .search.search-jump {
+    flex: 1;
+    width: auto;
+    min-width: 0;
+  }
+
   .viewer {
     flex-direction: column;
   }

@@ -31,11 +31,12 @@ await buildSite({ diagrams, outDir: '_site', history: history.versions });
 
 ## What you get
 
-- An index page with search (press `/`) grouped by category. Search also matches element names, and lists the matching elements. Filters for owner, domain and tag appear when diagrams have them. Search and filters are kept in the URL (`?q=orders+db&owner=payments-team`), so results can be linked.
+- An index page with search (press `/`) grouped by category. Search also finds diagrams by the elements they draw, and links to the same search on the elements page. Filters for owner, domain and tag appear when diagrams have them. Search and filters are kept in the URL (`?q=orders+db&owner=payments-team`), so results can be linked.
+- Tabs for Diagrams, Elements and Decisions, with their counts, when the site has more than diagrams. Element and decision pages link back to their list and have a search box that opens it, filtered.
 - One page per diagram: pan (drag, arrow keys), zoom (wheel, `+`, `-`), fit (`0`, double-click), fullscreen, source view, and an elements panel (`e`) linking to each element's page
-- One page per element (`e/<key>.html`): the diagrams it appears in, with the line and the name it has there, its owners, domains and tags, and every relation to and from it. `elements.html` lists them all by kind.
+- One page per element (`e/<key>.html`): the diagrams it appears in, with the line and the name it has there, its owners, domains and tags, and every relation to and from it. `elements.html` lists them all by kind, with a search and a kind filter kept in the URL (`?q=orders&kind=database`).
 - With `history`: a version history panel (`h`) listing every committed version, plus uncommitted changes. Step through versions with `[` and `]`, or arrow keys in the list. Versions load on demand; the newest ones and those next to the selected version are prefetched, so stepping feels instant.
-- With `decisions` (from `readDecisions` in `@archtrail/core`): a page per Architecture Decision Record (`adr/<id>.html`), a list of them (`decisions.html`), a Decisions panel (`d`) on the diagrams they link to or whose elements they name, and a Decisions section on element pages. Raw HTML in records is shown as text; links to files that are not on the site become plain text.
+- With `decisions` (from `readDecisions` in `@archtrail/core`): a page per Architecture Decision Record (`adr/<id>.html`), a searchable list of them (`decisions.html`), a Decisions panel (`d`) on the diagrams they link to or whose elements they name, and a Decisions section on element pages. Raw HTML in records is shown as text; links to files that are not on the site become plain text.
 - Light and dark themes that follow the system setting, with a toggle
 - `architecture.json`, a machine-readable manifest with the model of every diagram (see [`@archtrail/core`](../core/README.md#manifest)). Pass `repository` (from `readRepositoryInfo`) to record where the diagrams come from, and `identity` (from `discoverProject`) to merge declared synonyms.
 - Only relative links, so the site works on GitHub Pages project URLs or any sub-path
