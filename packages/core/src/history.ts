@@ -159,7 +159,9 @@ async function readFileLog(git: Git, path: string): Promise<LogEntry[]> {
     const [commit, date, author, subject] = header.split(FIELD);
     const pathAtCommit = rest.map((line) => line.trim()).find((line) => line !== '');
     if (commit && date && author !== undefined && pathAtCommit) {
-      entries.push({ commit, date, author, subject: subject ?? '', pathAtCommit });
+      // Newer git versions print UTC as `Z`, older ones as `+00:00`: keep one form.
+      const isoDate = date.replace(/Z$/, '+00:00');
+      entries.push({ commit, date: isoDate, author, subject: subject ?? '', pathAtCommit });
     }
   }
   return entries;
@@ -207,13 +209,15 @@ class Git {
     return new Promise((resolve, reject) => {
       const child = spawn(this.binary, ['-c', 'core.quotePath=false', ...args], {
         cwd: this.cwd,
-        stdio: ['pipe', 'pipe', 'pipe'],
+        // Only cat-file reads stdin. Other commands may exit before reading it, and
+        // writing to their closed stdin would fail with EPIPE.
+        stdio: [input === undefined ? 'ignore' : 'pipe', 'pipe', 'pipe'],
         windowsHide: true,
       });
       const stdout: Buffer[] = [];
       const stderr: Buffer[] = [];
-      child.stdout.on('data', (chunk: Buffer) => stdout.push(chunk));
-      child.stderr.on('data', (chunk: Buffer) => stderr.push(chunk));
+      child.stdout?.on('data', (chunk: Buffer) => stdout.push(chunk));
+      child.stderr?.on('data', (chunk: Buffer) => stderr.push(chunk));
       child.on('error', reject);
       child.on('close', (code) => {
         if (code === 0) resolve(Buffer.concat(stdout));
@@ -224,7 +228,11 @@ class Git {
             ),
           );
       });
-      child.stdin.end(input ?? '');
+      if (input !== undefined && child.stdin) {
+        // A failed write surfaces as a non-zero exit code in 'close'; do not crash on it.
+        child.stdin.on('error', () => {});
+        child.stdin.end(input);
+      }
     });
   }
 }
