@@ -7,6 +7,7 @@ Command-line interface for archtrail. Builds a static, interactive site from arc
 ```sh
 archtrail init                        # example diagram, config file, GitHub workflow
 archtrail validate                    # check the diagrams
+archtrail serve                       # preview on http://127.0.0.1:4000, live reload
 archtrail build                       # docs/architecture → _site
 archtrail build diagrams -o public --title "Payments Architecture"
 archtrail build --plantuml-jar ./plantuml.jar
@@ -82,6 +83,27 @@ plantuml: # one of:
 - `--config <file>` reads another file. Without it, archtrail looks for one config file in the current directory and stops if it finds more than one.
 
 The config file is YAML or JSON on purpose: any project can use it, whatever its language.
+
+## `archtrail serve [dir]`
+
+Builds the site, serves it on <http://127.0.0.1:4000> and rebuilds it whenever a diagram changes. Open pages reload by themselves, so you can keep the browser next to your editor while you draw.
+
+```text
+$ archtrail serve
+Built 6 diagram pages in 412 ms
+Serving /repo/_site on http://127.0.0.1:4000/
+Watching /repo/docs/architecture for changes. Press Ctrl+C to stop.
+```
+
+| Option              | Default     | Description                                              |
+| ------------------- | ----------- | -------------------------------------------------------- |
+| `-p`, `--port <n>`  | `4000`      | Port; `0` picks a free one                               |
+| `--host <name>`     | `127.0.0.1` | Interface to listen on. The default is this machine only |
+| `--no-watch`        |             | Build and serve once                                     |
+| `-o`, `--out <dir>` | `_site`     | Output directory                                         |
+| `--no-history`      |             | Skip the version history, for faster rebuilds            |
+
+It reads the same config file and PlantUML options as `build`. Each distinct PlantUML diagram is rendered once per session, so a rebuild only renders what changed. A build that fails, for example on a half-saved file, is reported and the last good site keeps being served. Changes to the config file need a restart.
 
 ## `archtrail validate [dir]`
 

@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { BUILD_HELP, buildCommand } from './build.js';
 import { INIT_HELP, initCommand } from './init.js';
 import { type CliIo, UsageError } from './io.js';
+import { SERVE_HELP, serveCommand } from './serve.js';
 import { VALIDATE_HELP, validateCommand } from './validate.js';
 
 export const HELP = `Usage: archtrail <command> [options]
@@ -9,6 +10,7 @@ export const HELP = `Usage: archtrail <command> [options]
 Commands:
   init           Set up archtrail in the current directory
   build [dir]    Build a static site from architecture diagrams
+  serve [dir]    Preview the site locally, rebuilding on every change
   validate [dir] Check diagrams for problems, without building
 
 Options:
@@ -22,6 +24,7 @@ type Command = (args: string[], io: CliIo) => Promise<number>;
 const COMMANDS: Record<string, { run: Command; help: string }> = {
   init: { run: initCommand, help: INIT_HELP },
   build: { run: buildCommand, help: BUILD_HELP },
+  serve: { run: serveCommand, help: SERVE_HELP },
   validate: { run: validateCommand, help: VALIDATE_HELP },
 };
 
