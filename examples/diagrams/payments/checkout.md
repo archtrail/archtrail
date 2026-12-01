@@ -13,6 +13,7 @@ sequenceDiagram
     participant Fraud as Fraud Service
     participant Payments as Payment Service
     participant PSP as Payment Provider
+    participant Events as Order Events
     participant Notify as Notification Service
 
     Customer->>Web: Place order
@@ -25,7 +26,8 @@ sequenceDiagram
     Payments-->>Orders: Authorization id
     Orders-->>Web: Order confirmed
     Web-->>Customer: Confirmation page
-    Orders-)Notify: Order confirmed
+    Orders-)Events: OrderConfirmed
+    Events-)Notify: OrderConfirmed
     Notify-)Customer: Confirmation email
 ```
 

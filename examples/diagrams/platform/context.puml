@@ -13,6 +13,7 @@ rectangle "Commerce Platform" {
   component "Fraud Service" as Fraud
   component "Notification Service" as Notifications
   component "Back Office" as BO
+  queue "Order Events" as Events
   database "Orders DB" as OrdersDB
   database "Ledger" as Ledger
 }
@@ -27,7 +28,8 @@ BO --> Payments
 Orders --> Fraud
 Orders --> Payments
 Orders --> OrdersDB
-Orders --> Notifications
+Orders --> Events : publishes
+Events --> Notifications : consumes
 Payments --> Ledger
 Payments --> PSP
 Notifications --> Email
