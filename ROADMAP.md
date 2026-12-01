@@ -4,6 +4,7 @@ archtrail grows in small, usable releases. Each milestone has a clear "done when
 
 ## Direction
 
+- **Architecture changes get reviewed like code.** The product is the review: what changed in the architecture, who changed it, who approved it and why. The site, the history and the catalog all serve that.
 - **Works in any project, whatever its language.** archtrail reads diagrams, not code. It ships as a standalone binary and a Docker image, so Java, Python, Go or .NET projects never need Node.js. The npm packages are one channel among several.
 - **Diagram-first.** Teams keep the PlantUML and Mermaid diagrams they already write; archtrail extracts a model from them. It does not ask anyone to learn a new modelling language.
 - **A declared syntax subset.** Model extraction supports a documented subset of each diagram language. Anything outside it still renders, just without a model. The subset grows over time.
@@ -53,6 +54,7 @@ archtrail grows in small, usable releases. Each milestone has a clear "done when
 - Search by component, not only by title. Filter by owner, domain and tag.
 - Unparseable diagrams still render, just without a model; `validate` reports what was skipped and why.
 - The manifest carries the model; a JSON Schema for `architecture.json` is published so any language can read it.
+- Architecture Decision Records: ADRs kept in the repository (MADR and adr-tools formats) are shown in the site and linked to the diagrams they shaped, so a diagram page answers "why does it look like this?"
 
 **Done when:** "where does `X` appear?" returns correct results on the demo.
 
@@ -68,6 +70,7 @@ archtrail grows in small, usable releases. Each milestone has a clear "done when
 - Preview images are pushed to a dedicated branch (`archtrail-previews`) and **cleaned up automatically** when the pull request is closed or merged
 - Safe on pull requests from forks: no secrets exposed to untrusted code; PlantUML `!include` of remote URLs and absolute paths disabled by default
 - Optional strict mode: fail a PR that changes marked code paths without updating diagrams
+- Audit trail: `archtrail report` exports, per diagram, every change with its author, date, pull request, approvers and linked decisions, as evidence for ISO 27001, SOC 2, DORA or NIS2 audits
 
 **Done when:** a real pull request in the demo shows the visual diff comment, and closing it removes its preview images.
 
@@ -77,6 +80,8 @@ archtrail grows in small, usable releases. Each milestone has a clear "done when
 - Organization-wide search and a catalog by owner and domain
 - Cross-system dependency graph
 - Private repositories through a GitHub App or token
+- Organization-wide audit report: the `archtrail report` data of every repository, filterable by owner, domain and period
+- MCP server (`archtrail mcp`): AI coding agents can ask which systems exist, who owns them, what depends on what and which decisions shaped them; works on one repository or on the hub
 - Built from reusable pieces in `@archtrail/hub` (collect, index, search, dependency graph), independent of how manifests arrive, so the same code can later run behind webhooks in a hub server
 
 **Done when:** a demo hub aggregates 3 to 5 public repositories.
