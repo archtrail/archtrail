@@ -5,9 +5,11 @@ import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
+  buildProjectModel,
   createManifest,
   type DiagramSource,
   type DiagramVersion,
+  type ElementIdentity,
   type RepositoryInfo,
 } from '@archtrail/core';
 import type { PlantUmlRenderer } from './plantuml.js';
@@ -39,6 +41,11 @@ export interface BuildSiteOptions {
   history?: ReadonlyMap<string, readonly DiagramVersion[]>;
   /** Written to `architecture.json`: where the diagrams come from, as from `readRepositoryInfo`. */
   repository?: RepositoryInfo;
+  /**
+   * Synonyms and distinct names, from `discoverProject`: elements declared synonyms are
+   * merged in the model written to `architecture.json`.
+   */
+  identity?: ElementIdentity;
   /** Tool version recorded in `architecture.json`. @defaultValue this package's version */
   generatorVersion?: string;
 }
@@ -168,6 +175,7 @@ export async function buildSite(options: BuildSiteOptions): Promise<BuildSiteRes
     generatorVersion: options.generatorVersion ?? VIEWER_VERSION,
     ...(options.repository && { repository: options.repository }),
     ...(history && { history }),
+    model: buildProjectModel(diagrams, options.identity),
   });
   await writeFile(
     join(outDir, 'architecture.json'),

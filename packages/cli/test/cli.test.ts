@@ -59,6 +59,21 @@ describe('main', () => {
 });
 
 describe('build', () => {
+  it('writes the model to architecture.json, merging declared synonyms', async () => {
+    const dir = join(cwd, 'docs/architecture');
+    await writeFile(join(dir, 'flow.mmd'), 'flowchart LR\n  api[API] --> db[(PostgreSQL)]\n');
+    await writeFile(join(dir, 'ctx.mmd'), 'flowchart LR\n  api[API] --> db[(Orders DB)]\n');
+    await writeFile(
+      join(dir, 'architecture.yml'),
+      'elements:\n  synonyms:\n    Orders DB: [PostgreSQL]\n',
+    );
+    expect(await main(['build', '--no-history'], io())).toBe(0);
+    const manifest = JSON.parse(await readFile(join(cwd, '_site/architecture.json'), 'utf8'));
+    expect(manifest.elements.map((e: { label: string }) => e.label)).toEqual(['API', 'Orders DB']);
+    expect(manifest.elements[1].names).toEqual(['PostgreSQL']);
+    expect(manifest.relations).toHaveLength(1);
+  });
+
   it('builds from docs/architecture into _site by default', async () => {
     expect(await main(['build', '--no-history'], io())).toBe(0);
     expect(out[0]).toBe(`Built 1 diagram pages into ${join(cwd, '_site')}`);

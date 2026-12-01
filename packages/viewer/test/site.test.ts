@@ -92,6 +92,7 @@ describe('buildSite', () => {
         path: 'payments/flow.mmd',
         category: 'payments',
         page: 'd/payments-flow.html',
+        model: { supported: true, elements: ['a', 'b'], skipped: 0 },
       },
       {
         id: 'platform-context',
@@ -100,6 +101,18 @@ describe('buildSite', () => {
         path: 'platform/context.puml',
         category: 'platform',
         page: 'd/platform-context.html',
+        model: { supported: true, elements: ['a', 'b'], skipped: 0 },
+      },
+    ]);
+    expect(manifest.elements.map((e: { key: string }) => e.key)).toEqual(['a', 'b']);
+    expect(manifest.relations).toEqual([
+      {
+        from: 'a',
+        to: 'b',
+        diagrams: [
+          { id: 'payments-flow', line: 2 },
+          { id: 'platform-context', line: 2 },
+        ],
       },
     ]);
   });
