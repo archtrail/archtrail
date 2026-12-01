@@ -44,7 +44,7 @@ You keep writing diagrams the way you already do, in plain text files next to yo
 
 ## What you get today
 
-**A static website from your diagrams**, built with one command, `archtrail build`:
+**A static website from your diagrams**, built with one command, `archtrail build`, and checked with `archtrail validate`:
 
 - **Index with search.** All diagrams on one page, grouped by folder, with instant search (press `/`).
 - **A page per diagram.** Pan, zoom, fit to screen, fullscreen and a source view, all usable from the keyboard.

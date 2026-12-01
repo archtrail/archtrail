@@ -1,11 +1,13 @@
 import { readFileSync } from 'node:fs';
 import { BUILD_HELP, buildCommand } from './build.js';
 import { type CliIo, UsageError } from './io.js';
+import { VALIDATE_HELP, validateCommand } from './validate.js';
 
 export const HELP = `Usage: archtrail <command> [options]
 
 Commands:
   build [dir]    Build a static site from architecture diagrams
+  validate [dir] Check diagrams for problems, without building
 
 Options:
   -h, --help     Show help (also: archtrail <command> --help)
@@ -17,6 +19,7 @@ type Command = (args: string[], io: CliIo) => Promise<number>;
 
 const COMMANDS: Record<string, { run: Command; help: string }> = {
   build: { run: buildCommand, help: BUILD_HELP },
+  validate: { run: validateCommand, help: VALIDATE_HELP },
 };
 
 /** Runs the CLI with `argv` (without the node and script paths) and returns the exit code. */

@@ -126,10 +126,8 @@ describe('build with a config file', () => {
 
   it('uses the config file', async () => {
     expect(await main(['build'], io())).toBe(0);
-    expect(out).toEqual([
-      `Using config ${join(cwd, 'archtrail.config.yml')}`,
-      `Built 1 diagram pages into ${join(cwd, 'public')}`,
-    ]);
+    expect(err).toEqual([`Using config ${join(cwd, 'archtrail.config.yml')}`]);
+    expect(out).toEqual([`Built 1 diagram pages into ${join(cwd, 'public')}`]);
     expect(await readFile(join(cwd, 'public/index.html'), 'utf8')).toContain('From config');
   });
 

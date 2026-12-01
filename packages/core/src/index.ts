@@ -9,3 +9,8 @@ export {
 } from './history.js';
 export { DEFAULT_CATEGORY, isDiagramFile, parseDiagramFile, toId } from './parse.js';
 export type { DiagramFormat, DiagramSource } from './types.js';
+export {
+  type IssueSeverity,
+  type ValidationIssue,
+  validateDiagrams,
+} from './validate.js';

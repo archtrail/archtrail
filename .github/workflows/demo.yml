@@ -53,6 +53,9 @@ jobs:
       - name: Build demo site
         run: pnpm demo
 
+      - name: Validate demo diagrams, rendering PlantUML
+        run: pnpm validate --strict
+
       - uses: actions/upload-pages-artifact@v5
         if: github.event_name != 'pull_request'
         with:
