@@ -1,9 +1,9 @@
-import { mkdtemp, readFile, readdir, rm } from 'node:fs/promises';
+import { mkdtemp, readdir, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { DiagramSource } from '@archtrail/core';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { type PlantUmlRenderer, buildSite, escapeHtml } from '../src/index.js';
+import { buildSite, escapeHtml, type PlantUmlRenderer } from '../src/index.js';
 
 let outDir: string;
 

@@ -11,7 +11,13 @@
   },
   "homepage": "https://github.com/archtrail/archtrail#readme",
   "bugs": "https://github.com/archtrail/archtrail/issues",
-  "keywords": ["architecture", "diagrams-as-code", "plantuml", "mermaid", "c4-model"],
+  "keywords": [
+    "architecture",
+    "diagrams-as-code",
+    "plantuml",
+    "mermaid",
+    "c4-model"
+  ],
   "engines": {
     "node": ">=22"
   },
@@ -21,7 +27,9 @@
       "import": "./dist/index.js"
     }
   },
-  "files": ["dist"],
+  "files": [
+    "dist"
+  ],
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
     "typecheck": "tsc -p tsconfig.json --noEmit"

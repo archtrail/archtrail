@@ -27,10 +27,10 @@ const { errors } = await buildSite({
 
 ## Rendering
 
-| Format | Where | Notes |
-|---|---|---|
-| Mermaid | in the browser | Loads a pinned Mermaid version from jsDelivr, `securityLevel: 'strict'` |
-| PlantUML | at build time | Local `plantuml.jar` (`javaPlantUmlRenderer`) or your own PlantUML server (`serverPlantUmlRenderer`) |
+| Format   | Where          | Notes                                                                                                |
+| -------- | -------------- | ---------------------------------------------------------------------------------------------------- |
+| Mermaid  | in the browser | Loads a pinned Mermaid version from jsDelivr, `securityLevel: 'strict'`                              |
+| PlantUML | at build time  | Local `plantuml.jar` (`javaPlantUmlRenderer`) or your own PlantUML server (`serverPlantUmlRenderer`) |
 
 There is no default PlantUML server on purpose: a public server would receive your diagram source. Run one yourself with `docker run -p 8080:8080 plantuml/plantuml-server:jetty` if you do not want Java locally.
 
