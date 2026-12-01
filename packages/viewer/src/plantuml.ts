@@ -1,10 +1,19 @@
 import { spawn } from 'node:child_process';
+import { createHash } from 'node:crypto';
+import { createReadStream } from 'node:fs';
+import { resolve as resolvePath } from 'node:path';
 import { deflateRawSync } from 'node:zlib';
 
 /** Turns PlantUML source into an SVG document. */
 export interface PlantUmlRenderer {
   readonly name: string;
   render(code: string): Promise<string>;
+  /**
+   * Identifies what this renderer produces: two renderers with the same key turn the same
+   * code into the same SVG. Used by {@link cachedRenderer} to keep renders from different
+   * tools or versions apart. Without it, a renderer's output is not cached on disk.
+   */
+  cacheKey?(): Promise<string>;
 }
 
 export interface JavaPlantUmlOptions {
@@ -24,9 +33,15 @@ export interface JavaPlantUmlOptions {
 export function javaPlantUmlRenderer(options: JavaPlantUmlOptions): PlantUmlRenderer {
   const { jarPath, javaPath = 'java', timeoutMs = 60_000 } = options;
   const args = ['-Djava.awt.headless=true', '-jar', jarPath, '-tsvg', '-pipe', '-charset', 'UTF-8'];
+  let jarHash: Promise<string> | undefined;
 
   return {
     name: 'plantuml-jar',
+    // The jar's content, not its path or date: CI downloads the same jar on every run.
+    cacheKey: () => {
+      jarHash ??= hashFile(resolvePath(jarPath));
+      return jarHash.then((hash) => `plantuml-jar:${hash}`);
+    },
     render: (code) =>
       new Promise((resolve, reject) => {
         const child = spawn(javaPath, args, { timeout: timeoutMs });
@@ -72,6 +87,7 @@ export function serverPlantUmlRenderer(options: ServerPlantUmlOptions): PlantUml
 
   return {
     name: 'plantuml-server',
+    cacheKey: async () => `plantuml-server:${baseUrl}`,
     render: async (code) => {
       const response = await fetchImpl(`${baseUrl}/svg/${encodePlantUml(code)}`);
       const body = await response.text();
@@ -81,6 +97,60 @@ export function serverPlantUmlRenderer(options: ServerPlantUmlOptions): PlantUml
       return body;
     },
   };
+}
+
+export interface KrokiOptions {
+  /** Base URL of a Kroki server, e.g. `http://localhost:8000`. */
+  serverUrl: string;
+  /** Override for tests. @defaultValue global `fetch` */
+  fetch?: typeof fetch;
+  /** Abort a request after this many milliseconds. @defaultValue `60000` */
+  timeoutMs?: number;
+}
+
+/**
+ * Renders PlantUML through a [Kroki](https://kroki.io) server, which needs neither Java nor
+ * Graphviz on the machine that builds the site. Run one yourself
+ * (`docker run -p 8000:8000 yuzutech/kroki`): with a public server, the diagram source
+ * is sent to a third party.
+ */
+export function krokiRenderer(options: KrokiOptions): PlantUmlRenderer {
+  const baseUrl = options.serverUrl.replace(/\/+$/, '');
+  const fetchImpl = options.fetch ?? fetch;
+  const timeoutMs = options.timeoutMs ?? 60_000;
+
+  return {
+    name: 'kroki',
+    cacheKey: async () => `kroki:${baseUrl}`,
+    render: async (code) => {
+      // POST, not the GET form with the diagram in the URL: no length limit.
+      const response = await fetchImpl(`${baseUrl}/plantuml/svg`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain; charset=utf-8', Accept: 'image/svg+xml' },
+        body: code,
+        signal: AbortSignal.timeout(timeoutMs),
+      });
+      const body = await response.text();
+      if (!response.ok) {
+        // Kroki explains syntax errors in a plain-text body.
+        const details = body.trim().split('\n').slice(0, 5).join('\n');
+        throw new Error(
+          `Kroki responded with HTTP ${response.status}${details ? `: ${details}` : ''}`,
+        );
+      }
+      return body;
+    },
+  };
+}
+
+function hashFile(path: string): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const hash = createHash('sha256');
+    createReadStream(path)
+      .on('error', reject)
+      .on('data', (chunk) => hash.update(chunk))
+      .on('end', () => resolve(hash.digest('hex').slice(0, 16)));
+  });
 }
 
 const ALPHABET = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz-_';

@@ -95,7 +95,7 @@ export async function serveCommand(
     config?.out ??
     resolve(io.cwd, DEFAULT_OUT_DIR);
   const withHistory = values.history ?? config?.history ?? true;
-  const plantuml = project.plantuml && cachedRenderer(project.plantuml);
+  const plantuml = project.plantuml && sessionCachedRenderer(project.plantuml);
   if (!plantuml && project.diagrams.some((diagram) => diagram.format === 'plantuml')) {
     io.stderr(`warning: ${PLANTUML_SKIPPED}`);
   }
@@ -146,7 +146,8 @@ export async function serveCommand(
   let waiting: ((errors: number) => void)[] = [];
   let watcher: FSWatcher | undefined;
   if (values.watch) {
-    watcher = watchForChanges(sourceDir, outDir, async () => {
+    const ignored = [outDir, ...(project.cacheDir ? [project.cacheDir] : [])];
+    watcher = watchForChanges(sourceDir, ignored, async () => {
       const errors = await build();
       for (const client of clients) client.write('event: reload\ndata: \n\n');
       for (const resolveWait of waiting) resolveWait(errors);
@@ -187,7 +188,7 @@ function parsePort(value: string | undefined): number {
 }
 
 /** Renders each distinct PlantUML source once per session: rebuilds only render what changed. */
-function cachedRenderer(renderer: PlantUmlRenderer): PlantUmlRenderer {
+function sessionCachedRenderer(renderer: PlantUmlRenderer): PlantUmlRenderer {
   const cache = new Map<string, Promise<string>>();
   return {
     name: renderer.name,
@@ -206,7 +207,7 @@ function cachedRenderer(renderer: PlantUmlRenderer): PlantUmlRenderer {
 
 function watchForChanges(
   sourceDir: string,
-  outDir: string,
+  ignoredDirs: readonly string[],
   onChange: () => Promise<void>,
 ): FSWatcher {
   let timer: NodeJS.Timeout | undefined;
@@ -228,8 +229,10 @@ function watchForChanges(
   };
 
   return watch(sourceDir, { recursive: true }, (_event, file) => {
-    // The output directory may sit inside the source directory; its writes are not changes.
-    if (file && isInside(join(sourceDir, file.toString()), outDir)) return;
+    // The output and cache directories may sit inside the source directory; their writes
+    // are not changes.
+    const changed = file && join(sourceDir, file.toString());
+    if (changed && ignoredDirs.some((dir) => isInside(changed, dir))) return;
     clearTimeout(timer);
     timer = setTimeout(() => void run(), DEBOUNCE_MS);
   });

@@ -21,6 +21,11 @@ export interface ArchtrailConfig {
   ignore?: string[];
   history?: boolean;
   plantuml?: { jar?: string; server?: string };
+  kroki?: { server?: string };
+  /** Allow rendering on a known public server, which receives the diagram source. */
+  allowPublicServer?: boolean;
+  /** Render cache directory, or `false` to render everything on every build. */
+  cache?: string | false;
   metadata?: { required?: MetadataField[] };
 }
 
@@ -83,7 +88,19 @@ export function validateConfig(data: unknown, file: string): ArchtrailConfig {
   const root = record(data, 'the top level', fail);
   checkKeys(
     root,
-    ['source', 'out', 'title', 'theme', 'ignore', 'history', 'plantuml', 'metadata'],
+    [
+      'source',
+      'out',
+      'title',
+      'theme',
+      'ignore',
+      'history',
+      'plantuml',
+      'kroki',
+      'allowPublicServer',
+      'cache',
+      'metadata',
+    ],
     '',
     fail,
   );
@@ -141,6 +158,30 @@ export function validateConfig(data: unknown, file: string): ArchtrailConfig {
       ...(jar !== undefined && { jar: resolve(base, jar) }),
       ...(server !== undefined && { server }),
     };
+  }
+
+  if (root.kroki !== undefined) {
+    const kroki = record(root.kroki, '"kroki"', fail);
+    checkKeys(kroki, ['server'], 'kroki.', fail);
+    const server = string(kroki.server, 'kroki.server', fail);
+    if (server !== undefined && (config.plantuml?.jar || config.plantuml?.server)) {
+      fail('set either "kroki.server" or "plantuml", not both');
+    }
+    config.kroki = server === undefined ? {} : { server };
+  }
+
+  if (root.allowPublicServer !== undefined) {
+    if (typeof root.allowPublicServer !== 'boolean') {
+      fail('"allowPublicServer" must be true or false');
+    }
+    config.allowPublicServer = root.allowPublicServer as boolean;
+  }
+
+  if (root.cache !== undefined) {
+    if (root.cache === false) config.cache = false;
+    else if (typeof root.cache === 'string' && root.cache.trim() !== '') {
+      config.cache = resolve(base, root.cache);
+    } else fail('"cache" must be a directory or false');
   }
 
   return config;

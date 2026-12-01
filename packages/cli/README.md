@@ -50,10 +50,42 @@ Finds every diagram under `dir` (default `docs/architecture`) and writes the sit
 | `-t`, `--title <text>`    | `Architecture Diagrams` | Site title                                         |
 | `--plantuml-jar <path>`   | `$PLANTUML_JAR`         | Render PlantUML with a local `plantuml.jar`        |
 | `--plantuml-server <url>` | `$PLANTUML_SERVER`      | Render PlantUML with your own PlantUML server      |
+| `--kroki <url>`           | `$KROKI_URL`            | Render PlantUML with your own Kroki server         |
+| `--allow-public-server`   |                         | Allow `kroki.io` or `plantuml.com`, see below      |
+| `--cache-dir <dir>`       | `.archtrail-cache`      | Where rendered diagrams are kept between builds    |
+| `--no-cache`              |                         | Render everything, without the cache               |
 | `--no-history`            |                         | Skip the per-diagram version history read from git |
 | `-c`, `--config <file>`   | see below               | Config file to use                                 |
 
-Without a jar or server, PlantUML pages show their source and an error; Mermaid always renders in the browser.
+Without a renderer, PlantUML pages show their source and an error; Mermaid always renders in the browser.
+
+### Rendering PlantUML
+
+Pick one renderer:
+
+| Renderer            | Needs                                     | Diagrams leave the machine?      |
+| ------------------- | ----------------------------------------- | -------------------------------- |
+| `--plantuml-jar`    | Java, and Graphviz for most diagram types | No                               |
+| `--kroki`           | A [Kroki](https://kroki.io) server        | Only to the Kroki server you run |
+| `--plantuml-server` | A PlantUML server                         | Only to the server you run       |
+
+Kroki needs no Java or Graphviz where the site is built: run `docker run -p 8000:8000 yuzutech/kroki`, or a `yuzutech/kroki` service container in CI, and pass `--kroki http://localhost:8000`.
+
+There is no default server, and the public servers at `kroki.io` and `plantuml.com` are refused unless you pass `--allow-public-server` (or set `allowPublicServer: true`): they would receive the full source of every diagram.
+
+### Render cache
+
+Rendered diagrams are kept in `.archtrail-cache/`, keyed by the diagram code and the renderer (the jar's content, or the server's URL), so a build only renders what changed. With version history, that saves rendering every past version again on every build. `build` prints how many diagrams came from the cache, and removes entries unused for 30 days. Failed renders are never cached.
+
+In GitHub Actions, keep the cache between runs with `actions/cache`; the workflow written by `archtrail init` does:
+
+```yaml
+- uses: actions/cache@v6
+  with:
+    path: .archtrail-cache
+    key: archtrail-${{ hashFiles('docs/architecture/**') }}
+    restore-keys: archtrail-
+```
 
 Version history needs the full git history. In CI, check out with `fetch-depth: 0`, otherwise archtrail warns that the clone is shallow.
 
@@ -72,15 +104,19 @@ ignore: # glob patterns, relative to source
   - "*.wip.puml"
   - legacy/** # a pattern with a slash starts at source
 history: true # version history from git
-plantuml: # one of:
+plantuml: # one renderer, either this...
   jar: tools/plantuml.jar
   # server: http://localhost:8080
+# kroki: # ...or this
+#   server: http://localhost:8000
+# allowPublicServer: true # needed for kroki.io or plantuml.com
+cache: .archtrail-cache # render cache directory, or false
 metadata:
   required: [owner] # validate fails on diagrams without these fields
 ```
 
 - Paths in the file are relative to the file itself, so the result does not depend on where you run the command from.
-- Command-line options win over environment variables (`PLANTUML_JAR`, `PLANTUML_SERVER`), which win over the config file. A CI job can override one setting without editing the file.
+- Command-line options win over environment variables (`PLANTUML_JAR`, `PLANTUML_SERVER`, `KROKI_URL`), which win over the config file. A CI job can override one setting without editing the file.
 - Unknown keys are errors, so a typo never goes unnoticed.
 - `--config <file>` reads another file. Without it, archtrail looks for one config file in the current directory and stops if it finds more than one.
 
@@ -158,11 +194,11 @@ payments/refund.puml:1: error [plantuml-markers] @startuml has no @enduml.
 | `empty`            | error    | A diagram with no content, or only front matter and comments             |
 | `plantuml-markers` | error    | `@startuml` without `@enduml`, or mismatched markers                     |
 | `plantuml-markers` | warning  | No `@startuml`/`@enduml` at all (some renderers need them)               |
-| `plantuml-render`  | error    | A PlantUML syntax error. Only with a jar or server configured            |
+| `plantuml-render`  | error    | A PlantUML syntax error. Only with a renderer configured                 |
 | `mermaid-type`     | warning  | A first line that is not a known Mermaid diagram type, often a typo      |
 | `duplicate-title`  | warning  | Two diagrams with the same title, which makes search results ambiguous   |
 
-It reads the same config file and takes the same `--plantuml-jar`, `--plantuml-server` and `--config` options as `build`.
+It reads the same config file and takes the same renderer, cache and `--config` options as `build`, and shares the render cache with it: diagrams that rendered once are not rendered again.
 
 | Option                | Description                                                                         |
 | --------------------- | ----------------------------------------------------------------------------------- |

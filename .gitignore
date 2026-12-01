@@ -9,3 +9,4 @@ coverage/
 .env.*
 _site/
 .cache/
+.archtrail-cache/

@@ -1,6 +1,11 @@
 import { inflateRawSync } from 'node:zlib';
 import { describe, expect, it } from 'vitest';
-import { encodePlantUml, javaPlantUmlRenderer, serverPlantUmlRenderer } from '../src/index.js';
+import {
+  encodePlantUml,
+  javaPlantUmlRenderer,
+  krokiRenderer,
+  serverPlantUmlRenderer,
+} from '../src/index.js';
 
 const ALPHABET = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz-_';
 
@@ -45,6 +50,35 @@ describe('serverPlantUmlRenderer', () => {
       fetch: async () => new Response('<svg>syntax error</svg>', { status: 400 }),
     });
     await expect(renderer.render('nope')).rejects.toThrow('HTTP 400');
+  });
+});
+
+describe('krokiRenderer', () => {
+  it('posts the diagram to the PlantUML SVG endpoint', async () => {
+    const requests: { url: string; init: RequestInit | undefined }[] = [];
+    const renderer = krokiRenderer({
+      serverUrl: 'http://kroki.local:8000/',
+      fetch: async (url, init) => {
+        requests.push({ url: String(url), init });
+        return new Response('<svg/>', { status: 200 });
+      },
+    });
+
+    await expect(renderer.render('@startuml\nA -> B\n@enduml')).resolves.toBe('<svg/>');
+    expect(requests).toHaveLength(1);
+    expect(requests[0]?.url).toBe('http://kroki.local:8000/plantuml/svg');
+    expect(requests[0]?.init?.method).toBe('POST');
+    expect(requests[0]?.init?.body).toBe('@startuml\nA -> B\n@enduml');
+  });
+
+  it("rejects on HTTP errors with Kroki's explanation", async () => {
+    const renderer = krokiRenderer({
+      serverUrl: 'http://kroki.local',
+      fetch: async () => new Response('Syntax Error? (line: 2)\n', { status: 400 }),
+    });
+    await expect(renderer.render('nope')).rejects.toThrow(
+      'Kroki responded with HTTP 400: Syntax Error? (line: 2)',
+    );
   });
 });
 

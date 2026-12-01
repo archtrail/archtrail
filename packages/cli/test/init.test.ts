@@ -39,10 +39,10 @@ describe('init', () => {
       '  create  docs/architecture/overview.md',
       '  create  archtrail.config.yml',
       '  create  .github/workflows/architecture.yml',
-      '  update  .gitignore (_site/)',
+      '  update  .gitignore (_site/, .archtrail-cache/)',
     ]);
     expect(await read('docs/architecture/overview.md')).toContain('```mermaid');
-    expect(await read('.gitignore')).toBe('_site/\n');
+    expect(await read('.gitignore')).toBe('_site/\n.archtrail-cache/\n');
 
     const config = await loadConfig(cwd);
     expect(config?.title).toBe('payments-service Architecture');
@@ -51,6 +51,12 @@ describe('init', () => {
     const workflow = parseYaml(await read('.github/workflows/architecture.yml'));
     const steps = workflow.jobs.build.steps;
     expect(steps[0].with['fetch-depth']).toBe(0);
+    expect(steps[1].with).toEqual({
+      path: '.archtrail-cache',
+      // biome-ignore lint/suspicious/noTemplateCurlyInString: a GitHub Actions expression
+      key: "archtrail-${{ hashFiles('docs/architecture/**') }}",
+      'restore-keys': 'archtrail-',
+    });
     expect(steps.map((step: { with?: { args?: string } }) => step.with?.args)).toContain(
       'validate --format github',
     );
@@ -69,12 +75,12 @@ describe('init', () => {
 
   it('leaves existing files alone unless --force is given', async () => {
     await writeFile(join(cwd, 'archtrail.config.yml'), 'title: Mine\n');
-    await writeFile(join(cwd, '.gitignore'), 'node_modules/\n_site\n');
+    await writeFile(join(cwd, '.gitignore'), 'node_modules/\n_site\n/.archtrail-cache\n');
 
     await main(['init'], io());
     expect(out).toContain('  skip    archtrail.config.yml (exists; --force overwrites it)');
     expect(await read('archtrail.config.yml')).toBe('title: Mine\n');
-    expect(await read('.gitignore')).toBe('node_modules/\n_site\n');
+    expect(await read('.gitignore')).toBe('node_modules/\n_site\n/.archtrail-cache\n');
 
     out = [];
     await main(['init', '--force'], io());
@@ -85,7 +91,7 @@ describe('init', () => {
   it('appends to a .gitignore without a final newline', async () => {
     await writeFile(join(cwd, '.gitignore'), 'node_modules/');
     await main(['init'], io());
-    expect(await read('.gitignore')).toBe('node_modules/\n_site/\n');
+    expect(await read('.gitignore')).toBe('node_modules/\n_site/\n.archtrail-cache/\n');
   });
 
   it('takes a source directory and title, and can skip the workflow', async () => {

@@ -2,7 +2,10 @@ import { resolve } from 'node:path';
 import { type ParseArgsConfig, parseArgs } from 'node:util';
 import { type DiagramSource, discoverProject, type ValidationIssue } from '@archtrail/core';
 import {
+  type CachedPlantUmlRenderer,
+  cachedRenderer,
   javaPlantUmlRenderer,
+  krokiRenderer,
   type PlantUmlRenderer,
   serverPlantUmlRenderer,
 } from '@archtrail/viewer';
@@ -10,11 +13,17 @@ import { type ArchtrailConfig, loadConfig } from './config.js';
 import { type CliIo, UsageError } from './io.js';
 
 export const DEFAULT_SOURCE_DIR = 'docs/architecture';
+export const DEFAULT_CACHE_DIR = '.archtrail-cache';
 
 /** Options every command that reads diagrams accepts. */
 export const SOURCE_OPTIONS = {
   'plantuml-jar': { type: 'string' },
   'plantuml-server': { type: 'string' },
+  kroki: { type: 'string' },
+  'allow-public-server': { type: 'boolean' },
+  // No default: an absent flag lets the config file decide.
+  cache: { type: 'boolean' },
+  'cache-dir': { type: 'string' },
   config: { type: 'string', short: 'c' },
   help: { type: 'boolean', short: 'h' },
 } as const satisfies ParseArgsConfig['options'];
@@ -22,12 +31,24 @@ export const SOURCE_OPTIONS = {
 export const SOURCE_OPTIONS_HELP = `      --plantuml-jar <path>  Render PlantUML with a local plantuml.jar (env: PLANTUML_JAR)
       --plantuml-server <url>
                              Render PlantUML with your own PlantUML server (env: PLANTUML_SERVER)
+      --kroki <url>          Render PlantUML with your own Kroki server: no Java needed
+                             (env: KROKI_URL)
+      --allow-public-server  Allow kroki.io or plantuml.com, which receive the diagram source
+      --cache-dir <dir>      Keep rendered diagrams here between builds
+                             (default: ${DEFAULT_CACHE_DIR})
+      --no-cache             Render every diagram, without reading or writing the cache
   -c, --config <file>        Config file (default: archtrail.config.yml, .yaml or .json
                              in the current directory, if present)
   -h, --help                 Show this help`;
 
 export const PLANTUML_SKIPPED =
-  'PlantUML rendering skipped: pass --plantuml-jar or --plantuml-server, or set plantuml in the config file.';
+  'PlantUML rendering skipped: pass --plantuml-jar, --plantuml-server or --kroki, or set plantuml or kroki in the config file.';
+
+/**
+ * Servers run by third parties for everyone. They receive the full source of every
+ * diagram they render, so they are used only on explicit request.
+ */
+const PUBLIC_SERVERS = ['kroki.io', 'plantuml.com'];
 
 /** `parseArgs` with usage mistakes turned into {@link UsageError}. */
 export function parseCommandArgs<T extends NonNullable<ParseArgsConfig['options']>>(
@@ -47,19 +68,28 @@ export interface Project {
   diagrams: DiagramSource[];
   /** Problems in metadata files and front matter. */
   metadataIssues: ValidationIssue[];
-  plantuml: PlantUmlRenderer | undefined;
+  /** Reads and writes the render cache, unless it is turned off. */
+  plantuml: CachedPlantUmlRenderer | PlantUmlRenderer | undefined;
+  /** Render cache directory, when rendering is configured and the cache is on. */
+  cacheDir: string | undefined;
 }
+
+type SourceValues = {
+  config?: string | undefined;
+  'plantuml-jar'?: string | undefined;
+  'plantuml-server'?: string | undefined;
+  kroki?: string | undefined;
+  'allow-public-server'?: boolean | undefined;
+  cache?: boolean | undefined;
+  'cache-dir'?: string | undefined;
+};
 
 /**
  * Loads the config file, resolves the diagrams directory and PlantUML renderer, and
  * discovers the diagrams. Shared by every command that reads diagrams.
  */
 export async function loadProject(
-  values: {
-    config?: string | undefined;
-    'plantuml-jar'?: string | undefined;
-    'plantuml-server'?: string | undefined;
-  },
+  values: SourceValues,
   positionals: string[],
   io: CliIo,
 ): Promise<Project> {
@@ -74,44 +104,101 @@ export async function loadProject(
     (positionals[0] === undefined ? undefined : resolve(io.cwd, positionals[0])) ??
     config?.source ??
     resolve(io.cwd, DEFAULT_SOURCE_DIR);
-  const plantuml = plantUmlRenderer(values, config, io);
+
+  const renderer = plantUmlRenderer(values, config, io);
+  const cacheDir = renderer ? renderCacheDir(values, config, io) : undefined;
+  const plantuml = renderer && cacheDir ? cachedRenderer(renderer, { dir: cacheDir }) : renderer;
 
   const { diagrams, issues: metadataIssues } = await discoverProject(sourceDir, {
     ...(config?.ignore && { ignore: config.ignore }),
   });
   if (diagrams.length === 0) io.stderr(`warning: no diagrams found in ${sourceDir}`);
 
-  return { config, sourceDir, diagrams, metadataIssues, plantuml };
+  return { config, sourceDir, diagrams, metadataIssues, plantuml, cacheDir };
 }
+
+type RendererChoice =
+  | { kind: 'jar'; path: string }
+  | { kind: 'plantuml-server'; url: string }
+  | { kind: 'kroki'; url: string };
 
 /**
  * Picks the PlantUML renderer from, in order: command-line flags, environment variables,
- * the config file. A jar and a server at the same level are an error; a higher level
- * replaces the lower one entirely, so a CI-wide default can be overridden per call.
+ * the config file. Two renderers given as flags are an error; a higher level replaces the
+ * lower one entirely, so a CI-wide default can be overridden per call.
  */
 function plantUmlRenderer(
-  values: { 'plantuml-jar'?: string | undefined; 'plantuml-server'?: string | undefined },
+  values: SourceValues,
   config: ArchtrailConfig | undefined,
   io: CliIo,
 ): PlantUmlRenderer | undefined {
-  const jar = values['plantuml-jar'];
-  const server = values['plantuml-server'];
-  if (jar !== undefined && server !== undefined) {
-    throw new UsageError('Pass either --plantuml-jar or --plantuml-server, not both.');
-  }
-  if (jar !== undefined) return javaPlantUmlRenderer({ jarPath: resolve(io.cwd, jar) });
-  if (server !== undefined) return serverPlantUmlRenderer({ serverUrl: server });
+  const choice = chooseRenderer(values, config, io);
+  if (!choice) return undefined;
+  if (choice.kind === 'jar') return javaPlantUmlRenderer({ jarPath: choice.path });
 
-  if (io.env.PLANTUML_JAR) {
-    return javaPlantUmlRenderer({ jarPath: resolve(io.cwd, io.env.PLANTUML_JAR) });
-  }
-  if (io.env.PLANTUML_SERVER) return serverPlantUmlRenderer({ serverUrl: io.env.PLANTUML_SERVER });
+  checkPublicServer(choice.url, values['allow-public-server'] ?? config?.allowPublicServer);
+  return choice.kind === 'kroki'
+    ? krokiRenderer({ serverUrl: choice.url })
+    : serverPlantUmlRenderer({ serverUrl: choice.url });
+}
 
-  if (config?.plantuml?.jar) return javaPlantUmlRenderer({ jarPath: config.plantuml.jar });
-  if (config?.plantuml?.server) {
-    return serverPlantUmlRenderer({ serverUrl: config.plantuml.server });
+function chooseRenderer(
+  values: SourceValues,
+  config: ArchtrailConfig | undefined,
+  io: CliIo,
+): RendererChoice | undefined {
+  const flags: RendererChoice[] = [
+    ...(values['plantuml-jar'] === undefined
+      ? []
+      : [{ kind: 'jar' as const, path: resolve(io.cwd, values['plantuml-jar']) }]),
+    ...(values['plantuml-server'] === undefined
+      ? []
+      : [{ kind: 'plantuml-server' as const, url: values['plantuml-server'] }]),
+    ...(values.kroki === undefined ? [] : [{ kind: 'kroki' as const, url: values.kroki }]),
+  ];
+  if (flags.length > 1) {
+    throw new UsageError('Pass only one of --plantuml-jar, --plantuml-server and --kroki.');
   }
+  if (flags[0]) return flags[0];
+
+  if (io.env.PLANTUML_JAR) return { kind: 'jar', path: resolve(io.cwd, io.env.PLANTUML_JAR) };
+  if (io.env.PLANTUML_SERVER) return { kind: 'plantuml-server', url: io.env.PLANTUML_SERVER };
+  if (io.env.KROKI_URL) return { kind: 'kroki', url: io.env.KROKI_URL };
+
+  if (config?.plantuml?.jar) return { kind: 'jar', path: config.plantuml.jar };
+  if (config?.plantuml?.server) return { kind: 'plantuml-server', url: config.plantuml.server };
+  if (config?.kroki?.server) return { kind: 'kroki', url: config.kroki.server };
   return undefined;
+}
+
+/** Refuses a public rendering server unless the user allowed it explicitly. */
+function checkPublicServer(url: string, allowed: boolean | undefined): void {
+  let host: string;
+  try {
+    host = new URL(url).hostname.toLowerCase();
+  } catch {
+    throw new UsageError(`Not a valid server URL: ${url}`);
+  }
+  const isPublic = PUBLIC_SERVERS.some((domain) => host === domain || host.endsWith(`.${domain}`));
+  if (isPublic && allowed !== true) {
+    throw new UsageError(
+      `${host} is a public server: it would receive the source of every diagram. ` +
+        'Run your own server (docker run -p 8000:8000 yuzutech/kroki), or pass ' +
+        '--allow-public-server (allowPublicServer: true in the config file) to use it anyway.',
+    );
+  }
+}
+
+/** The render cache directory, or `undefined` when the cache is turned off. */
+function renderCacheDir(
+  values: SourceValues,
+  config: ArchtrailConfig | undefined,
+  io: CliIo,
+): string | undefined {
+  if (values.cache === false) return undefined;
+  if (values['cache-dir'] !== undefined) return resolve(io.cwd, values['cache-dir']);
+  if (config?.cache === false && values.cache !== true) return undefined;
+  return config?.cache || resolve(io.cwd, DEFAULT_CACHE_DIR);
 }
 
 /** Prints metadata problems as warnings: they never stop a build, `validate` fails on them. */
