@@ -2,32 +2,57 @@
 
 archtrail grows in small, usable releases. Each milestone has a clear "done when".
 
+## Direction
+
+- **Works in any project, whatever its language.** archtrail reads diagrams, not code. It ships as a standalone binary and a Docker image, so Java, Python, Go or .NET projects never need Node.js. The npm packages are one channel among several.
+- **Diagram-first.** Teams keep the PlantUML and Mermaid diagrams they already write; archtrail extracts a model from them. It does not ask anyone to learn a new modelling language.
+- **A declared syntax subset.** Model extraction supports a documented subset of each diagram language. Anything outside it still renders, just without a model. The subset grows over time.
+- **GitHub first.** Until v1.0, CI integration (Action, pull request comments, Pages) targets GitHub only. The CLI and Docker image run in any CI.
+
 ## v0.1: Foundation
 
-- Monorepo (pnpm, TypeScript), Apache-2.0, community files, CI
-- `@archtrail/core`: discover and parse PlantUML, Mermaid and Markdown diagram sources
-- Interactive static viewer: pan, zoom, fullscreen, dark mode, search index
-- Per-diagram version history from git
+- [x] Monorepo (pnpm, TypeScript), Apache-2.0, community files, CI
+- [x] `@archtrail/core`: discover and parse PlantUML, Mermaid and Markdown diagram sources
+- [x] Interactive static viewer: pan, zoom, fullscreen, dark mode, search index
+- [x] Demo site built from `examples/` and deployed to GitHub Pages
+- [x] Per-diagram version history from git (requires a full clone, `fetch-depth: 0`, in CI)
+- [x] Test coverage measured in CI, with a threshold that fails the build
 
-**Done when:** a demo site builds from `examples/` in CI, and core test coverage is above 70%.
+**Done when:** a demo site builds from `examples/` in CI, each diagram page shows its git history, and core test coverage is above 70%.
 
-## v0.2: CLI and developer experience
+## v0.2: CLI, distribution and developer experience
 
-- `archtrail init`: scaffolds `docs/architecture/`, an example diagram and a workflow
+- `archtrail build`: replaces `scripts/build-demo.mjs`; the demo is built with the CLI
 - `archtrail serve --watch`: local preview with live reload
+- `archtrail init`: scaffolds `docs/architecture/`, an example diagram and a workflow
 - `archtrail validate`: syntax errors, required metadata, duplicate titles
-- First version of the `architecture.json` manifest
+- Configuration file (`archtrail.config.*`): sources, ignore patterns, title, theme, renderer
 - Diagram metadata (owner, domain, tags) via frontmatter or `architecture.yml`
+- First version of the `architecture.json` manifest, with a `schemaVersion` field from day one
+- Pluggable rendering, the same choice for both formats:
+  - `local`: PlantUML through the JAR (needs Java); Mermaid through a headless browser, downloaded on first use
+  - `kroki`: a Kroki server renders both PlantUML and Mermaid, no Java or browser needed
+  - public servers only on explicit opt-in, because diagrams would leave the machine
+- The viewer keeps rendering Mermaid in the browser; build-time Mermaid SVGs are only needed for visual diffs (v0.4)
+- Render cache keyed by diagram content, so unchanged diagrams are not re-rendered
+- Mermaid bundled with the viewer instead of loaded from a CDN: sites work offline and under a strict CSP
+- Distribution:
+  - standalone binaries for Linux, macOS and Windows on GitHub Releases, with an install script
+  - Docker image on GHCR (`ghcr.io/archtrail/archtrail`) with Java, PlantUML and a browser included, ready for any CI
+  - npm packages `@archtrail/core`, `@archtrail/viewer` and `@archtrail/cli`
+- Release tooling (Changesets) that publishes all channels from one version
 
-**Done when:** zero to a working local site takes under 2 minutes.
+**Done when:** zero to a working local site takes under 2 minutes, in a Java or Python project, without installing Node.js or Java.
 
 ## v0.3: The model
 
-- Extract elements and relations from a declared subset:
+- A written specification of the supported syntax subset (`docs/supported-syntax.md`), with a fixture test for every rule:
   - Mermaid: flowchart, sequence
   - PlantUML: component, sequence, deployment, C4-PlantUML
+- Extract elements and relations from that subset
 - Search by component, not only by title. Filter by owner, domain and tag.
-- Unparseable diagrams still render, just without a model.
+- Unparseable diagrams still render, just without a model; `validate` reports what was skipped and why.
+- The manifest carries the model; a JSON Schema for `architecture.json` is published so any language can read it.
 
 **Done when:** "where does `X` appear?" returns correct results on the demo.
 
@@ -35,10 +60,16 @@ archtrail grows in small, usable releases. Each milestone has a clear "done when
 
 - `archtrail diff base..head`: model-level diff (elements and relations added, removed, changed)
 - Visual diff: rendered SVG with additions, removals and changes highlighted
-- GitHub Action comments on pull requests with a summary and a preview link
+- GitHub Action (`archtrail/action`): build, deploy to Pages, comment on pull requests
+- Pull request comment, updated in place (one comment per PR, never a new one per push):
+  - a short text summary: what was added, removed and changed, per diagram
+  - inline before/after images of the changed diagrams
+  - the full preview site attached as a workflow artifact
+- Preview images are pushed to a dedicated branch (`archtrail-previews`) and **cleaned up automatically** when the pull request is closed or merged
+- Safe on pull requests from forks: no secrets exposed to untrusted code; PlantUML `!include` of remote URLs and absolute paths disabled by default
 - Optional strict mode: fail a PR that changes marked code paths without updating diagrams
 
-**Done when:** a real pull request in the demo shows the visual diff comment.
+**Done when:** a real pull request in the demo shows the visual diff comment, and closing it removes its preview images.
 
 ## v0.5: Hub (static)
 
@@ -46,17 +77,24 @@ archtrail grows in small, usable releases. Each milestone has a clear "done when
 - Organization-wide search and a catalog by owner and domain
 - Cross-system dependency graph
 - Private repositories through a GitHub App or token
+- Built from reusable pieces in `@archtrail/hub` (collect, index, search, dependency graph), independent of how manifests arrive, so the same code can later run behind webhooks in a hub server
 
 **Done when:** a demo hub aggregates 3 to 5 public repositories.
 
 ## v1.0: Stable
 
 - Frozen manifest schema with semver guarantees
-- Action on the GitHub Marketplace, CLI on npm
-- Complete documentation, with the project site built by archtrail itself
+- Action on the GitHub Marketplace
+- Package managers: Homebrew, Scoop, winget
+- Complete documentation, with the project site built by archtrail itself, including a "compared to Structurizr, Backstage and Kroki" page
+- Accessibility pass on the viewer (keyboard navigation, contrast, screen-reader labels)
 
 ## Later
 
 - Self-hosted hub server: webhooks, incremental updates, SSO
+- Native wrappers that run the binary: Maven and Gradle plugins, pip, `dotnet tool`, pre-commit hook
+- Backstage plugin that reads `architecture.json`
 - More sources: Structurizr DSL, D2, draw.io
+- More CI platforms: GitLab merge requests, Bitbucket
 - VS Code extension: preview and diff in the editor
+- Drift checks: compare diagrams with code dependencies or infrastructure definitions

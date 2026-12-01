@@ -61,6 +61,8 @@ if (canvas && stage) initDiagramPage(canvas, stage);
 
 function initDiagramPage(canvas, stage) {
   const view = createPanZoom(canvas, stage);
+  const display = createDisplay(stage, view);
+  const history = createHistory(display, view);
 
   const actions = {
     'zoom-in': () => view.zoomBy(1.25),
@@ -76,6 +78,8 @@ function initDiagramPage(canvas, stage) {
       button.setAttribute('aria-pressed', String(!source.hidden));
       requestAnimationFrame(() => view.fit());
     },
+    history: () => history?.toggle(),
+    latest: () => history?.select(0),
   };
   for (const button of document.querySelectorAll('[data-action]')) {
     const action = actions[button.dataset.action];
@@ -83,28 +87,40 @@ function initDiagramPage(canvas, stage) {
   }
   document.addEventListener('fullscreenchange', () => requestAnimationFrame(() => view.fit()));
 
-  const image = stage.querySelector('img');
-  if (image) {
-    if (image.complete) view.fit();
-    else image.addEventListener('load', () => view.fit(), { once: true });
-  }
-
-  const mermaidTarget = document.getElementById('mermaid-target');
-  if (mermaidTarget) renderMermaid(mermaidTarget, view);
+  display.showInitial();
 }
 
-async function renderMermaid(target, view) {
-  const code = document.getElementById('diagram-code').textContent;
-  let mermaid;
-  try {
-    ({ default: mermaid } = await import(target.dataset.mermaidSrc));
-  } catch {
-    showError('Mermaid could not be loaded. Check your network connection.');
-    return;
-  }
-
+/**
+ * Shows one version of the diagram on the stage: Mermaid code rendered in the browser,
+ * or a pre-rendered image, or an error. Later calls win over slower earlier ones.
+ */
+function createDisplay(stage, view) {
+  const codeElement = document.getElementById('diagram-code');
+  const mermaidTarget = document.getElementById('mermaid-target');
+  const altText = document.querySelector('.topbar-title h1')?.textContent ?? 'Diagram';
+  let mermaidModule = null;
+  let mermaidCode = null;
   let renderCount = 0;
-  const draw = async () => {
+  let token = 0;
+
+  const loadMermaid = () => {
+    mermaidModule ??= import(mermaidTarget.dataset.mermaidSrc).then((m) => m.default);
+    mermaidModule.catch(() => {
+      mermaidModule = null; // allow a retry on the next render
+    });
+    return mermaidModule;
+  };
+
+  const drawMermaid = async (code, mine) => {
+    mermaidCode = code;
+    let mermaid;
+    try {
+      mermaid = await loadMermaid();
+    } catch {
+      if (mine === token) showError('Mermaid could not be loaded. Check your network connection.');
+      return;
+    }
+    if (mine !== token) return;
     mermaid.initialize({
       startOnLoad: false,
       securityLevel: 'strict',
@@ -112,18 +128,181 @@ async function renderMermaid(target, view) {
     });
     try {
       const { svg } = await mermaid.render(`archtrail-mermaid-${++renderCount}`, code);
-      target.innerHTML = svg;
-      fixSvgSize(target.querySelector('svg'));
+      if (mine !== token) return;
+      mermaidTarget.innerHTML = svg;
+      fixSvgSize(mermaidTarget.querySelector('svg'));
       hideError();
       view.fit();
     } catch (error) {
-      target.innerHTML = '';
+      if (mine !== token) return;
+      mermaidTarget.innerHTML = '';
       showError(error?.message ?? String(error));
     }
   };
 
-  await draw();
-  document.addEventListener('archtrail:theme', draw);
+  const showImage = (src) => {
+    let image = stage.querySelector('img');
+    if (!image) {
+      image = document.createElement('img');
+      image.className = 'diagram-img';
+      image.alt = altText;
+      stage.replaceChildren(image);
+    }
+    hideError();
+    if (image.getAttribute('src') !== src) image.src = src;
+    if (image.complete) view.fit();
+    else image.addEventListener('load', () => view.fit(), { once: true });
+  };
+
+  /** @param {{ code: string, image?: string, error?: string }} version */
+  const show = (version) => {
+    const mine = ++token;
+    codeElement.textContent = version.code;
+    if (mermaidTarget) {
+      if (version.error) showError(version.error);
+      else drawMermaid(version.code, mine);
+    } else if (version.image) {
+      showImage(version.image);
+    } else {
+      stage.replaceChildren();
+      showError(version.error ?? 'This version could not be rendered.');
+    }
+  };
+
+  const showInitial = () => {
+    if (mermaidTarget) {
+      drawMermaid(codeElement.textContent, ++token);
+      document.addEventListener('archtrail:theme', () => {
+        if (mermaidCode !== null) drawMermaid(mermaidCode, ++token);
+      });
+      return;
+    }
+    const image = stage.querySelector('img');
+    if (image) showImage(image.getAttribute('src'));
+  };
+
+  return { show, showInitial };
+}
+
+/**
+ * The version history panel. Versions load on demand; the ones next to the selected
+ * version are fetched in the background so stepping through history feels instant.
+ */
+function createHistory(display, view) {
+  const panel = document.getElementById('history');
+  if (!panel) return undefined;
+
+  const PREFETCH_RADIUS = 2;
+  const list = panel.querySelector('.history-list');
+  const items = [...list.querySelectorAll('[role="option"]')];
+  const button = document.querySelector('[data-action="history"]');
+  const banner = document.getElementById('version-banner');
+  const bannerText = document.getElementById('version-banner-text');
+  const texts = new Map();
+  const images = new Map();
+  let selected = 0;
+  let token = 0;
+
+  const fetchText = (url) => {
+    if (!texts.has(url)) {
+      const request = fetch(url).then((response) => {
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        return response.text();
+      });
+      request.catch(() => texts.delete(url)); // retry next time
+      texts.set(url, request);
+    }
+    return texts.get(url);
+  };
+
+  const preloadImage = (url) => {
+    if (!url || images.has(url)) return;
+    const image = new Image();
+    image.src = url;
+    images.set(url, image);
+  };
+
+  const prefetchAround = (index) => {
+    for (let i = index - PREFETCH_RADIUS; i <= index + PREFETCH_RADIUS; i++) {
+      const item = items[i];
+      if (!item) continue;
+      fetchText(item.dataset.code).catch(() => {});
+      preloadImage(item.dataset.image);
+    }
+  };
+
+  const select = async (index) => {
+    const item = items[index];
+    if (!item) return;
+    items[selected]?.setAttribute('aria-selected', 'false');
+    item.setAttribute('aria-selected', 'true');
+    selected = index;
+    list.setAttribute('aria-activedescendant', item.id);
+    item.scrollIntoView({ block: 'nearest' });
+    banner.hidden = index === 0;
+    bannerText.textContent = `Viewing ${item.dataset.label}`;
+    prefetchAround(index);
+
+    const mine = ++token;
+    let code;
+    try {
+      code = await fetchText(item.dataset.code);
+    } catch (error) {
+      if (mine === token)
+        display.show({ code: '', error: `Could not load this version: ${error.message}` });
+      return;
+    }
+    if (mine !== token) return;
+    display.show({ code, image: item.dataset.image, error: item.dataset.error });
+  };
+
+  const toggle = () => {
+    panel.hidden = !panel.hidden;
+    button?.setAttribute('aria-pressed', String(!panel.hidden));
+    if (!panel.hidden) {
+      prefetchAround(selected);
+      list.focus();
+    }
+    requestAnimationFrame(() => view.fit());
+  };
+
+  items.forEach((item, index) => {
+    item.addEventListener('click', () => select(index));
+  });
+
+  list.addEventListener('keydown', (event) => {
+    const moves = {
+      ArrowDown: selected + 1,
+      ArrowUp: selected - 1,
+      Home: 0,
+      End: items.length - 1,
+    };
+    if (!(event.key in moves)) return;
+    event.preventDefault();
+    select(moves[event.key]);
+  });
+
+  document.addEventListener('keydown', (event) => {
+    if (event.ctrlKey || event.metaKey || event.altKey) return;
+    if (event.target.closest?.('input, textarea, select')) return;
+    const handlers = {
+      h: toggle,
+      '[': () => select(selected + 1), // older
+      ']': () => select(selected - 1), // newer
+    };
+    const handler = handlers[event.key];
+    if (handler) {
+      event.preventDefault();
+      handler();
+    }
+  });
+
+  // The newest versions are the likeliest to be opened: fetch them while the page is idle.
+  (window.requestIdleCallback ?? ((callback) => setTimeout(callback, 1000)))(() =>
+    prefetchAround(0),
+  );
+
+  return { select, toggle };
 }
 
 /** Mermaid sizes SVGs relative to their container; give them their natural size instead. */
@@ -198,7 +377,7 @@ function createPanZoom(canvas, stage) {
 
   let drag = null;
   canvas.addEventListener('pointerdown', (event) => {
-    if (event.button !== 0 || event.target.closest('.render-error')) return;
+    if (event.button !== 0 || event.target.closest('.render-error, .version-banner')) return;
     drag = { pointerX: event.clientX, pointerY: event.clientY, x, y };
     canvas.setPointerCapture(event.pointerId);
     canvas.classList.add('dragging');

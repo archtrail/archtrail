@@ -155,14 +155,37 @@ export type DiagramRender =
   | { kind: 'mermaid' }
   | { kind: 'error'; message: string };
 
+/** One row of the history panel. Paths are relative to the diagram page. */
+export interface HistoryEntry {
+  /** Missing for uncommitted changes. */
+  commit?: string;
+  date?: string;
+  author?: string;
+  subject: string;
+  /** Diagram source of this version. */
+  code: string;
+  /** Rendered SVG, for PlantUML versions that rendered. */
+  image?: string;
+  /** Why a PlantUML version could not be rendered. */
+  error?: string;
+}
+
 export interface DiagramPageOptions {
   siteTitle: string;
   accent: string;
   diagram: DiagramSource;
   render: DiagramRender;
+  /** Newest first; the first entry is the version the page shows. */
+  history?: readonly HistoryEntry[];
 }
 
-export function diagramPage({ siteTitle, accent, diagram, render }: DiagramPageOptions): string {
+export function diagramPage({
+  siteTitle,
+  accent,
+  diagram,
+  render,
+  history,
+}: DiagramPageOptions): string {
   const showSource = render.kind === 'error';
 
   let stage: Raw;
@@ -193,11 +216,21 @@ export function diagramPage({ siteTitle, accent, diagram, render }: DiagramPageO
     <button type="button" class="icon-btn" data-action="fit" title="Fit to screen (0)" aria-label="Fit to screen">⤢</button>
     <button type="button" class="icon-btn" data-action="fullscreen" title="Fullscreen" aria-label="Fullscreen">⛶</button>
     <button type="button" class="icon-btn" data-action="source" title="Show source" aria-label="Show source" aria-pressed="${showSource ? 'true' : 'false'}">&lt;/&gt;</button>
+    ${
+      history
+        ? html`<button type="button" class="icon-btn icon-btn-wide" data-action="history" title="Version history (h)" aria-label="Version history, ${history.length} ${history.length === 1 ? 'version' : 'versions'}" aria-pressed="false" aria-controls="history">🕘 <span class="count">${history.length}</span></button>`
+        : ''
+    }
     ${themeButton}
   </div>
 </header>
 <main class="viewer">
+  ${history ? historyPanel(history) : ''}
   <div id="canvas" class="canvas" tabindex="0" aria-label="Diagram canvas. Drag to pan, scroll to zoom.">
+    <div id="version-banner" class="version-banner" hidden>
+      <span id="version-banner-text"></span>
+      <button type="button" class="link-btn" data-action="latest">Back to latest</button>
+    </div>
     <div id="stage" class="stage">${stage}</div>
     <div id="render-error" class="render-error"${render.kind === 'error' ? '' : ' hidden'}>
       <strong>This diagram could not be rendered.</strong>
@@ -209,6 +242,35 @@ export function diagramPage({ siteTitle, accent, diagram, render }: DiagramPageO
   </aside>
 </main>`,
   });
+}
+
+function historyPanel(entries: readonly HistoryEntry[]): Raw {
+  return html`<aside id="history" class="history" hidden aria-label="Version history">
+    <h2>History <span class="count">${entries.length}</span></h2>
+    <p class="muted history-hint">↑ ↓ to move, or <kbd>[</kbd> <kbd>]</kbd> anywhere</p>
+    <ol class="history-list" role="listbox" aria-label="Versions" tabindex="0">
+      ${entries.map(
+        (
+          entry,
+          index,
+        ) => html`<li role="option" id="version-${index}" class="history-item${entry.error ? ' has-error' : ''}" aria-selected="${index === 0 ? 'true' : 'false'}"
+          data-code="${entry.code}"${entry.image ? html` data-image="${entry.image}"` : ''}${entry.error ? html` data-error="${entry.error}"` : ''}
+          data-label="${entry.commit ? `${entry.commit.slice(0, 7)} · ${shortDate(entry.date)}` : entry.subject}">
+        <span class="history-subject">${entry.subject}</span>
+        <span class="history-meta muted">${
+          entry.commit
+            ? html`<code>${entry.commit.slice(0, 7)}</code> · ${entry.author} · <time datetime="${entry.date ?? ''}">${shortDate(entry.date)}</time>`
+            : 'Working copy, not committed yet'
+        }</span>
+      </li>`,
+      )}
+    </ol>
+  </aside>`;
+}
+
+/** `2026-01-02T10:00:00+02:00` → `2026-01-02`: the author's local calendar date. */
+function shortDate(date: string | undefined): string {
+  return date?.slice(0, 10) ?? '';
 }
 
 function groupByCategory(diagrams: readonly DiagramSource[]): [string, DiagramSource[]][] {

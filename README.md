@@ -67,6 +67,8 @@ The hub reads the manifests of many repositories and builds the organization-wid
 | [`@archtrail/viewer`](packages/viewer) | 🚧 in progress | The static diagram site                            |
 | `@archtrail/hub`                       | planned        | Multi-repository catalog                           |
 
+archtrail works in any project, whatever its language: besides npm, the CLI will ship as a standalone binary and a Docker image, so you never need Node.js to use it.
+
 ## Supported sources
 
 | File                        | Format                                                     |
