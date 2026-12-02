@@ -5,9 +5,11 @@ Command-line interface for archtrail. Builds a static, interactive site from arc
 > Early development. Commands and options may change before v1.0.
 
 ```sh
-archtrail init                        # example diagram, config file, GitHub workflow
+archtrail init                        # example diagram, config file, GitHub workflows
 archtrail validate                    # check the diagrams
 archtrail diff origin/main...HEAD     # what this branch changed in the architecture
+archtrail report v1.0..v2.0           # audit trail: changes, pull requests, approvals
+archtrail notify architecture.changed --from-json diff.json   # webhook event
 archtrail serve                       # preview on http://127.0.0.1:4000, live reload
 archtrail build                       # docs/architecture → _site
 archtrail build diagrams -o public --title "Payments Architecture"
