@@ -163,6 +163,14 @@ archtrail diff origin/main...HEAD
 
 Not a text diff of the sources: the elements and relations each diagram gained, lost or changed. `--format markdown` writes it for a pull request comment, `--format json` for scripts.
 
+With `--images <dir>` it also draws each changed diagram before and after, marked like a revised drawing: what did not change fades back, new elements are framed `NEW`, changed ones `CHANGED`, removed ones `REMOVED` on the before image.
+
+<p align="center">
+  <img src="docs/images/visual-diff.png" alt="The Platform Context diagram of the archtrail demo before and after a pull request. On the after image everything is faded except Fraud Service and Order Events, each framed in red and tagged NEW." width="840">
+  <br>
+  <sub>Before and after the pull request that added fraud screening and an event broker: only what changed stays at full strength.</sub>
+</p>
+
 ### 5. Optional: a config file
 
 Settings you would otherwise repeat on every call go in `archtrail.config.yml`:
@@ -240,7 +248,7 @@ archtrail is built in small, usable releases. The [roadmap](ROADMAP.md) has the 
 | **v0.1** | ✅ The static site, revision history from git, the live demo                                                                                                                                                                                             |
 | **v0.2** | 🚧 The CLI (`build` ✅, `validate` ✅, `init` ✅, `serve --watch` ✅), the config file ✅, standalone binaries and a Docker image ✅ (built in CI, not yet published): no Node.js or Java needed                                                         |
 | **v0.3** | ✅ A model of each diagram: which components and relations it contains. Ask "where does `Order Service` appear?" Decisions (ADRs) linked to the diagrams they shaped                                                                                     |
-| **v0.4** | 🚧 Review: `archtrail diff` ✅ shows what changed between two versions. Next: a pull request comment showing what changed in the architecture, with before/after images and the changed components marked. An audit trail of who changed and approved it |
+| **v0.4** | 🚧 Review: `archtrail diff` ✅ shows what changed between two versions, with marked before/after images ✅. Next: a pull request comment showing what changed in the architecture, with before/after images and the changed components marked. An audit trail of who changed and approved it |
 | **v0.5** | A hub that collects the diagrams of many repositories into one catalog and dependency graph, also available to AI coding agents over MCP                                                                                                                 |
 
 archtrail works in any project, whatever its language. It reads diagrams, not code, and will ship as a standalone binary and a Docker image, so Java, Python, Go or .NET teams never need Node.js.

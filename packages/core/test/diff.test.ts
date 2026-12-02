@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { createIdentity } from '../src/identity.js';
-import { diffArchitecture, isEmptyModelDiff } from '../src/index.js';
+import {
+  type DiagramDiff,
+  diagramMarks,
+  diffArchitecture,
+  isEmptyModelDiff,
+} from '../src/index.js';
 import type { DiagramSource } from '../src/types.js';
 
 function mermaid(id: string, code: string, title = id): DiagramSource {
@@ -155,5 +160,44 @@ describe('diffArchitecture', () => {
     const after = mermaid('a', 'flowchart LR\n  x[One] --> y[Two]');
     const [diagram] = diffArchitecture([before], [after]).diagrams;
     expect(diagram?.model?.elements.added.map((e) => e.label)).toEqual(['One', 'Two']);
+  });
+});
+
+describe('diagramMarks', () => {
+  it('marks removals on the base and additions and changes on the head, by source id', () => {
+    const before = mermaid(
+      'seq',
+      'sequenceDiagram\n  participant C as Customer\n  participant O as Orders\n  participant L as Legacy\n  C->>O: ping\n  C->>O: order\n  O->>L: sync',
+    );
+    const after = mermaid(
+      'seq',
+      'sequenceDiagram\n  participant C as Customer\n  participant O as Orders\n  participant F as Fraud\n  C->>O: ping\n  C->>O: place order\n  O->>F: check',
+    );
+    const [diagram] = diffArchitecture([before], [after]).diagrams;
+    const marks = diagramMarks(diagram as DiagramDiff, before, after);
+    expect(marks.before).toEqual({
+      elements: [{ kind: 'removed', id: 'L', label: 'Legacy' }],
+      relations: [{ kind: 'removed', from: 'O', to: 'L', occurrence: 0 }],
+    });
+    expect(marks.after).toEqual({
+      elements: [{ kind: 'added', id: 'F', label: 'Fraud' }],
+      relations: [
+        { kind: 'added', from: 'O', to: 'F', occurrence: 0 },
+        // The second message from C to O.
+        { kind: 'changed', from: 'C', to: 'O', occurrence: 1 },
+      ],
+    });
+  });
+
+  it('marks nothing on a diagram that is new, gone or has no model', () => {
+    const empty = { elements: [], relations: [] };
+    const added = diffArchitecture([], [checkout]).diagrams[0] as DiagramDiff;
+    expect(diagramMarks(added, undefined, checkout)).toEqual({ before: empty, after: empty });
+    const gantt = mermaid('plan', 'gantt\n  title A');
+    const changed = diffArchitecture([gantt], [{ ...gantt, code: 'gantt\n  title B' }]).diagrams[0];
+    expect(diagramMarks(changed as DiagramDiff, gantt, gantt)).toEqual({
+      before: empty,
+      after: empty,
+    });
   });
 });

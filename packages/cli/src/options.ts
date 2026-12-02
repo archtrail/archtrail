@@ -100,7 +100,7 @@ export interface Project {
   decisions: Decision[];
 }
 
-type SourceValues = {
+export type SourceValues = {
   config?: string | undefined;
   'plantuml-jar'?: string | undefined;
   'plantuml-server'?: string | undefined;
@@ -144,13 +144,7 @@ export async function loadProject(
   io: CliIo,
 ): Promise<Project> {
   const { config, sourceDir } = await loadSource(values, positionals, io);
-  const choice = chooseRenderer(values, config, io);
-  const renderer = choice && plantUmlRenderer(choice, values, config);
-  const cacheDir = renderer ? renderCacheDir(values, config, io) : undefined;
-  const cached = <T extends DiagramRenderer>(r: T | undefined) =>
-    r && cacheDir ? cachedRenderer(r, { dir: cacheDir }) : r;
-  const plantuml = cached(renderer);
-  const mermaid = cached(choice && mermaidRenderer(choice, io));
+  const { plantuml, mermaid, cacheDir } = createRenderers(values, config, io);
 
   const {
     diagrams,
@@ -180,6 +174,36 @@ export async function loadProject(
     cacheDir,
     decisionsDir,
     decisions,
+  };
+}
+
+export interface Renderers {
+  /** Reads and writes the render cache, unless it is turned off. */
+  plantuml: CachedPlantUmlRenderer | PlantUmlRenderer | undefined;
+  /** Mermaid at build time; a browser starts on the first render, so close it when done. */
+  mermaid: DiagramRenderer | undefined;
+  /** Render cache directory, when rendering is configured and the cache is on. */
+  cacheDir: string | undefined;
+}
+
+/**
+ * The PlantUML and Mermaid renderers chosen by flags, environment and config file, with
+ * the render cache in front of them unless it is turned off.
+ */
+export function createRenderers(
+  values: SourceValues,
+  config: ArchtrailConfig | undefined,
+  io: CliIo,
+): Renderers {
+  const choice = chooseRenderer(values, config, io);
+  const renderer = choice && plantUmlRenderer(choice, values, config);
+  const cacheDir = renderer ? renderCacheDir(values, config, io) : undefined;
+  const cached = <T extends DiagramRenderer>(r: T | undefined) =>
+    r && cacheDir ? cachedRenderer(r, { dir: cacheDir }) : r;
+  return {
+    plantuml: cached(renderer),
+    mermaid: cached(choice && mermaidRenderer(choice, io)),
+    cacheDir,
   };
 }
 

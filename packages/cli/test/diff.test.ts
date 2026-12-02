@@ -1,5 +1,7 @@
 import { execFileSync } from 'node:child_process';
-import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { createServer } from 'node:http';
+import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -130,5 +132,52 @@ describe('diff', () => {
   it('needs a base', async () => {
     expect(await main(['diff'], io())).toBe(2);
     expect(err.join('\n')).toMatch(/Name the version to compare against/);
+  });
+
+  it('writes marked before and after images with --images', async () => {
+    // A stand-in for Kroki: draws each `id[Label]` node of a flowchart as Mermaid does.
+    const server = createServer((request, response) => {
+      let body = '';
+      request.on('data', (chunk) => {
+        body += chunk;
+      });
+      request.on('end', () => {
+        const nodes = [...body.matchAll(/(\w+)\[([^\]]+)\]/g)].map(
+          ([, id, label], i) =>
+            `<g class="node default" id="flowchart-${id}-${i}" transform="translate(${100 * i + 50}, 60)"><rect x="-40" y="-15" width="80" height="30"/><text>${label}</text></g>`,
+        );
+        response
+          .writeHead(200, { 'Content-Type': 'image/svg+xml' })
+          .end(`<svg viewBox="0 0 400 120">${nodes.join('')}</svg>`);
+      });
+    });
+    await new Promise<void>((done) => server.listen(0, '127.0.0.1', done));
+    const kroki = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+    try {
+      expect(
+        await main(
+          ['diff', 'main..feature', '--images', 'img', '--kroki', kroki, '--no-cache', '--json'],
+          io(),
+        ),
+      ).toBe(0);
+    } finally {
+      await new Promise((done) => server.close(done));
+    }
+
+    expect((await readdir(join(cwd, 'img'))).sort()).toEqual([
+      'new.after.svg',
+      'old.before.svg',
+      'shop.after.svg',
+      'shop.before.svg',
+    ]);
+    const after = await readFile(join(cwd, 'img/shop.after.svg'), 'utf8');
+    expect(after).toMatch(/>NEW<\/text>/);
+    expect(after).toContain('mask="url(#archtrail-after-ghost)"');
+    const result = JSON.parse(out.join('\n'));
+    expect(result.diagrams.find((d: { id: string }) => d.id === 'shop').images).toEqual({
+      before: 'shop.before.svg',
+      after: 'shop.after.svg',
+    });
+    expect(err).toContain(`Wrote 4 images to ${join(cwd, 'img')}`);
   });
 });

@@ -371,3 +371,113 @@ function push<K, V>(map: Map<K, V[]>, key: K, value: V): void {
 function byCodeUnit(a: string, b: string): number {
   return a < b ? -1 : a > b ? 1 : 0;
 }
+
+export type MarkKind = 'added' | 'changed' | 'removed';
+
+/** What to mark on one rendered diagram, with the ids the diagram source uses. */
+export interface DiagramMarks {
+  elements: { kind: MarkKind; id: string; label: string }[];
+  relations: { kind: MarkKind; from: string; to: string; occurrence: number }[];
+}
+
+/**
+ * What to mark on the two renderings of a changed diagram: on the base (before),
+ * what was removed; on the head (after), what was added or changed. Ids are those of the
+ * diagram source (aliases, node ids), which is what rendered SVG carries; `occurrence`
+ * says which of several relations between the same two elements is meant.
+ */
+export function diagramMarks(
+  diagram: DiagramDiff,
+  base: DiagramSource | undefined,
+  head: DiagramSource | undefined,
+  options: DiffOptions = {},
+): { before: DiagramMarks; after: DiagramMarks } {
+  const identity = options.identity ?? EMPTY_IDENTITY;
+  const before: DiagramMarks = { elements: [], relations: [] };
+  const after: DiagramMarks = { elements: [], relations: [] };
+  const model = diagram.model;
+  if (!model) return { before, after };
+
+  const beforeSide = base && sourceIds(base, identity);
+  const afterSide = head && sourceIds(head, identity);
+
+  const element = (side: SourceIds | undefined, kind: MarkKind, e: DiffElement) => ({
+    kind,
+    id: side?.ids.get(e.key) ?? e.label,
+    label: e.label,
+  });
+  // A whole new or deleted diagram is all one change: nothing to single out.
+  if (diagram.status === 'modified') {
+    before.elements = model.elements.removed.map((e) => element(beforeSide, 'removed', e));
+    before.relations = relationMarks(beforeSide, 'removed', model.relations.removed);
+    after.elements = [
+      ...model.elements.added.map((e) => element(afterSide, 'added', e)),
+      ...model.elements.changed.map((c) => element(afterSide, 'changed', c.element)),
+    ];
+    after.relations = [
+      ...relationMarks(afterSide, 'added', model.relations.added),
+      ...relationMarks(
+        afterSide,
+        'changed',
+        model.relations.changed.map((c) => c.relation),
+      ),
+    ];
+  }
+  return { before, after };
+}
+
+interface SourceIds {
+  /** Element key → id in the source. */
+  ids: Map<string, string>;
+  relations: DiffRelation[];
+}
+
+function sourceIds(diagram: DiagramSource, identity: ElementIdentity): SourceIds | undefined {
+  const result = extractModel(diagram);
+  if (!result.supported) return undefined;
+  const ids = new Map<string, string>();
+  for (const element of result.model.elements) {
+    const key = resolveKey(identity, element.key);
+    if (!ids.has(key)) ids.set(key, element.alias ?? element.label);
+  }
+  const relations = result.model.relations.map((relation) =>
+    toDiffRelation(relation, identity, (key) => key),
+  );
+  return { ids, relations };
+}
+
+/** Marks for relations, each matched to its place among the side's relations. */
+function relationMarks(
+  side: SourceIds | undefined,
+  kind: MarkKind,
+  relations: readonly DiffRelation[],
+): DiagramMarks['relations'] {
+  const used = new Set<number>();
+  return relations.map((relation) => {
+    const all = side?.relations ?? [];
+    let index = all.findIndex(
+      (r, i) =>
+        !used.has(i) &&
+        r.from === relation.from &&
+        r.to === relation.to &&
+        r.label === relation.label &&
+        r.technology === relation.technology,
+    );
+    if (index < 0)
+      index = all.findIndex(
+        (r, i) => !used.has(i) && r.from === relation.from && r.to === relation.to,
+      );
+    if (index >= 0) used.add(index);
+    const occurrence =
+      index < 0
+        ? 0
+        : all.slice(0, index).filter((r) => r.from === relation.from && r.to === relation.to)
+            .length;
+    return {
+      kind,
+      from: side?.ids.get(relation.from) ?? relation.fromLabel,
+      to: side?.ids.get(relation.to) ?? relation.toLabel,
+      occurrence,
+    };
+  });
+}

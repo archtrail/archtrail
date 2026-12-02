@@ -274,9 +274,21 @@ $ archtrail diff origin/main...HEAD
 | `-f`, `--format text`   | One line per change, then a summary. Default                    |
 | `--format json`         | The whole diff: `{ base, head, diagrams, elements, relations }` |
 | `--format markdown`     | For a pull request comment                                      |
+| `--images <dir>`        | Also write marked before and after images, see below            |
 | `-c`, `--config <file>` | Config file; `source` and `ignore` apply to both versions       |
 
 In GitHub Actions, the Markdown is also added to the job summary.
+
+### Images
+
+`--images <dir>` renders each changed diagram as it was, `<id>.before.svg`, and as it is, `<id>.after.svg`, marked in one colour (`theme.color` in the config file, Redline by default):
+
+- everything that did not change fades towards the paper;
+- added elements get a solid frame tagged `NEW`, changed ones a dashed frame tagged `CHANGED`, both on the after image;
+- removed elements get a hatched frame tagged `REMOVED` on the before image;
+- relations that were added, removed or changed are redrawn in colour, dashed when changed.
+
+A new diagram only has an after image, a deleted one only a before image, both unmarked. Rendering uses the same choice as `build` (`--plantuml-jar`, `--plantuml-server`, `--kroki`, the config file, the render cache); Mermaid needs a jar (a headless browser renders it) or Kroki. With `--format json`, each diagram lists its `images`. Something the renderer draws in a way archtrail cannot find is left unmarked, with a warning: arrows in PlantUML before 1.2023, which does not tag them in its SVG, for example.
 
 ### In GitHub Actions
 
