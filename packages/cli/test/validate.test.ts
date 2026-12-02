@@ -83,7 +83,8 @@ describe('validate', () => {
       expect(await main(['validate', '--plantuml-jar', jar ?? ''], io())).toBe(1);
       expect(out.some((line) => line.startsWith('bad.puml:1: error [plantuml-render]'))).toBe(true);
     },
-    30_000,
+    // A JVM and a browser start here; on a busy CI runner that alone can take 20s.
+    60_000,
   );
 
   it('checks metadata: invalid files, and required fields from the config file', async () => {

@@ -4,5 +4,12 @@ export { type ArchtrailConfig, CONFIG_FILES, loadConfig, validateConfig } from '
 export { DOCKER_IMAGE, INIT_HELP, initCommand } from './init.js';
 export { type CliIo, processIo, UsageError } from './io.js';
 export { DEFAULT_SOURCE_DIR } from './options.js';
+export {
+  type ArchitectureReport,
+  REPORT_HELP,
+  type ReportChange,
+  type ReportDiagram,
+  reportCommand,
+} from './report.js';
 export { type PreviewServer, SERVE_HELP, serveCommand } from './serve.js';
 export { VALIDATE_HELP, validateCommand } from './validate.js';
