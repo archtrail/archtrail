@@ -7,12 +7,30 @@ export {
   readDecisions,
 } from './decisions.js';
 export {
+  type ArchitectureDiff,
+  type DiagramChangeStatus,
+  type DiagramDiff,
+  type DiffElement,
+  type DiffOptions,
+  type DiffRelation,
+  diffArchitecture,
+  type ElementChange,
+  type FieldChange,
+  isEmptyDiff,
+  isEmptyModelDiff,
+  type ModelDiff,
+  type RelationChange,
+} from './diff.js';
+export {
   type DiscoveredProject,
   type DiscoverOptions,
   discoverDiagrams,
   discoverProject,
+  discoverProjectAtRevision,
+  type RevisionOptions,
 } from './discover.js';
 export { extractModel } from './extract.js';
+export { mergeBase } from './git.js';
 export { compileIgnore } from './glob.js';
 export {
   type DiagramHistory,

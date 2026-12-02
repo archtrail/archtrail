@@ -145,7 +145,25 @@ Built 3 diagram pages and 12 versions into /your-service/_site
 
 `_site/` now holds the website: open `_site/index.html`, or publish the folder.
 
-### 4. Optional: a config file
+### 4. See what a branch changed
+
+```sh
+archtrail diff origin/main...HEAD
+```
+
+```text
+~ Checkout sequence  payments/checkout.md
+    + Fraud Service
+    + Order Service → Fraud Service: "Screen order"
+    + Fraud Service → Order Service: "Risk score: low"
+~ Platform Context  platform/context.puml
+    + Fraud Service (component)
+    + Order Service → Fraud Service
+```
+
+Not a text diff of the sources: the elements and relations each diagram gained, lost or changed. `--format markdown` writes it for a pull request comment, `--format json` for scripts.
+
+### 5. Optional: a config file
 
 Settings you would otherwise repeat on every call go in `archtrail.config.yml`:
 
@@ -217,13 +235,13 @@ Revision history needs the full git history. In CI, check out with `fetch-depth:
 
 archtrail is built in small, usable releases. The [roadmap](ROADMAP.md) has the full plan, with what "done" means for each step.
 
-| Release  | What it adds                                                                                                                                                                                     |
-| -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| **v0.1** | ✅ The static site, revision history from git, the live demo                                                                                                                                     |
-| **v0.2** | 🚧 The CLI (`build` ✅, `validate` ✅, `init` ✅, `serve --watch` ✅), the config file ✅, standalone binaries and a Docker image ✅ (built in CI, not yet published): no Node.js or Java needed |
-| **v0.3** | ✅ A model of each diagram: which components and relations it contains. Ask "where does `Order Service` appear?" Decisions (ADRs) linked to the diagrams they shaped                             |
-| **v0.4** | Review: a pull request comment showing what changed in the architecture, with before/after images and the changed components marked. An audit trail of who changed and approved it               |
-| **v0.5** | A hub that collects the diagrams of many repositories into one catalog and dependency graph, also available to AI coding agents over MCP                                                         |
+| Release  | What it adds                                                                                                                                                                                                                                             |
+| -------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **v0.1** | ✅ The static site, revision history from git, the live demo                                                                                                                                                                                             |
+| **v0.2** | 🚧 The CLI (`build` ✅, `validate` ✅, `init` ✅, `serve --watch` ✅), the config file ✅, standalone binaries and a Docker image ✅ (built in CI, not yet published): no Node.js or Java needed                                                         |
+| **v0.3** | ✅ A model of each diagram: which components and relations it contains. Ask "where does `Order Service` appear?" Decisions (ADRs) linked to the diagrams they shaped                                                                                     |
+| **v0.4** | 🚧 Review: `archtrail diff` ✅ shows what changed between two versions. Next: a pull request comment showing what changed in the architecture, with before/after images and the changed components marked. An audit trail of who changed and approved it |
+| **v0.5** | A hub that collects the diagrams of many repositories into one catalog and dependency graph, also available to AI coding agents over MCP                                                                                                                 |
 
 archtrail works in any project, whatever its language. It reads diagrams, not code, and will ship as a standalone binary and a Docker image, so Java, Python, Go or .NET teams never need Node.js.
 
@@ -238,7 +256,7 @@ archtrail works in any project, whatever its language. It reads diagrams, not co
 | Package                                | Status         | Purpose                                            |
 | -------------------------------------- | -------------- | -------------------------------------------------- |
 | [`@archtrail/core`](packages/core)     | 🚧 in progress | Discover, parse and model diagrams; read decisions |
-| [`@archtrail/cli`](packages/cli)       | 🚧 in progress | `archtrail init / serve / build / validate`        |
+| [`@archtrail/cli`](packages/cli)       | 🚧 in progress | `archtrail init / serve / build / validate / diff` |
 | [`@archtrail/viewer`](packages/viewer) | 🚧 in progress | The static diagram site                            |
 | `archtrail/action`                     | planned        | GitHub Action: build, deploy, PR comments          |
 | `@archtrail/hub`                       | planned        | Multi-repository catalog                           |

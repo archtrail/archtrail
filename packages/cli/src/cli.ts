@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { BUILD_HELP, buildCommand } from './build.js';
+import { DIFF_HELP, diffCommand } from './diff.js';
 import { INIT_HELP, initCommand } from './init.js';
 import { type CliIo, UsageError } from './io.js';
 import { SERVE_HELP, serveCommand } from './serve.js';
@@ -12,6 +13,7 @@ Commands:
   build [dir]    Build a static site from architecture diagrams
   serve [dir]    Preview the site locally, rebuilding on every change
   validate [dir] Check diagrams for problems, without building
+  diff <base>    Show architecture changes since <base> (e.g. main, v1.0..v2.0)
 
 Options:
   -h, --help     Show help (also: archtrail <command> --help)
@@ -26,6 +28,7 @@ const COMMANDS: Record<string, { run: Command; help: string }> = {
   build: { run: buildCommand, help: BUILD_HELP },
   serve: { run: serveCommand, help: SERVE_HELP },
   validate: { run: validateCommand, help: VALIDATE_HELP },
+  diff: { run: diffCommand, help: DIFF_HELP },
 };
 
 /** Runs the CLI with `argv` (without the node and script paths) and returns the exit code. */

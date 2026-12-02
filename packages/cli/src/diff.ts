@@ -1,0 +1,277 @@
+import {
+  type ArchitectureDiff,
+  type DiagramDiff,
+  type DiffElement,
+  type DiffRelation,
+  type DiscoveredProject,
+  diffArchitecture,
+  discoverProject,
+  discoverProjectAtRevision,
+  type FieldChange,
+  isEmptyModelDiff,
+  type ModelDiff,
+  mergeBase,
+} from '@archtrail/core';
+import { writeJobSummary } from './github.js';
+import { type CliIo, UsageError } from './io.js';
+import { DEFAULT_SOURCE_DIR, loadSource, parseCommandArgs } from './options.js';
+
+export const DIFF_HELP = `Usage: archtrail diff <base>[..<head>] [dir] [options]
+
+Compares the architecture of two versions of the diagrams in <dir> (default:
+${DEFAULT_SOURCE_DIR}): which diagrams were added, removed or modified, and in each,
+which elements and relations were added, removed or changed.
+
+  archtrail diff main               main against the working tree
+  archtrail diff v1.0..v2.0         two tags, branches or commits
+  archtrail diff origin/main...HEAD what HEAD changed since it branched off origin/main,
+                                    like a pull request
+
+Element names are matched with the synonyms in the newer version's architecture.yml
+files. Diagrams are matched by path: a renamed file is one removed and one added.
+Reading revisions needs git, and in CI the base commit (actions/checkout with
+fetch-depth: 0).
+
+Options:
+  -f, --format <name>  Output format (default: text):
+                         text      one line per change, then a summary
+                         json      the whole diff as JSON
+                         markdown  for a pull request comment or a job summary
+      --json           Same as --format json
+  -c, --config <file>  Config file (default: archtrail.config.yml, .yaml or .json in the
+                       current directory, if present)
+  -h, --help           Show this help
+
+In GitHub Actions (GITHUB_STEP_SUMMARY set), the Markdown is also added to the job
+summary, whatever the format.`;
+
+const DIFF_OPTIONS = {
+  format: { type: 'string', short: 'f' },
+  json: { type: 'boolean' },
+  config: { type: 'string', short: 'c' },
+  help: { type: 'boolean', short: 'h' },
+} as const;
+
+const FORMATS = ['text', 'json', 'markdown'] as const;
+type Format = (typeof FORMATS)[number];
+
+/** The two sides of a comparison: a revision, or the working tree when `head` is absent. */
+interface Range {
+  /** As the user wrote it. */
+  spec: string;
+  base: string;
+  head?: string;
+}
+
+export async function diffCommand(args: string[], io: CliIo): Promise<number> {
+  const { values, positionals } = parseCommandArgs(args, DIFF_OPTIONS);
+  if (values.help) {
+    io.stdout(DIFF_HELP);
+    return 0;
+  }
+  const format = outputFormat(values);
+  const [spec, ...dirs] = positionals;
+  if (spec === undefined) {
+    throw new UsageError('Name the version to compare against, e.g. `archtrail diff main`.');
+  }
+
+  const { config, sourceDir } = await loadSource(values, dirs, io);
+  const options = { ...(config?.ignore && { ignore: config.ignore }) };
+  const range = await parseRange(spec, sourceDir);
+
+  const read = (revision: string | undefined): Promise<DiscoveredProject> =>
+    revision === undefined
+      ? discoverProject(sourceDir, options)
+      : discoverProjectAtRevision(sourceDir, revision, options);
+  const [base, head] = await Promise.all([read(range.base), read(range.head)]);
+  const diff = diffArchitecture(base.diagrams, head.diagrams, { identity: head.identity });
+
+  const headName = range.head ?? 'the working tree';
+  if (format === 'json') {
+    io.stdout(JSON.stringify({ base: range.base, head: range.head ?? null, ...diff }, null, 2));
+  } else if (format === 'markdown') {
+    io.stdout(markdown(diff, range.spec, headName));
+  } else {
+    io.stdout(text(diff, range.spec, headName));
+  }
+  await writeJobSummary(markdown(diff, range.spec, headName), io);
+  return 0;
+}
+
+/**
+ * `A..B` compares A with B; `A...B` compares where B branched off A with B, like a pull
+ * request; `A` alone compares A with the working tree. An empty side of `..` or `...`
+ * means HEAD, as in git.
+ */
+async function parseRange(spec: string, dir: string): Promise<Range> {
+  const threeDots = spec.indexOf('...');
+  if (threeDots >= 0) {
+    const from = spec.slice(0, threeDots) || 'HEAD';
+    const head = spec.slice(threeDots + 3) || 'HEAD';
+    return { spec, base: await mergeBase(dir, from, head), head };
+  }
+  const twoDots = spec.indexOf('..');
+  if (twoDots >= 0) {
+    return {
+      spec,
+      base: spec.slice(0, twoDots) || 'HEAD',
+      head: spec.slice(twoDots + 2) || 'HEAD',
+    };
+  }
+  return { spec, base: spec };
+}
+
+function outputFormat(values: { format?: string | undefined; json?: boolean | undefined }): Format {
+  if (values.json && values.format !== undefined && values.format !== 'json') {
+    throw new UsageError(`--json and --format ${values.format} contradict each other.`);
+  }
+  const format = values.format ?? (values.json ? 'json' : 'text');
+  if (!(FORMATS as readonly string[]).includes(format)) {
+    throw new UsageError(`Unknown format "${format}". Use one of: ${FORMATS.join(', ')}.`);
+  }
+  return format as Format;
+}
+
+// ---------------------------------------------------------------------------- text
+
+const MARK = { added: '+', removed: '-', modified: '~' } as const;
+
+function text(diff: ArchitectureDiff, spec: string, headName: string): string {
+  if (diff.diagrams.length === 0) return `No architecture changes between ${spec} and ${headName}.`;
+
+  const lines: string[] = [];
+  for (const diagram of diff.diagrams) {
+    const renamed = diagram.previousTitle === undefined ? '' : ` (was "${diagram.previousTitle}")`;
+    const head = `${MARK[diagram.status]} ${diagram.title}${renamed}  ${diagram.path}`;
+    const model = diagram.model;
+    if (!model) {
+      lines.push(`${head}: no model (${diagram.unsupported ?? 'unsupported'})`);
+    } else if (diagram.status !== 'modified') {
+      lines.push(`${head}: ${modelSize(diagram)}`);
+    } else if (isEmptyModelDiff(model)) {
+      lines.push(`${head}: no model changes`);
+    } else {
+      lines.push(head, ...modelLines(model).map((line) => `    ${line}`));
+    }
+  }
+  return [...lines, '', summary(diff)].join('\n');
+}
+
+function modelLines(model: ModelDiff): string[] {
+  return [
+    ...model.elements.added.map((e) => `+ ${elementText(e)}`),
+    ...model.elements.removed.map((e) => `- ${elementText(e)}`),
+    ...model.elements.changed.map(
+      (c) => `~ ${c.element.label}: ${c.changes.map(changeText).join(', ')}`,
+    ),
+    ...model.relations.added.map((r) => `+ ${relationText(r)}`),
+    ...model.relations.removed.map((r) => `- ${relationText(r)}`),
+    ...model.relations.changed.map(
+      (c) =>
+        `~ ${c.relation.fromLabel} → ${c.relation.toLabel}: ${c.changes.map(changeText).join(', ')}`,
+    ),
+  ];
+}
+
+function elementText(element: DiffElement): string {
+  return element.kind === 'element' ? element.label : `${element.label} (${element.kind})`;
+}
+
+function relationText(relation: DiffRelation): string {
+  const label = relation.label === undefined ? '' : `: "${relation.label}"`;
+  return `${relation.fromLabel} → ${relation.toLabel}${label}`;
+}
+
+function changeText(change: FieldChange): string {
+  const show = (value: string | undefined) => (value === undefined ? '(none)' : `"${value}"`);
+  return `${change.field} ${show(change.before)} → ${show(change.after)}`;
+}
+
+/** Elements and relations of an added or removed diagram. */
+function modelSize(diagram: DiagramDiff): string {
+  const model = diagram.model as ModelDiff;
+  const side = diagram.status === 'added' ? 'added' : 'removed';
+  return `${plural(model.elements[side].length, 'element')}, ${plural(model.relations[side].length, 'relation')}`;
+}
+
+function summary(diff: ArchitectureDiff): string {
+  const count = (status: DiagramDiff['status']) =>
+    diff.diagrams.filter((diagram) => diagram.status === status).length;
+  const diagrams = `${plural(diff.diagrams.length, 'diagram')} changed (${count('added')} added, ${count('removed')} removed, ${count('modified')} modified)`;
+  const elements = `elements: ${diff.elements.added.length} new, ${diff.elements.removed.length} gone`;
+  const relations = `relations: ${diff.relations.added.length} new, ${diff.relations.removed.length} gone`;
+  return `${diagrams}; across the project, ${elements}, ${relations}.`;
+}
+
+function plural(n: number, word: string): string {
+  return `${n} ${word}${n === 1 ? '' : 's'}`;
+}
+
+// ------------------------------------------------------------------------ markdown
+
+/** Changes listed per diagram in Markdown; the rest are counted. Comments are limited too. */
+const MARKDOWN_CHANGE_LIMIT = 30;
+
+function markdown(diff: ArchitectureDiff, spec: string, headName: string): string {
+  const title = '### archtrail diff';
+  const range = `\`${code(spec)}\``;
+  if (diff.diagrams.length === 0) {
+    return `${title}\n\nNo architecture changes between ${range} and ${mdText(headName)}.`;
+  }
+
+  const sections = diff.diagrams.map((diagram) => {
+    const renamed =
+      diagram.previousTitle === undefined ? '' : ` (was "${mdText(diagram.previousTitle)}")`;
+    const head = `**${mdText(diagram.title)}**${renamed} · \`${code(diagram.path)}\` · ${diagram.status}`;
+    const model = diagram.model;
+    if (!model) return `${head}\n\nNo model: ${mdText(diagram.unsupported ?? 'unsupported')}.`;
+    if (diagram.status !== 'modified') return `${head}\n\n${modelSize(diagram)}.`;
+    if (isEmptyModelDiff(model))
+      return `${head}\n\nNo model changes: layout, style or comments only.`;
+    const items = markdownItems(model);
+    const shown = items.slice(0, MARKDOWN_CHANGE_LIMIT).map((item) => `- ${item}`);
+    if (items.length > MARKDOWN_CHANGE_LIMIT) {
+      shown.push(`- …and ${items.length - MARKDOWN_CHANGE_LIMIT} more`);
+    }
+    return `${head}\n\n${shown.join('\n')}`;
+  });
+
+  return [title, `Comparing ${range} with ${mdText(headName)}.`, ...sections, summary(diff)].join(
+    '\n\n',
+  );
+}
+
+function markdownItems(model: ModelDiff): string[] {
+  const element = (e: DiffElement) =>
+    `**${mdText(e.label)}**${e.kind === 'element' ? '' : ` (${e.kind})`}`;
+  const ends = (r: DiffRelation) => `**${mdText(r.fromLabel)}** → **${mdText(r.toLabel)}**`;
+  const relation = (r: DiffRelation) =>
+    `${ends(r)}${r.label === undefined ? '' : `: “${mdText(r.label)}”`}`;
+  const change = (c: FieldChange) => {
+    const show = (value: string | undefined) =>
+      value === undefined ? '_none_' : `“${mdText(value)}”`;
+    return `${c.field} ${show(c.before)} → ${show(c.after)}`;
+  };
+  return [
+    ...model.elements.added.map((e) => `Added ${element(e)}`),
+    ...model.elements.removed.map((e) => `Removed ${element(e)}`),
+    ...model.elements.changed.map(
+      (c) => `Changed ${element(c.element)}: ${c.changes.map(change).join(', ')}`,
+    ),
+    ...model.relations.added.map((r) => `Added ${relation(r)}`),
+    ...model.relations.removed.map((r) => `Removed ${relation(r)}`),
+    ...model.relations.changed.map(
+      (c) => `Changed ${ends(c.relation)}: ${c.changes.map(change).join(', ')}`,
+    ),
+  ];
+}
+
+/** Escapes text for Markdown, so a label cannot add links, emphasis or HTML. */
+function mdText(value: string): string {
+  return value.replace(/[\\`*_[\]<>|#~!]/g, '\\$&').replace(/\r?\n/g, ' ');
+}
+
+/** Text inside a code span: backticks cannot be escaped there. */
+function code(value: string): string {
+  return value.replaceAll('`', "'");
+}

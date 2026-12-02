@@ -112,14 +112,14 @@ type SourceValues = {
 };
 
 /**
- * Loads the config file, resolves the diagrams directory and PlantUML renderer, and
- * discovers the diagrams. Shared by every command that reads diagrams.
+ * Loads the config file and resolves the diagrams directory: the positional argument,
+ * else `source` in the config file, else {@link DEFAULT_SOURCE_DIR}.
  */
-export async function loadProject(
-  values: SourceValues,
+export async function loadSource(
+  values: Pick<SourceValues, 'config'>,
   positionals: string[],
   io: CliIo,
-): Promise<Project> {
+): Promise<{ config: ArchtrailConfig | undefined; sourceDir: string }> {
   if (positionals.length > 1) {
     throw new UsageError(`Expected at most one diagrams directory, got: ${positionals.join(' ')}`);
   }
@@ -131,7 +131,19 @@ export async function loadProject(
     (positionals[0] === undefined ? undefined : resolve(io.cwd, positionals[0])) ??
     config?.source ??
     resolve(io.cwd, DEFAULT_SOURCE_DIR);
+  return { config, sourceDir };
+}
 
+/**
+ * Loads the config file, resolves the diagrams directory and PlantUML renderer, and
+ * discovers the diagrams. Shared by every command that reads diagrams.
+ */
+export async function loadProject(
+  values: SourceValues,
+  positionals: string[],
+  io: CliIo,
+): Promise<Project> {
+  const { config, sourceDir } = await loadSource(values, positionals, io);
   const choice = chooseRenderer(values, config, io);
   const renderer = choice && plantUmlRenderer(choice, values, config);
   const cacheDir = renderer ? renderCacheDir(values, config, io) : undefined;
