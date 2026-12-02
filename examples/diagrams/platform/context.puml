@@ -16,6 +16,7 @@ rectangle "Commerce Platform" {
   queue "Order Events" as Events
   database "Orders DB" as OrdersDB
   database "Ledger" as Ledger
+  component "Audit Service" as Audit
 }
 
 cloud "Payment Provider" as PSP
@@ -31,6 +32,7 @@ Orders --> OrdersDB
 Orders --> Events : publishes
 Events --> Notifications : consumes
 Payments --> Ledger
-Payments --> PSP
+Payments --> PSP : charges
+Payments --> Audit : records
 Notifications --> Email
 @enduml

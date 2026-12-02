@@ -13,7 +13,8 @@ flowchart LR
     end
 
     orders --> db[(PostgreSQL)]
-    orders -- order events --> kafka[[Kafka]]
+    orders -- publishes --> kafka[[Kafka]]
+    payments --> audit[Audit Service]
     kafka --> notifications
     payments --> ledger[(Ledger)]
     payments --> psp{{Payment Provider}}
