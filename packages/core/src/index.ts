@@ -1,4 +1,13 @@
 export {
+  CODEOWNERS_FILES,
+  type CodeOwners,
+  type CodeOwnersRule,
+  ownersOf,
+  parseCodeOwners,
+  readCodeOwners,
+  repoRelative,
+} from './codeowners.js';
+export {
   DEFAULT_DECISION_DIRS,
   type Decision,
   mentionedElements,
@@ -33,7 +42,7 @@ export {
   type RevisionOptions,
 } from './discover.js';
 export { extractModel } from './extract.js';
-export { mergeBase } from './git.js';
+export { type Commit, listCommits, mergeBase } from './git.js';
 export { compileIgnore } from './glob.js';
 export {
   type DiagramHistory,
@@ -89,6 +98,7 @@ export {
   type RelationOccurrence,
 } from './project-model.js';
 export { type RepositoryInfo, readRepositoryInfo, toWebUrl } from './repository.js';
+export { findTicketKeys, isTicketKey, type TicketOptions, ticketUrl } from './tickets.js';
 export type { DiagramFormat, DiagramMetadata, DiagramSource } from './types.js';
 export {
   type IssueSeverity,

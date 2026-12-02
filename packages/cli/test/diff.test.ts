@@ -236,3 +236,48 @@ describe('diff', () => {
     expect(await main(['diff', 'main', '--from-json', 'bad.json'], io())).toBe(2);
   });
 });
+
+describe('diff for review', () => {
+  it('names owners, other diagrams the change reaches, and linked tickets', async () => {
+    await mkdir(join(cwd, '.github'), { recursive: true });
+    await writeFile(join(cwd, '.github/CODEOWNERS'), '/docs/architecture/shop.mmd @acme/shop\n');
+    await write('architecture.yml', 'diagrams:\n  new.mmd:\n    owner: billing-team\n');
+    await write('overview.mmd', 'flowchart LR\n  api[Orders API] --> fraud[Fraud Check]\n');
+    await writeFile(
+      join(cwd, 'archtrail.config.yml'),
+      'tickets:\n  url: https://acme.atlassian.net/browse/{key}\n  projects: [PAY]\n',
+    );
+    commit('PAY-12: overview\n\nAlso OPS-3, which is another project.');
+
+    const args = ['diff', 'main...feature', '-f', 'markdown', '--ticket-text', 'PAY-40 title'];
+    expect(await main(args, io())).toBe(0);
+    const text = out.join('\n');
+    expect(text).toContain(
+      'Tickets: [PAY-12](https://acme.atlassian.net/browse/PAY-12), [PAY-40](https://acme.atlassian.net/browse/PAY-40)',
+    );
+    expect(text).toContain(
+      '**shop** · `shop.mmd` · modified\n\nOwners: @acme/shop  \nAlso shown in **overview**: Fraud Check',
+    );
+    expect(text).toContain('**new** · `new.mmd` · added\n\nOwners: billing-team');
+    expect(text).not.toContain('OPS-3');
+
+    out = [];
+    await main(['diff', 'main...feature', '--json'], io());
+    expect(JSON.parse(out.join('\n')).tickets).toEqual(['PAY-12', 'OPS-3']);
+  });
+
+  it('keeps labels from mentioning anyone', async () => {
+    await write('new.mmd', 'flowchart LR\n  x["@everyone ping"] --> y[Ledger]\n');
+    expect(await main(['diff', 'feature', '-f', 'markdown'], io())).toBe(0);
+    expect(out.join('\n')).toContain('**@​everyone ping**');
+  });
+
+  it('refuses tickets that are not issue keys in a saved diff', async () => {
+    await main(['diff', 'main..feature', '--json'], io());
+    const saved = JSON.parse(out.join('\n'));
+    saved.tickets = ['PAY-1](https://evil.example)'];
+    await writeFile(join(cwd, 'diff.json'), JSON.stringify(saved));
+    expect(await main(['diff', '--from-json', 'diff.json', '-f', 'markdown'], io())).toBe(2);
+    expect(err.join('\n')).toContain('tickets[0] is not an issue key');
+  });
+});

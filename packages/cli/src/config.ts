@@ -34,6 +34,8 @@ export interface ArchtrailConfig {
   metadata?: { required?: MetadataField[] };
   /** Directory of Architecture Decision Records, or `false` to leave them out. */
   decisions?: string | false;
+  /** Issue keys in commit messages and pull request titles, linked in diffs and reports. */
+  tickets?: { url: string; projects?: string[] };
 }
 
 /**
@@ -109,6 +111,7 @@ export function validateConfig(data: unknown, file: string): ArchtrailConfig {
       'cache',
       'metadata',
       'decisions',
+      'tickets',
     ],
     '',
     fail,
@@ -201,6 +204,31 @@ export function validateConfig(data: unknown, file: string): ArchtrailConfig {
     else if (typeof root.cache === 'string' && root.cache.trim() !== '') {
       config.cache = resolve(base, root.cache);
     } else fail('"cache" must be a directory or false');
+  }
+
+  if (root.tickets !== undefined) {
+    const tickets = record(root.tickets, '"tickets"', fail);
+    checkKeys(tickets, ['url', 'projects'], 'tickets.', fail);
+    const url = string(tickets.url, 'tickets.url', fail);
+    if (url === undefined || !/^https?:\/\/[^\s]+$/.test(url) || !/\{(key|number)\}/.test(url)) {
+      fail(
+        '"tickets.url" must be an http(s) URL with {key}, e.g. https://acme.atlassian.net/browse/{key}',
+      );
+    }
+    const projects = tickets.projects;
+    if (
+      projects !== undefined &&
+      (!Array.isArray(projects) ||
+        projects.some((p) => typeof p !== 'string' || !/^[A-Za-z][A-Za-z\d_]{1,19}$/.test(p)))
+    ) {
+      fail('"tickets.projects" must be a list of project keys, e.g. [PAY, OPS]');
+    }
+    config.tickets = {
+      url: url as string,
+      ...(projects !== undefined && {
+        projects: (projects as string[]).map((p) => p.toUpperCase()),
+      }),
+    };
   }
 
   if (root.decisions !== undefined) {

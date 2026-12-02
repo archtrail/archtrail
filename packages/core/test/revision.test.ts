@@ -3,7 +3,12 @@ import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { discoverProject, discoverProjectAtRevision, mergeBase } from '../src/index.js';
+import {
+  discoverProject,
+  discoverProjectAtRevision,
+  listCommits,
+  mergeBase,
+} from '../src/index.js';
 
 let root: string;
 
@@ -111,5 +116,25 @@ describe('mergeBase', () => {
     commit('on main');
 
     expect(await mergeBase(root, 'main', 'feature')).toBe(start);
+  });
+});
+
+describe('listCommits', () => {
+  it('lists what head has and base has not, newest first, optionally for some paths', async () => {
+    await write('a.txt', '1');
+    const base = commit('first');
+    await write('docs/a.mmd', 'flowchart LR\n  a --> b');
+    commit('PAY-1: add a diagram\n\nWith a body.');
+    await write('b.txt', '2');
+    commit('unrelated');
+
+    const commits = await listCommits(root, base, 'HEAD');
+    expect(commits.map((c) => [c.message, c.author])).toEqual([
+      ['unrelated', 'Ada'],
+      ['PAY-1: add a diagram\n\nWith a body.', 'Ada'],
+    ]);
+    expect(commits[0]?.sha).toMatch(/^[0-9a-f]{40}$/);
+    expect(commits[0]?.date).toMatch(/^\d{4}-\d{2}-\d{2}T/);
+    expect((await listCommits(root, base, 'HEAD', { paths: ['docs'] })).length).toBe(1);
   });
 });

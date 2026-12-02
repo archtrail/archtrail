@@ -9,6 +9,7 @@ import type {
   ModelDiff,
   RelationChange,
 } from '@archtrail/core';
+import { isTicketKey } from '@archtrail/core';
 import type { DiagramImages } from './diff-images.js';
 import { UsageError } from './io.js';
 
@@ -19,6 +20,8 @@ export interface SavedDiff extends Omit<ArchitectureDiff, 'diagrams'> {
   base: string;
   head: string | null;
   diagrams: (DiagramDiff & { images?: DiagramImages })[];
+  /** Issue keys found in the commit messages of the range. */
+  tickets?: string[];
 }
 
 const KINDS: readonly ElementKind[] = [
@@ -40,6 +43,7 @@ const RELATION_FIELDS = ['label', 'technology'] as const;
 const IMAGE_FILE = /^[\w.-]{1,200}\.(before|after)\.svg$/;
 const MAX_TEXT = 1000;
 const MAX_ITEMS = 10_000;
+const MAX_TICKETS = 200;
 
 /**
  * Reads a diff saved as JSON, keeping only the fields archtrail writes and checking each
@@ -92,11 +96,21 @@ export function parseSavedDiff(source: string, name: string): SavedDiff {
   const elements = object(root.elements, 'elements', fail);
   const relations = object(root.relations, 'relations', fail);
   const head = root.head === null ? null : text(root.head, 'head', fail);
+  let tickets: string[] | undefined;
+  if (root.tickets !== undefined) {
+    tickets = list(root.tickets, 'tickets', fail).map((value, i) => {
+      if (typeof value !== 'string' || !isTicketKey(value))
+        fail(`tickets[${i}]`, 'is not an issue key');
+      return value as string;
+    });
+    if (tickets.length > MAX_TICKETS) fail('tickets', `has more than ${MAX_TICKETS} keys`);
+  }
   return {
     range: text(root.range, 'range', fail),
     base: text(root.base, 'base', fail),
     head,
     diagrams,
+    ...(tickets && { tickets }),
     elements: {
       added: list(elements.added, 'elements.added', fail).map((e, i) =>
         element(e, `elements.added[${i}]`, fail),

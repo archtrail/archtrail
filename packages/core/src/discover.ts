@@ -1,6 +1,14 @@
 import type { Dirent } from 'node:fs';
 import { readdir, readFile } from 'node:fs/promises';
 import { join } from 'node:path';
+import {
+  CODEOWNERS_FILES,
+  type CodeOwnersRule,
+  ownersOf,
+  parseCodeOwners,
+  readCodeOwners,
+  repoRelative,
+} from './codeowners.js';
 import { Git, resolveCommit } from './git.js';
 import { compileIgnore } from './glob.js';
 import { createIdentity, type ElementIdentity } from './identity.js';
@@ -28,6 +36,11 @@ export interface DiscoverOptions {
    * `drafts`, `*.wip.puml`, `legacy/**`. See {@link compileIgnore} for the syntax.
    */
   ignore?: readonly string[];
+  /**
+   * Take the owner of diagrams that have none in `architecture.yml` or front matter from
+   * the repository's CODEOWNERS file. @defaultValue `true`
+   */
+  codeOwners?: boolean;
 }
 
 export interface DiscoveredProject {
@@ -57,9 +70,30 @@ export async function discoverProject(
 ): Promise<DiscoveredProject> {
   const filter = fileFilter(options);
   const { diagramFiles, metadataFiles } = await listFiles(rootDir, filter);
-  return assembleProject(diagramFiles, metadataFiles, (file) =>
+  const project = await assembleProject(diagramFiles, metadataFiles, (file) =>
     readFile(join(rootDir, file), 'utf8'),
   );
+  if (options.codeOwners !== false) {
+    const found = await readCodeOwners(rootDir);
+    if (found) {
+      const prefix = repoRelative(found.root, rootDir);
+      applyCodeOwners(project.diagrams, found.codeOwners.rules, prefix === '' ? '' : `${prefix}/`);
+    }
+  }
+  return project;
+}
+
+/** Diagrams without an owner get the owners CODEOWNERS gives their file, space-separated. */
+function applyCodeOwners(
+  diagrams: DiagramSource[],
+  rules: readonly CodeOwnersRule[],
+  prefix: string,
+): void {
+  for (const diagram of diagrams) {
+    if (diagram.metadata?.owner !== undefined) continue;
+    const owners = ownersOf(rules, prefix + diagram.path);
+    if (owners.length > 0) diagram.metadata = { ...diagram.metadata, owner: owners.join(' ') };
+  }
 }
 
 export interface RevisionOptions extends DiscoverOptions {
@@ -106,11 +140,17 @@ export async function discoverProjectAtRevision(
   const wanted = [...diagramFiles, ...metadataFiles];
   const contents = await git.blobs(wanted.map((path) => objects.get(path) ?? ''));
   const byPath = new Map(wanted.map((path, i) => [path, contents[i] ?? '']));
-  return assembleProject(
+  const project = await assembleProject(
     diagramFiles.sort(byCodeUnit),
     metadataFiles.sort(byCodeUnit),
     async (file) => byPath.get(file) ?? '',
   );
+  if (options.codeOwners !== false) {
+    const files = await git.blobs(CODEOWNERS_FILES.map((file) => `${commit}:${file}`));
+    const content = files.find((file) => file !== undefined);
+    if (content !== undefined) applyCodeOwners(project.diagrams, parseCodeOwners(content), prefix);
+  }
+  return project;
 }
 
 async function assembleProject(
