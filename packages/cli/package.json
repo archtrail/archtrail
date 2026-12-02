@@ -1,6 +1,6 @@
 {
   "name": "@archtrail/cli",
-  "version": "0.2.1",
+  "version": "0.3.0",
   "description": "Command-line interface for archtrail: build a static site from architecture diagrams kept as code.",
   "license": "Apache-2.0",
   "type": "module",

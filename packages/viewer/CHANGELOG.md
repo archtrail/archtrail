@@ -1,5 +1,32 @@
 # @archtrail/viewer
 
+## 0.3.0
+
+### Minor Changes
+
+- 390b729: Architecture Decision Records in the MADR and adr-tools formats are shown in the site: a page per record, a list of them, a Decisions panel (`d`) on the diagrams a record links to or whose elements it names, and a Decisions section on element pages. archtrail finds them in `.adr-dir`, `docs/adr`, `docs/decisions` and similar directories, or where `--decisions` or `decisions` in the config file says. `architecture.json` lists them with the diagrams and elements they are about, and `validate` warns about front matter that names diagrams that do not exist. New in core: `readDecisions`, `parseDecision`, `mentionedElements`.
+- bc57d3a: `architecture.json` now carries the model: every element and relation, merged across diagrams (declared synonyms included), with the diagrams and lines they come from, and per diagram the keys of its elements or why it has no model. A JSON Schema describes the file; it ships as `@archtrail/core/schema.json` and every manifest points to it in `$schema`. New in core: `buildProjectModel`. New `buildSite` option: `identity`.
+- 32b477f: PlantUML diagrams may no longer read URLs or files outside the project while they render, so a pull request from a fork cannot make CI read its files or call out. `!include` of the standard library and of relative paths inside the project still works. URLs and absolute paths are refused unless a prefix is allowed with `allowIncludes` in the config file or `--allow-include`; `validate` reports them as `plantuml-file-access` errors. The jar now runs in PlantUML's `ALLOWLIST` security profile, from the project directory. New in core: `plantUmlFileAccess`, `describeFileAccess`. New in viewer: `includeRoot` and `allowUrls` options of `javaPlantUmlRenderer`.
+- 58fdb86: The site now has a page per element (`e/<key>.html`): the diagrams it appears in, with the line and the name it has there, its owners, domains and tags, and every relation to and from it. `elements.html` lists all elements by kind. The index search also matches element names and lists the matching elements, new filters narrow diagrams by owner, domain and tag, and both are kept in the URL so results can be linked. Diagram pages get an elements panel (`e`) linking to each element's page.
+- 485130a: The site has tabs for Diagrams, Elements and Decisions, with their counts, when it has more than diagrams. Element and decision pages link back to their list, and their header search opens it, filtered. `elements.html` shows elements as cards with a search and a kind filter, `decisions.html` gets a search, and both keep them in the URL. The index search still finds diagrams by the elements they draw, and links to the same search on the elements page instead of listing elements itself. `/` focuses the search on every page.
+- f5d1f3d: `archtrail diff --images <dir>` writes before and after images of each changed diagram, marked like a revised drawing: what did not change fades, added elements are framed and tagged NEW, changed ones CHANGED, removed ones REMOVED on the before image, and changed relations are redrawn in the accent colour. Works on PlantUML and Mermaid SVG. New in viewer: `markSvg`. New in core: `diagramMarks`.
+
+### Patch Changes
+
+- de6acee: Marks on diagrams wider than 800 units grow with them, so tags stay readable when a wide diagram is shown scaled down.
+- Updated dependencies [390b729]
+- Updated dependencies [850b4d3]
+- Updated dependencies [bc57d3a]
+- Updated dependencies [ec7ec64]
+- Updated dependencies [f59a100]
+- Updated dependencies [9926431]
+- Updated dependencies [2905365]
+- Updated dependencies [32b477f]
+- Updated dependencies [f6ffb1d]
+- Updated dependencies [cedaa81]
+- Updated dependencies [f5d1f3d]
+  - @archtrail/core@0.3.0
+
 ## 0.2.1
 
 ### Patch Changes
