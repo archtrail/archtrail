@@ -348,6 +348,42 @@ The workflow written by `archtrail init` already does this.
 
 With `--no-mermaid`, Mermaid diagrams are not rendered, only checked for a known diagram type.
 
+## `archtrail report [<from>..<to>] [dir]`
+
+An audit trail of the architecture, as evidence for ISO 27001, SOC 2, DORA or NIS2 audits: for each diagram, every change to its model with its commit, author and date, the pull request it came in, who approved it, the tickets it names, its owners and the decisions linked to it.
+
+| Range        | Covers                                      |
+| ------------ | ------------------------------------------- |
+| _(none)_     | the whole history of `HEAD`                 |
+| `v1.0..v2.0` | what `v2.0` changed since `v1.0`: a release |
+| `v1.0..`     | since `v1.0`, up to `HEAD`                  |
+
+```markdown
+## Checkout sequence
+
+`payments/checkout.md` · owners: @acme/payments
+
+Decisions: Screen every order for fraud (Accepted)
+
+| Date       | Change                  | Commit                           | Author | Pull request             | Approved by | Tickets |
+| ---------- | ----------------------- | -------------------------------- | ------ | ------------------------ | ----------- | ------- |
+| 2026-11-30 | +1 element, +1 relation | `4f2a9c1` Merge pull request #42 | Ada    | [#42](…) Fraud screening | bob, carol  | PAY-12  |
+```
+
+Only the commits of the branch itself count (`git log --first-parent`), so a merged pull request is one change. The full history is needed: in GitHub Actions, check out with `fetch-depth: 0`.
+
+With `GITHUB_TOKEN` and `GITHUB_REPOSITORY` set, as in GitHub Actions, pull requests and approvals come from the GitHub API (the token needs `pull-requests: read`); an approver is someone whose last review approved. Without them, pull request numbers are read from merge commit messages (`Merge pull request #12 …`, `Title (#12)`) and approvals are left out, which the report says. Tickets are listed when the config file sets `tickets.url`, from the commit message, the pull request title and, for a merge commit, the commits it brought.
+
+| Option                | Description                                       |
+| --------------------- | ------------------------------------------------- |
+| `-f`, `--format`      | `markdown` (default) or `json`                    |
+| `-o`, `--out <file>`  | Write the report to a file                        |
+| `--repo <owner/name>` | GitHub repository, instead of `GITHUB_REPOSITORY` |
+| `--no-github`         | Do not call the GitHub API                        |
+| `--decisions <dir>`   | Architecture Decision Records, as for `build`     |
+
+The [archtrail Action](https://github.com/archtrail/action) attaches the report to every GitHub Release, covering the changes since the previous release.
+
 ## Exit codes
 
 | Code | Meaning                                                                                                             |

@@ -110,6 +110,8 @@ export async function mergeBase(
 /** A commit, as {@link listCommits} reads it. */
 export interface Commit {
   sha: string;
+  /** Parent hashes; the first is the branch the commit was made on. */
+  parents: string[];
   author: string;
   /** Author date, ISO 8601. */
   date: string;
@@ -117,24 +119,38 @@ export interface Commit {
   message: string;
 }
 
+export interface ListCommitsOptions {
+  /** @defaultValue `'git'` */
+  gitBinary?: string;
+  /** Only commits that change these paths (relative to `dir`). */
+  paths?: readonly string[];
+  /**
+   * Only the commits of `head`'s own branch: a merged pull request is its merge commit,
+   * not every commit it brought. @defaultValue `false`
+   */
+  firstParent?: boolean;
+}
+
 /**
  * The commits reachable from `head` but not from `base`, newest first, as
- * `git log base..head` lists them. Run in `dir`, a directory of the repository.
- * With `paths`, only commits that touch them.
+ * `git log base..head` lists them; without `base`, all of `head`'s history.
+ * Run in `dir`, a directory of the repository.
  */
 export async function listCommits(
   dir: string,
-  base: string,
+  base: string | undefined,
   head: string,
-  options: { gitBinary?: string; paths?: readonly string[] } = {},
+  options: ListCommitsOptions = {},
 ): Promise<Commit[]> {
   const git = new Git(options.gitBinary ?? 'git', dir);
-  const [from, to] = [await resolveCommit(git, base), await resolveCommit(git, head)];
+  const to = await resolveCommit(git, head);
+  const range = base === undefined ? to : `${await resolveCommit(git, base)}..${to}`;
   // Fields end with US (0x1f), commits with RS (0x1e): neither appears in a commit message.
   const output = await git.text([
     'log',
-    '--format=%H%x1f%an%x1f%aI%x1f%B%x1e',
-    `${from}..${to}`,
+    '--format=%H%x1f%P%x1f%an%x1f%aI%x1f%B%x1e',
+    ...(options.firstParent ? ['--first-parent'] : []),
+    range,
     '--',
     ...(options.paths ?? []),
   ]);
@@ -143,7 +159,13 @@ export async function listCommits(
     .map((entry) => entry.replace(/^\n/, ''))
     .filter((entry) => entry !== '')
     .map((entry) => {
-      const [sha = '', author = '', date = '', message = ''] = entry.split('\x1f');
-      return { sha, author, date, message: message.trim() };
+      const [sha = '', parents = '', author = '', date = '', message = ''] = entry.split('\x1f');
+      return {
+        sha,
+        parents: parents.split(' ').filter(Boolean),
+        author,
+        date,
+        message: message.trim(),
+      };
     });
 }

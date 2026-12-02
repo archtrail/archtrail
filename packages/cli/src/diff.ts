@@ -19,6 +19,7 @@ import {
 import { type DiagramImages, writeDiffImages } from './diff-images.js';
 import { writeJobSummary } from './github.js';
 import { type CliIo, UsageError } from './io.js';
+import { code, mdText, mention, plural } from './markdown-text.js';
 import {
   createRenderers,
   DEFAULT_SOURCE_DIR,
@@ -326,10 +327,6 @@ function summary(diff: ArchitectureDiff): string {
   return `${diagrams}; across the project, ${elements}, ${relations}.`;
 }
 
-function plural(n: number, word: string): string {
-  return `${n} ${word}${n === 1 ? '' : 's'}`;
-}
-
 // ------------------------------------------------------------------------ markdown
 
 /** Changes listed per diagram in Markdown; the rest are counted. Comments are limited too. */
@@ -392,22 +389,15 @@ function markdown(
 function ownershipLines(ownership: DiagramOwnership | undefined): string {
   if (!ownership) return '';
   const lines: string[] = [];
-  if (ownership.owners.length > 0) lines.push(`Owners: ${ownership.owners.map(owner).join(' ')}`);
+  if (ownership.owners.length > 0) lines.push(`Owners: ${ownership.owners.map(mention).join(' ')}`);
   if (ownership.alsoIn.length > 0) {
     const others = ownership.alsoIn.map((other) => {
-      const who = other.owners.length > 0 ? ` (${other.owners.map(owner).join(' ')})` : '';
+      const who = other.owners.length > 0 ? ` (${other.owners.map(mention).join(' ')})` : '';
       return `**${mdText(other.title)}**${who}: ${other.elements.map(mdText).join(', ')}`;
     });
     lines.push(`Also shown in ${others.join('; ')}`);
   }
   return lines.join('  \n');
-}
-
-/** A GitHub user or team stays a mention; anything else is plain text. */
-function owner(value: string): string {
-  return /^@[A-Za-z\d](?:[A-Za-z\d-]{0,38})(?:\/[A-Za-z\d._-]{1,100})?$/.test(value)
-    ? value
-    : mdText(value);
 }
 
 function diagramBody(diagram: DiagramDiff): string {
@@ -468,20 +458,4 @@ function markdownItems(model: ModelDiff): string[] {
       (c) => `Changed ${ends(c.relation)}: ${c.changes.map(change).join(', ')}`,
     ),
   ];
-}
-
-/**
- * Escapes text for Markdown, so a label cannot add links, emphasis or HTML, nor mention
- * anyone: a zero-width space after `@` keeps GitHub from notifying whom it names.
- */
-function mdText(value: string): string {
-  return value
-    .replace(/[\\`*_[\]<>|#~!]/g, '\\$&')
-    .replace(/@(?=[A-Za-z\d])/g, '@​')
-    .replace(/\r?\n/g, ' ');
-}
-
-/** Text inside a code span: backticks cannot be escaped there. */
-function code(value: string): string {
-  return value.replaceAll('`', "'");
 }
