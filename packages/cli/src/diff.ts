@@ -29,6 +29,7 @@ import {
 } from './options.js';
 import { type DiagramOwnership, type ReviewContext, reviewContext } from './review.js';
 import { parseSavedDiff } from './saved-diff.js';
+import { checkStrict, type StrictViolation } from './strict.js';
 
 export const DIFF_HELP = `Usage: archtrail diff <base>[..<head>] [dir] [options]
 
@@ -62,6 +63,8 @@ Options:
       --ticket-text <text>
                        More text to find issue keys (PAY-123) in, such as the pull request
                        title; with tickets.url in the config file, Markdown links them
+      --strict         Exit with 1 when code marked by the strict rules of the config file
+                       changed without its diagrams
   -c, --config <file>  Config file (default: archtrail.config.yml, .yaml or .json in the
                        current directory, if present)
   -h, --help           Show this help
@@ -82,6 +85,7 @@ const DIFF_OPTIONS = {
   'images-url': { type: 'string' },
   'from-json': { type: 'string' },
   'ticket-text': { type: 'string', multiple: true },
+  strict: { type: 'boolean' },
 } as const;
 
 const FORMATS = ['text', 'json', 'markdown'] as const;
@@ -113,7 +117,7 @@ export async function diffCommand(args: string[], io: CliIo): Promise<number> {
     );
     const headName = saved.head ?? 'the working tree';
     if (format === 'json') io.stdout(JSON.stringify(saved, null, 2));
-    else if (format === 'text') io.stdout(text(saved, saved.range, headName));
+    else if (format === 'text') io.stdout(text(saved, saved.range, headName, saved.strict));
     else {
       // Owners and ticket links come from the files here (the default branch, when the
       // Action comments), and from the config file here, never from the saved diff.
@@ -126,7 +130,7 @@ export async function diffCommand(args: string[], io: CliIo): Promise<number> {
       });
       io.stdout(markdown(saved, saved.range, headName, imagesUrl, context));
     }
-    return 0;
+    return saved.strict && saved.strict.length > 0 ? 1 : 0;
   }
   const [spec, ...dirs] = positionals;
   if (spec === undefined) {
@@ -173,6 +177,17 @@ export async function diffCommand(args: string[], io: CliIo): Promise<number> {
   }
 
   const headName = range.head ?? 'the working tree';
+  let strict: StrictViolation[] | undefined;
+  if (values.strict) {
+    if (!config?.strict?.length) {
+      io.stderr('warning: --strict, but the config file has no strict rules: nothing to check.');
+    }
+    strict = await checkStrict(config?.strict ?? [], diff.diagrams, {
+      dir: sourceDir,
+      base: range.base,
+      head: range.head,
+    });
+  }
   const tickets = await ticketKeys(sourceDir, range, io);
   const context = await reviewContext(diff, {
     sourceDir,
@@ -194,18 +209,30 @@ export async function diffCommand(args: string[], io: CliIo): Promise<number> {
           ...diff,
           diagrams,
           tickets,
+          ...(strict && { strict }),
         },
         null,
         2,
       ),
     );
   } else if (format === 'markdown') {
-    io.stdout(markdown(withImages(diff, images), range.spec, headName, imagesUrl, context));
+    io.stdout(
+      markdown(
+        { ...withImages(diff, images), ...(strict && { strict }) },
+        range.spec,
+        headName,
+        imagesUrl,
+        context,
+      ),
+    );
   } else {
-    io.stdout(text(diff, range.spec, headName));
+    io.stdout(text(diff, range.spec, headName, strict));
   }
-  await writeJobSummary(markdown(diff, range.spec, headName, undefined, context), io);
-  return 0;
+  await writeJobSummary(
+    markdown({ ...diff, ...(strict && { strict }) }, range.spec, headName, undefined, context),
+    io,
+  );
+  return strict && strict.length > 0 ? 1 : 0;
 }
 
 /**
@@ -260,8 +287,19 @@ function outputFormat(values: { format?: string | undefined; json?: boolean | un
 
 const MARK = { added: '+', removed: '-', modified: '~' } as const;
 
-function text(diff: ArchitectureDiff, spec: string, headName: string): string {
-  if (diff.diagrams.length === 0) return `No architecture changes between ${spec} and ${headName}.`;
+function text(
+  diff: ArchitectureDiff,
+  spec: string,
+  headName: string,
+  strict?: readonly StrictViolation[],
+): string {
+  const failures = (strict ?? []).map(
+    (v) =>
+      `✗ strict: ${v.files.join(', ')} changed, but ${v.diagrams.length > 0 ? `no diagram in ${v.diagrams.join(', ')}` : 'no diagram'} did`,
+  );
+  if (diff.diagrams.length === 0) {
+    return [`No architecture changes between ${spec} and ${headName}.`, ...failures].join('\n');
+  }
 
   const lines: string[] = [];
   for (const diagram of diff.diagrams) {
@@ -278,7 +316,7 @@ function text(diff: ArchitectureDiff, spec: string, headName: string): string {
       lines.push(head, ...modelLines(model).map((line) => `    ${line}`));
     }
   }
-  return [...lines, '', summary(diff)].join('\n');
+  return [...lines, '', summary(diff), ...failures].join('\n');
 }
 
 function modelLines(model: ModelDiff): string[] {
@@ -334,7 +372,10 @@ const MARKDOWN_CHANGE_LIMIT = 30;
 
 /** A diagram diff with the images written for it, if any. */
 type DiagramWithImages = DiagramDiff & { images?: DiagramImages };
-type DiffWithImages = Omit<ArchitectureDiff, 'diagrams'> & { diagrams: DiagramWithImages[] };
+type DiffWithImages = Omit<ArchitectureDiff, 'diagrams'> & {
+  diagrams: DiagramWithImages[];
+  strict?: StrictViolation[];
+};
 
 function withImages(diff: ArchitectureDiff, images: Map<string, DiagramImages>): DiffWithImages {
   return {
@@ -358,8 +399,14 @@ function markdown(
   const tickets = context?.tickets.length
     ? `Tickets: ${context.tickets.map((t) => `[${t.key}](${t.url})`).join(', ')}`
     : '';
+  const strict = strictMarkdown(diff.strict);
   if (diff.diagrams.length === 0) {
-    return [title, `No architecture changes between ${range} and ${mdText(headName)}.`, tickets]
+    return [
+      title,
+      `No architecture changes between ${range} and ${mdText(headName)}.`,
+      strict,
+      tickets,
+    ]
       .filter(Boolean)
       .join('\n\n');
   }
@@ -377,12 +424,33 @@ function markdown(
   return [
     title,
     `Comparing ${range} with ${mdText(headName)}.`,
+    strict,
     tickets,
     ...sections,
     summary(diff),
   ]
     .filter(Boolean)
     .join('\n\n');
+}
+
+/** What strict mode found, as a warning block; empty when it found nothing. */
+function strictMarkdown(violations: readonly StrictViolation[] | undefined): string {
+  if (!violations?.length) return '';
+  const items = violations.map((v) => {
+    const files = v.files.slice(0, 5).map((file) => `\`${code(file)}\``);
+    if (v.files.length > 5) files.push(`and ${v.files.length - 5} more`);
+    const where =
+      v.diagrams.length > 0
+        ? `no diagram in ${v.diagrams.map((p) => `\`${code(p)}\``).join(', ')}`
+        : 'no diagram';
+    return `- ${files.join(', ')} changed, but ${where} did`;
+  });
+  return [
+    '> [!WARNING]',
+    '> **Strict mode:** code that the architecture describes changed without its diagrams. Update them, or explain in the pull request why they still hold.',
+    '',
+    ...items,
+  ].join('\n');
 }
 
 /** `Owners: @acme/payments` and the other diagrams the change reaches, one per line. */

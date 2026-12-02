@@ -21,3 +21,24 @@ describe('tickets in the config file', () => {
     expect(read({ url: 'https://x/{key}', token: 'x' })).toThrow('unknown key "tickets.token"');
   });
 });
+
+describe('strict in the config file', () => {
+  const file = '/repo/archtrail.config.yml';
+  it('reads rules, with one pattern or a list', () => {
+    expect(
+      validateConfig(
+        { strict: [{ code: 'services/pay', diagrams: ['pay/**'] }, { code: ['a', 'b'] }] },
+        file,
+      ).strict,
+    ).toEqual([{ code: ['services/pay'], diagrams: ['pay/**'] }, { code: ['a', 'b'] }]);
+  });
+  it('rejects bad rules', () => {
+    expect(() => validateConfig({ strict: { code: 'x' } }, file)).toThrow(
+      'list of { code, diagrams }',
+    );
+    expect(() => validateConfig({ strict: [{ diagrams: 'x' }] }, file)).toThrow('strict[0].code');
+    expect(() => validateConfig({ strict: [{ code: 'x', path: 'y' }] }, file)).toThrow(
+      'unknown key',
+    );
+  });
+});

@@ -169,3 +169,32 @@ export async function listCommits(
       };
     });
 }
+
+/**
+ * Files that differ between `base` and `head`, relative to the repository root, with
+ * forward slashes; without `head`, between `base` and the working tree, untracked files
+ * included. Renamed files count under both names. Run in `dir`, a directory of the
+ * repository.
+ */
+export async function changedFiles(
+  dir: string,
+  base: string,
+  head?: string,
+  options: { gitBinary?: string } = {},
+): Promise<string[]> {
+  const git = new Git(options.gitBinary ?? 'git', dir);
+  const from = await resolveCommit(git, base);
+  const to = head === undefined ? [] : [await resolveCommit(git, head)];
+  const split = (output: string) => output.split('\0').filter(Boolean);
+  const files = split(
+    await git.text(['diff', '--name-only', '-z', '--no-renames', from, ...to, '--']),
+  );
+  if (head === undefined) {
+    const root = (await git.text(['rev-parse', '--show-toplevel'])).trim();
+    const untracked = new Git(options.gitBinary ?? 'git', root);
+    files.push(
+      ...split(await untracked.text(['ls-files', '-z', '--others', '--exclude-standard'])),
+    );
+  }
+  return [...new Set(files)].sort();
+}

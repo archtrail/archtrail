@@ -139,6 +139,9 @@ metadata:
 decisions: docs/adr # Architecture Decision Records, or false
 tickets: # link issue keys in diffs
   url: https://acme.atlassian.net/browse/{key}
+strict: # code that must not change without its diagrams (diff --strict)
+  - code: services/payments
+    diagrams: payments/**
 ```
 
 - Paths in the file are relative to the file itself, so the result does not depend on where you run the command from.
@@ -302,6 +305,7 @@ $ archtrail diff origin/main...HEAD
 | `--images-url <url>`    | With `--format markdown`: show the images, published at `<url>` |
 | `--from-json <file>`    | Print a diff saved with `--format json` again, without git      |
 | `--ticket-text <text>`  | More text to find issue keys in, e.g. the pull request title    |
+| `--strict`              | Fail when code marked in `strict` changed without its diagrams  |
 | `-c`, `--config <file>` | Config file; `source` and `ignore` apply to both versions       |
 
 In GitHub Actions, the Markdown is also added to the job summary.
@@ -321,6 +325,19 @@ tickets:
 ```
 
 No API is called and no token is needed. With `--format json`, the keys found are in `tickets`. With `--from-json`, owners and links come from the files and config where the command runs, not from the saved diff: in the Action, the default branch's.
+
+### Strict mode
+
+Mark the code your diagrams describe in the config file:
+
+```yaml
+strict:
+  - code: services/payments # paths from the repository root; a directory covers all inside
+    diagrams: payments/** # from the diagrams directory; leave out for "any diagram"
+  - code: ["libs/ledger/**/*.ts", "schema/*.sql"]
+```
+
+`archtrail diff --strict` then exits with 1 when a rule's code changed in the range but none of its diagrams did, and says which files (a layout-only change to a diagram counts: someone looked at it). Uncommitted and untracked files count when comparing with the working tree. With `--format json` the result is in `strict`, and `--from-json` exits with 1 again, so the job that comments shows it. In the Action, set `strict: true`; a pull request labelled `no-architecture-change` is let through.
 
 ### Images
 

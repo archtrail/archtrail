@@ -12,6 +12,7 @@ import type {
 import { isTicketKey } from '@archtrail/core';
 import type { DiagramImages } from './diff-images.js';
 import { UsageError } from './io.js';
+import type { StrictViolation } from './strict.js';
 
 /** A diff saved with `archtrail diff --format json`, read back. */
 export interface SavedDiff extends Omit<ArchitectureDiff, 'diagrams'> {
@@ -22,6 +23,8 @@ export interface SavedDiff extends Omit<ArchitectureDiff, 'diagrams'> {
   diagrams: (DiagramDiff & { images?: DiagramImages })[];
   /** Issue keys found in the commit messages of the range. */
   tickets?: string[];
+  /** What `--strict` found. */
+  strict?: StrictViolation[];
 }
 
 const KINDS: readonly ElementKind[] = [
@@ -105,12 +108,25 @@ export function parseSavedDiff(source: string, name: string): SavedDiff {
     });
     if (tickets.length > MAX_TICKETS) fail('tickets', `has more than ${MAX_TICKETS} keys`);
   }
+  let strict: StrictViolation[] | undefined;
+  if (root.strict !== undefined) {
+    strict = list(root.strict, 'strict', fail).map((value, i) => {
+      const v = object(value, `strict[${i}]`, fail);
+      const texts = (x: unknown, p: string) =>
+        list(x, p, fail).map((item, j) => text(item, `${p}[${j}]`, fail));
+      return {
+        files: texts(v.files, `strict[${i}].files`),
+        diagrams: texts(v.diagrams, `strict[${i}].diagrams`),
+      };
+    });
+  }
   return {
     range: text(root.range, 'range', fail),
     base: text(root.base, 'base', fail),
     head,
     diagrams,
     ...(tickets && { tickets }),
+    ...(strict && { strict }),
     elements: {
       added: list(elements.added, 'elements.added', fail).map((e, i) =>
         element(e, `elements.added[${i}]`, fail),

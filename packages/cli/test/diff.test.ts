@@ -281,3 +281,63 @@ describe('diff for review', () => {
     expect(err.join('\n')).toContain('tickets[0] is not an issue key');
   });
 });
+
+describe('diff --strict', () => {
+  const config = (rules: string) => writeFile(join(cwd, 'archtrail.config.yml'), rules);
+
+  beforeEach(async () => {
+    await config(
+      [
+        'strict:',
+        '  - code: services/payments',
+        '    diagrams: payments/**',
+        '  - code: ["libs/**/*.ts"]',
+      ].join('\n'),
+    );
+    await mkdir(join(cwd, 'services/payments'), { recursive: true });
+    await writeFile(join(cwd, 'services/payments/api.ts'), 'export {};\n');
+    commit('payments code');
+  });
+
+  it('fails when marked code changed without its diagrams', async () => {
+    expect(await main(['diff', 'main...feature', '--strict'], io())).toBe(1);
+    expect(out.join('\n')).toContain(
+      '✗ strict: services/payments/api.ts changed, but no diagram in payments/** did',
+    );
+
+    out = [];
+    expect(await main(['diff', 'main...feature', '--strict', '-f', 'markdown'], io())).toBe(1);
+    expect(out.join('\n')).toContain(
+      '> **Strict mode:** code that the architecture describes changed without its diagrams.',
+    );
+    expect(out.join('\n')).toContain(
+      '- `services/payments/api.ts` changed, but no diagram in `payments/**` did',
+    );
+
+    // The verdict travels with the saved diff to the job that comments.
+    out = [];
+    await main(['diff', 'main...feature', '--strict', '--json'], io());
+    await writeFile(join(cwd, 'diff.json'), out.join('\n'));
+    out = [];
+    expect(await main(['diff', '--from-json', 'diff.json', '-f', 'markdown'], io())).toBe(1);
+    expect(out.join('\n')).toContain('**Strict mode:**');
+  });
+
+  it('passes when a matching diagram changed too, and checks untracked files', async () => {
+    await write('payments/flow.mmd', 'flowchart LR\n  a --> b\n');
+    commit('payments diagram');
+    expect(await main(['diff', 'main...feature', '--strict'], io())).toBe(0);
+
+    await mkdir(join(cwd, 'libs/ledger'), { recursive: true });
+    await writeFile(join(cwd, 'libs/ledger/book.ts'), 'export {};\n');
+    expect(await main(['diff', 'feature', '--strict'], io())).toBe(1);
+    expect(out.join('\n')).toContain('✗ strict: libs/ledger/book.ts changed, but no diagram did');
+  });
+
+  it('only checks with --strict', async () => {
+    expect(await main(['diff', 'main...feature'], io())).toBe(0);
+    await config('');
+    expect(await main(['diff', 'main...feature', '--strict'], io())).toBe(0);
+    expect(err.join('\n')).toContain('the config file has no strict rules');
+  });
+});
