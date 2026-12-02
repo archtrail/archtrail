@@ -180,4 +180,59 @@ describe('diff', () => {
     });
     expect(err).toContain(`Wrote 4 images to ${join(cwd, 'img')}`);
   });
+  it('re-renders a saved diff with --from-json, with image links from --images-url', async () => {
+    await main(['diff', 'main..feature', '--json'], io());
+    const saved = JSON.parse(out.join('\n'));
+    expect(saved.range).toBe('main..feature');
+    saved.diagrams.find((d: { id: string }) => d.id === 'shop').images = {
+      before: 'shop.before.svg',
+      after: 'shop.after.svg',
+    };
+    await writeFile(join(cwd, 'diff.json'), JSON.stringify(saved));
+
+    out = [];
+    const args = ['diff', '--from-json', 'diff.json', '-f', 'markdown'];
+    expect(await main([...args, '--images-url', 'https://example.com/pr-1/'], io())).toBe(0);
+    const text = out.join('\n');
+    expect(text).toContain('Comparing `main..feature` with feature.');
+    expect(text).toContain(
+      '| Before | After |\n| --- | --- |\n| ![Before: shop](https://example.com/pr-1/shop.before.svg) | ![After: shop](https://example.com/pr-1/shop.after.svg) |',
+    );
+
+    out = [];
+    expect(await main(['diff', '--from-json', 'diff.json'], io())).toBe(0);
+    expect(out.join('\n')).toMatch(/^\+ new {2}new\.mmd/);
+  });
+
+  it('refuses a saved diff with unexpected content', async () => {
+    const bad = {
+      range: 'a..b',
+      base: 'a',
+      head: 'b',
+      diagrams: [
+        {
+          id: 'x',
+          status: 'added',
+          title: 'X',
+          path: 'x.mmd',
+          format: 'mermaid',
+          images: { after: '../../evil.svg' },
+        },
+      ],
+      elements: { added: [], removed: [] },
+      relations: { added: [], removed: [] },
+    };
+    await writeFile(join(cwd, 'bad.json'), JSON.stringify(bad));
+    expect(await main(['diff', '--from-json', 'bad.json'], io())).toBe(2);
+    expect(err.join('\n')).toContain('diagrams[0].images.after is not an image file name');
+
+    bad.diagrams[0] = { ...bad.diagrams[0], images: {}, status: 'renamed' } as never;
+    await writeFile(join(cwd, 'bad.json'), JSON.stringify(bad));
+    expect(await main(['diff', '--from-json', 'bad.json'], io())).toBe(2);
+    expect(err.join('\n')).toContain('diagrams[0].status must be one of added, removed, modified');
+
+    await writeFile(join(cwd, 'bad.json'), '{');
+    expect(await main(['diff', '--from-json', 'bad.json'], io())).toBe(2);
+    expect(await main(['diff', 'main', '--from-json', 'bad.json'], io())).toBe(2);
+  });
 });

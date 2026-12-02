@@ -275,9 +275,13 @@ $ archtrail diff origin/main...HEAD
 | `--format json`         | The whole diff: `{ base, head, diagrams, elements, relations }` |
 | `--format markdown`     | For a pull request comment                                      |
 | `--images <dir>`        | Also write marked before and after images, see below            |
+| `--images-url <url>`    | With `--format markdown`: show the images, published at `<url>` |
+| `--from-json <file>`    | Print a diff saved with `--format json` again, without git      |
 | `-c`, `--config <file>` | Config file; `source` and `ignore` apply to both versions       |
 
 In GitHub Actions, the Markdown is also added to the job summary.
+
+`--from-json` reads a diff saved with `--format json` and prints it in any format, without git or the diagrams: the [archtrail Action](https://github.com/archtrail/action) computes the diff in a job without write access, then writes the pull request comment from the saved file in another. The file is checked field by field, so a tampered one is refused instead of printed.
 
 ### Images
 
