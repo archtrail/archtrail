@@ -1,0 +1,360 @@
+import type { DiagramMarks, MarkKind } from '@archtrail/core';
+import {
+  type Box,
+  boundingBox,
+  classes,
+  matrixAttribute,
+  parseSvg,
+  type SvgNode,
+  screenMatrix,
+  textContent,
+  union,
+  walk,
+} from './svg-tree.js';
+
+export type { DiagramMarks, MarkKind };
+
+type ElementMark = DiagramMarks['elements'][number];
+type RelationMark = DiagramMarks['relations'][number];
+
+export interface MarkSvgOptions {
+  /** Colour of the marks. @defaultValue `'#d23a26'` (Redline) */
+  accent?: string;
+  /** Paper the diagram is printed on, also used to fade what did not change. @defaultValue `'#ffffff'` */
+  paper?: string;
+  /** How much of the unchanged drawing still shows, from 0 to 1. @defaultValue `0.28` */
+  ghost?: number;
+  /** Prefix of the ids the marks add, unique per page when several SVGs share one. */
+  idPrefix?: string;
+}
+
+export interface MarkSvgResult {
+  svg: string;
+  /** Marks that could not be found in the SVG; the diagram still shows the others. */
+  missed: DiagramMarks;
+}
+
+const TAGS: Record<MarkKind, string> = { added: 'NEW', changed: 'CHANGED', removed: 'REMOVED' };
+const FRAME_PADDING = 6;
+const TAG_HEIGHT = 15;
+
+/**
+ * Marks changed elements and relations on a rendered diagram, in the "ghosted print"
+ * style: everything that did not change fades towards the paper; added elements get a
+ * solid frame tagged NEW, changed ones a dashed frame tagged CHANGED, removed ones a
+ * hatched frame tagged REMOVED. Relations are redrawn in the accent colour, dashed when
+ * changed. One colour only: the kind of change is told by shape and word.
+ *
+ * Works on SVG from PlantUML (ids `elem_…`, or `data-qualified-name` in newer versions)
+ * and Mermaid (node and edge ids, sequence `data-*` attributes), and falls back to
+ * finding an element by its label. With no marks, only the paper is added.
+ */
+export function markSvg(
+  svg: string,
+  marks: DiagramMarks,
+  options: MarkSvgOptions = {},
+): MarkSvgResult {
+  const accent = options.accent ?? '#d23a26';
+  const paper = options.paper ?? '#ffffff';
+  const ghost = options.ghost ?? 0.28;
+  const prefix = options.idPrefix ?? 'archtrail-diff';
+  const root = parseSvg(svg);
+  const nodes = [...walk(root)];
+  const missed: DiagramMarks = { elements: [], relations: [] };
+
+  const frames: { box: Box; kind: MarkKind }[] = [];
+  for (const mark of marks.elements) {
+    const found = findElement(nodes, mark);
+    const boxes = found.map(boundingBox).filter((box): box is Box => box !== undefined);
+    if (boxes.length === 0) missed.elements.push(mark);
+    for (const box of boxes) frames.push({ box: pad(box, FRAME_PADDING), kind: mark.kind });
+  }
+
+  const strokes: string[] = [];
+  const strokeBoxes: Box[] = [];
+  for (const mark of marks.relations) {
+    const found = findRelation(nodes, mark);
+    if (!found) {
+      missed.relations.push(mark);
+      continue;
+    }
+    strokes.push(...redraw(found, mark.kind, accent));
+    const box = boundingBox(found);
+    if (box) strokeBoxes.push(box);
+  }
+
+  const viewBox = readViewBox(root) ??
+    union([boundingBox(root)]) ?? { x: 0, y: 0, width: 0, height: 0 };
+  const tagBoxes = frames.map(({ box, kind }) => tagBox(box, kind));
+  const canvas =
+    union([viewBox, ...frames.map((f) => f.box), ...tagBoxes, ...strokeBoxes]) ?? viewBox;
+
+  const paperRect = `<rect class="archtrail-paper" ${rectAttrs(canvas)} fill="${paper}"/>`;
+  const hasMarks = frames.length > 0 || strokes.length > 0;
+  const overlay = hasMarks
+    ? [
+        `<g class="archtrail-diff" pointer-events="none">`,
+        '<defs>',
+        `<mask id="${prefix}-ghost" maskUnits="userSpaceOnUse" ${rectAttrs(canvas)}>`,
+        `<rect ${rectAttrs(canvas)} fill="#fff"/>`,
+        ...frames.map(({ box }) => `<rect ${rectAttrs(box)} fill="#000"/>`),
+        '</mask>',
+        `<pattern id="${prefix}-hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">`,
+        `<line x1="0" y1="0" x2="0" y2="6" stroke="${accent}" stroke-width="1.4" stroke-opacity="0.55"/>`,
+        '</pattern>',
+        '</defs>',
+        `<rect ${rectAttrs(canvas)} fill="${paper}" fill-opacity="${round(1 - ghost)}" mask="url(#${prefix}-ghost)"/>`,
+        ...strokes,
+        ...frames.map(({ box, kind }) => frame(box, kind, accent, prefix)),
+        ...frames.map(({ kind }, i) => tag(tagBoxes[i] as Box, TAGS[kind], accent)),
+        '</g>',
+      ].join('')
+    : '';
+
+  // Insert from the end, so earlier offsets stay valid.
+  const closing = svg.lastIndexOf('</svg>');
+  let result = `${svg.slice(0, closing)}${overlay}${svg.slice(closing)}`;
+  result = `${result.slice(0, root.contentStart)}${paperRect}${result.slice(root.contentStart)}`;
+  if (!sameBox(canvas, viewBox)) {
+    result = `${result.slice(0, root.start)}${resizedStartTag(root, viewBox, canvas)}${result.slice(root.contentStart)}`;
+  }
+  return { svg: result, missed };
+}
+
+// ---------------------------------------------------------------------------- finding
+
+const SHAPES = new Set(['rect', 'ellipse', 'circle', 'polygon', 'path']);
+
+function findElement(nodes: readonly SvgNode[], mark: ElementMark): SvgNode[] {
+  const id = mark.id;
+  const byId = nodes.filter((node) => {
+    const a = node.attrs;
+    const cls = classes(node);
+    if (a.id === `elem_${id}` || a.id === `cluster_${id}`) return true; // PlantUML
+    const qualified = a['data-qualified-name'];
+    if (
+      qualified !== undefined &&
+      (qualified === id || qualified.endsWith(`.${id}`)) &&
+      cls.some((c) => ['entity', 'cluster', 'participant-head', 'participant-tail'].includes(c))
+    ) {
+      return true; // PlantUML 1.2023 and later
+    }
+    if (cls.includes('node') && a.id !== undefined && idEndsWith(a.id, `flowchart-${id}-`, true)) {
+      return true; // Mermaid flowchart node
+    }
+    if (cls.includes('cluster') && a.id !== undefined && (a.id === id || a.id.endsWith(`-${id}`))) {
+      return true; // Mermaid subgraph
+    }
+    if (node.name === 'rect' && cls.includes('actor') && a.name === id) return true; // Mermaid sequence
+    return false;
+  });
+  if (byId.length > 0) return byId;
+  return findByLabel(nodes, mark.label);
+}
+
+/** `id` ends with `<part><digits>`, after a prefix separated by `-` or at the start. */
+function idEndsWith(id: string, part: string, digits: boolean): boolean {
+  const at = id.lastIndexOf(part);
+  if (at < 0 || (at > 0 && id[at - 1] !== '-')) return false;
+  const rest = id.slice(at + part.length);
+  return digits ? /^\d+$/.test(rest) : rest === '';
+}
+
+/** Elements drawing `label` as text: the shape around the text, or the text alone. */
+function findByLabel(nodes: readonly SvgNode[], label: string): SvgNode[] {
+  const wanted = normalize(label);
+  if (!wanted) return [];
+  const results: SvgNode[] = [];
+  for (const node of nodes) {
+    if (node.name !== 'text' && node.name !== 'foreignObject') continue;
+    if (normalize(textContent(node)) !== wanted) continue;
+    const container = labelledContainer(node);
+    if (container && !results.includes(container)) results.push(container);
+  }
+  return results;
+}
+
+function labelledContainer(text: SvgNode): SvgNode {
+  // A group that is clearly one element: Mermaid node, PlantUML entity.
+  for (let each = text.parent; each && each.name !== 'svg'; each = each.parent) {
+    const cls = classes(each);
+    if (
+      cls.some((c) => ['node', 'entity', 'cluster', 'participant', 'actor'].includes(c)) ||
+      each.attrs.id?.startsWith('elem_')
+    ) {
+      return each;
+    }
+  }
+  // Otherwise the shape just before the text that contains it, as PlantUML draws boxes.
+  const siblings = text.parent?.children ?? [];
+  const textBox = boundingBox(text);
+  if (!textBox) return text;
+  const cx = textBox.x + textBox.width / 2;
+  const cy = textBox.y + textBox.height / 2;
+  for (let i = siblings.indexOf(text) - 1; i >= 0 && i >= siblings.indexOf(text) - 4; i--) {
+    const sibling = siblings[i] as SvgNode;
+    if (!SHAPES.has(sibling.name)) continue;
+    const box = boundingBox(sibling);
+    if (box && cx >= box.x && cx <= box.x + box.width && cy >= box.y && cy <= box.y + box.height) {
+      return { ...sibling, children: [sibling, text], name: 'g', attrs: {} };
+    }
+  }
+  return text;
+}
+
+function findRelation(nodes: readonly SvgNode[], mark: RelationMark): SvgNode | undefined {
+  const candidates: SvgNode[] = [];
+  // PlantUML 1.2023 and later: links and messages name the entities they join.
+  const names = new Map<string, string>();
+  for (const node of nodes) {
+    const name = node.attrs['data-qualified-name'];
+    if (name === undefined) continue;
+    for (const key of [node.attrs.id, node.attrs['data-entity-uid']]) {
+      if (key !== undefined && !names.has(key)) names.set(key, name);
+    }
+  }
+  const is = (name: string | undefined, id: string) =>
+    name !== undefined && (name === id || name.endsWith(`.${id}`));
+
+  for (const node of nodes) {
+    const a = node.attrs;
+    const cls = classes(node);
+    if (
+      (cls.includes('link') || cls.includes('message')) &&
+      a['data-entity-1'] !== undefined &&
+      is(names.get(a['data-entity-1']), mark.from) &&
+      is(names.get(a['data-entity-2'] ?? ''), mark.to)
+    ) {
+      candidates.push(node);
+    } else if (a.id === `link_${mark.from}_${mark.to}`) {
+      candidates.push(node); // older PlantUML
+    } else if (
+      a['data-et'] === 'message' &&
+      a['data-from'] === mark.from &&
+      a['data-to'] === mark.to
+    ) {
+      candidates.push(node); // Mermaid sequence
+    } else if (
+      (a['data-et'] === 'edge' || cls.includes('flowchart-link')) &&
+      isMermaidEdge(a['data-id'] ?? a.id ?? '', mark.from, mark.to)
+    ) {
+      candidates.push(node); // Mermaid flowchart
+    }
+  }
+  return candidates[mark.occurrence ?? 0];
+}
+
+function isMermaidEdge(id: string, from: string, to: string): boolean {
+  // `L_from_to_0` (Mermaid 11 and later) or `L-from-to-0`, possibly after an SVG id prefix.
+  return idEndsWith(id, `L_${from}_${to}_`, true) || idEndsWith(id, `L-${from}-${to}-`, true);
+}
+
+function normalize(text: string): string {
+  return text.replace(/\s+/g, ' ').trim().toLowerCase();
+}
+
+// ---------------------------------------------------------------------------- drawing
+
+/** The lines and arrowheads of a relation, redrawn in the accent colour. */
+function redraw(node: SvgNode, kind: MarkKind, accent: string): string[] {
+  const dash = kind === 'changed' ? ' stroke-dasharray="6 4"' : '';
+  const out: string[] = [];
+  for (const each of walk(node)) {
+    const transform = matrixAttribute(screenMatrix(each));
+    const t = transform ? ` transform="${transform}"` : '';
+    const a = each.attrs;
+    if (each.name === 'path' && a.d) {
+      out.push(
+        `<path d="${attr(a.d)}"${t} fill="none" stroke="${accent}" stroke-width="2.2"${dash}/>`,
+      );
+    } else if (each.name === 'line') {
+      const coords = ['x1', 'y1', 'x2', 'y2'].map((k) => `${k}="${attr(a[k] ?? '0')}"`).join(' ');
+      out.push(`<line ${coords}${t} stroke="${accent}" stroke-width="2.2"${dash}/>`);
+    } else if (each.name === 'polyline' && a.points) {
+      out.push(
+        `<polyline points="${attr(a.points)}"${t} fill="none" stroke="${accent}" stroke-width="2.2"${dash}/>`,
+      );
+    } else if (each.name === 'polygon' && a.points) {
+      out.push(`<polygon points="${attr(a.points)}"${t} fill="${accent}" stroke="${accent}"/>`);
+    }
+  }
+  return out;
+}
+
+function frame(box: Box, kind: MarkKind, accent: string, prefix: string): string {
+  const fill = kind === 'removed' ? `url(#${prefix}-hatch)` : 'none';
+  const dash = kind === 'changed' ? ' stroke-dasharray="6 4"' : '';
+  return `<rect ${rectAttrs(box)} fill="${fill}" stroke="${accent}" stroke-width="2"${dash}/>`;
+}
+
+function tagBox(box: Box, kind: MarkKind): Box {
+  const width = TAGS[kind].length * 7 + 10;
+  return { x: box.x - 1, y: box.y - TAG_HEIGHT, width, height: TAG_HEIGHT };
+}
+
+function tag(box: Box, text: string, accent: string): string {
+  const length = text.length * 7;
+  return (
+    `<rect ${rectAttrs(box)} fill="${accent}"/>` +
+    `<text x="${round(box.x + 5)}" y="${round(box.y + 11)}" textLength="${length}" lengthAdjust="spacingAndGlyphs" ` +
+    `font-family="Archivo, 'Arial Narrow', Arial, sans-serif" font-size="10" font-weight="700" ` +
+    `fill="#fff">${text}</text>`
+  );
+}
+
+function pad(box: Box, by: number): Box {
+  return { x: box.x - by, y: box.y - by, width: box.width + by * 2, height: box.height + by * 2 };
+}
+
+function rectAttrs(box: Box): string {
+  return `x="${round(box.x)}" y="${round(box.y)}" width="${round(box.width)}" height="${round(box.height)}"`;
+}
+
+function round(value: number): number {
+  return Math.round(value * 100) / 100;
+}
+
+function attr(value: string): string {
+  return value.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+}
+
+// ---------------------------------------------------------------------------- canvas
+
+function readViewBox(root: SvgNode): Box | undefined {
+  const values = (root.attrs.viewBox ?? '').split(/[\s,]+/).map(Number);
+  if (values.length !== 4 || values.some((v) => !Number.isFinite(v))) return undefined;
+  const [x, y, width, height] = values as [number, number, number, number];
+  return { x, y, width, height };
+}
+
+function sameBox(a: Box, b: Box): boolean {
+  return a.x === b.x && a.y === b.y && a.width === b.width && a.height === b.height;
+}
+
+/** The root start tag with a larger view box, and pixel sizes grown to match. */
+function resizedStartTag(root: SvgNode, from: Box, to: Box): string {
+  const sx = from.width > 0 ? to.width / from.width : 1;
+  const sy = from.height > 0 ? to.height / from.height : 1;
+  const grow = (value: string, scale: number) =>
+    value.replace(
+      /^([\d.]+)(px)?$/,
+      (_, n: string, unit = '') => `${round(Number(n) * scale)}${unit}`,
+    );
+  const attrs: Record<string, string> = {
+    ...root.attrs,
+    viewBox: `${round(to.x)} ${round(to.y)} ${round(to.width)} ${round(to.height)}`,
+  };
+  if (attrs.width) attrs.width = grow(attrs.width, sx);
+  if (attrs.height) attrs.height = grow(attrs.height, sy);
+  if (attrs.style) {
+    attrs.style = attrs.style.replace(
+      /((?:max-)?width|height):\s*([\d.]+)px/g,
+      (_, prop: string, n: string) =>
+        `${prop}:${round(Number(n) * (prop === 'height' ? sy : sx))}px`,
+    );
+  }
+  const serialized = Object.entries(attrs)
+    .map(([name, value]) => ` ${name}="${attr(value)}"`)
+    .join('');
+  return `<${root.name}${serialized}>`;
+}

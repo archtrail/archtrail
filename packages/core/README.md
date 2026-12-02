@@ -68,6 +68,7 @@ const diff = diffArchitecture(base.diagrams, head.diagrams, { identity: head.ide
 - `discoverProjectAtRevision` reads a directory as it was at a git revision (branch, tag, commit), without touching the working tree.
 - Diagrams are matched by id (their path). Elements are matched by key, with the head's synonyms on both sides, so declaring a synonym is no rename. Relations are matched one for one, so a message sent twice in a sequence diagram counts twice; a relation whose label or technology changed is `changed`.
 - A modified diagram with an empty model diff changed only its layout, styling or comments.
+- `diagramMarks(diagram, base, head, { identity })` says what to mark on each rendering: removals on the base, additions and changes on the head, with the ids the diagram source uses (aliases, node ids), which is what rendered SVG carries.
 
 ## Decisions
 

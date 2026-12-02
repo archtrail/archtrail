@@ -1,3 +1,4 @@
+import { resolve } from 'node:path';
 import {
   type ArchitectureDiff,
   type DiagramDiff,
@@ -12,9 +13,16 @@ import {
   type ModelDiff,
   mergeBase,
 } from '@archtrail/core';
+import { type DiagramImages, writeDiffImages } from './diff-images.js';
 import { writeJobSummary } from './github.js';
 import { type CliIo, UsageError } from './io.js';
-import { DEFAULT_SOURCE_DIR, loadSource, parseCommandArgs } from './options.js';
+import {
+  createRenderers,
+  DEFAULT_SOURCE_DIR,
+  loadSource,
+  parseCommandArgs,
+  SOURCE_OPTIONS,
+} from './options.js';
 
 export const DIFF_HELP = `Usage: archtrail diff <base>[..<head>] [dir] [options]
 
@@ -38,6 +46,13 @@ Options:
                          json      the whole diff as JSON
                          markdown  for a pull request comment or a job summary
       --json           Same as --format json
+      --images <dir>   Also write before and after images of each changed diagram,
+                       <id>.before.svg and <id>.after.svg: what did not change fades,
+                       added elements are framed NEW, changed ones CHANGED, removed
+                       ones REMOVED (on the before image). Needs a renderer:
+      --plantuml-jar <path>, --plantuml-server <url>, --kroki <url>,
+      --allow-public-server, --cache-dir <dir>, --no-cache
+                       as for \`archtrail build\` (see its help)
   -c, --config <file>  Config file (default: archtrail.config.yml, .yaml or .json in the
                        current directory, if present)
   -h, --help           Show this help
@@ -45,11 +60,13 @@ Options:
 In GitHub Actions (GITHUB_STEP_SUMMARY set), the Markdown is also added to the job
 summary, whatever the format.`;
 
+const { decisions: _decisions, ...RENDER_OPTIONS } = SOURCE_OPTIONS;
+
 const DIFF_OPTIONS = {
+  ...RENDER_OPTIONS,
   format: { type: 'string', short: 'f' },
   json: { type: 'boolean' },
-  config: { type: 'string', short: 'c' },
-  help: { type: 'boolean', short: 'h' },
+  images: { type: 'string' },
 } as const;
 
 const FORMATS = ['text', 'json', 'markdown'] as const;
@@ -86,9 +103,43 @@ export async function diffCommand(args: string[], io: CliIo): Promise<number> {
   const [base, head] = await Promise.all([read(range.base), read(range.head)]);
   const diff = diffArchitecture(base.diagrams, head.diagrams, { identity: head.identity });
 
+  let images = new Map<string, DiagramImages>();
+  if (values.images !== undefined) {
+    const dir = resolve(io.cwd, values.images);
+    const { plantuml, mermaid } = createRenderers(values, config, io);
+    try {
+      images = await writeDiffImages(
+        diff,
+        {
+          dir,
+          base: base.diagrams,
+          head: head.diagrams,
+          identity: head.identity,
+          plantuml,
+          mermaid,
+          ...(config?.theme?.color && { accent: config.theme.color }),
+        },
+        io,
+      );
+    } finally {
+      await mermaid?.close?.();
+    }
+    const count = [...images.values()].reduce(
+      (n, i) => n + (i.before ? 1 : 0) + (i.after ? 1 : 0),
+      0,
+    );
+    io.stderr(`Wrote ${count} image${count === 1 ? '' : 's'} to ${dir}`);
+  }
+
   const headName = range.head ?? 'the working tree';
   if (format === 'json') {
-    io.stdout(JSON.stringify({ base: range.base, head: range.head ?? null, ...diff }, null, 2));
+    const diagrams = diff.diagrams.map((d) => {
+      const files = images.get(d.id);
+      return files ? { ...d, images: files } : d;
+    });
+    io.stdout(
+      JSON.stringify({ base: range.base, head: range.head ?? null, ...diff, diagrams }, null, 2),
+    );
   } else if (format === 'markdown') {
     io.stdout(markdown(diff, range.spec, headName));
   } else {
