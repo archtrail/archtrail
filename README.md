@@ -40,7 +40,7 @@ You keep writing diagrams the way you already do: PlantUML and Mermaid, in plain
   </a>
 </p>
 
-> **Status: early development.** Everything under [What you get today](#what-you-get-today) works and runs the [live demo](https://archtrail.github.io/archtrail/). The latest release, [v0.2.1](https://github.com/archtrail/archtrail/releases/latest), has the site, revision history and the CLI; elements, decisions and `archtrail diff` are on `main` and ship in the next release, until then [run it from source](#try-it). The rest is on the [roadmap](ROADMAP.md).
+> **Status: early development.** Everything under [What you get today](#what-you-get-today) works and runs the [live demo](https://archtrail.github.io/archtrail/). The latest release, [v0.4.0](https://github.com/archtrail/archtrail/releases/latest), has everything above: the site, the CLI, the model, decisions and review (`diff`, the pull request comment, `report`, strict mode, webhooks). The rest is on the [roadmap](ROADMAP.md).
 
 ## What you get today
 
@@ -224,7 +224,7 @@ How releases are made: [RELEASING.md](RELEASING.md).
 
 ## Try it
 
-To use what is on `main` before it is released (elements, decisions, `archtrail diff`), run archtrail from source. You need Node.js 22+ and [pnpm](https://pnpm.io); for PlantUML, also Java, Graphviz and [`plantuml.jar`](https://plantuml.com/download), or a Kroki server.
+To use what is on `main` before it is released, run archtrail from source. You need Node.js 22+ and [pnpm](https://pnpm.io); for PlantUML, also Java, Graphviz and [`plantuml.jar`](https://plantuml.com/download), or a Kroki server.
 
 ```sh
 git clone https://github.com/archtrail/archtrail.git

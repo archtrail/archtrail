@@ -1,6 +1,6 @@
 # @archtrail/cli
 
-## 0.3.0
+## 0.4.0
 
 ### Minor Changes
 
@@ -34,8 +34,8 @@
 - Updated dependencies [58fdb86]
 - Updated dependencies [485130a]
 - Updated dependencies [f5d1f3d]
-  - @archtrail/core@0.3.0
-  - @archtrail/viewer@0.3.0
+  - @archtrail/core@0.4.0
+  - @archtrail/viewer@0.4.0
 
 ## 0.2.1
 

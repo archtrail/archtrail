@@ -1,6 +1,6 @@
 # @archtrail/viewer
 
-## 0.3.0
+## 0.4.0
 
 ### Minor Changes
 
@@ -25,7 +25,7 @@
 - Updated dependencies [f6ffb1d]
 - Updated dependencies [cedaa81]
 - Updated dependencies [f5d1f3d]
-  - @archtrail/core@0.3.0
+  - @archtrail/core@0.4.0
 
 ## 0.2.1
 
