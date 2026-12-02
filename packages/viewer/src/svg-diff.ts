@@ -37,6 +37,8 @@ export interface MarkSvgResult {
 const TAGS: Record<MarkKind, string> = { added: 'NEW', changed: 'CHANGED', removed: 'REMOVED' };
 const FRAME_PADDING = 6;
 const TAG_HEIGHT = 15;
+/** Drawings wider than this are scaled down when shown; marks grow to match. */
+const SCALE_FROM = 800;
 
 /**
  * Marks changed elements and relations on a rendered diagram, in the "ghosted print"
@@ -61,13 +63,17 @@ export function markSvg(
   const root = parseSvg(svg);
   const nodes = [...walk(root)];
   const missed: DiagramMarks = { elements: [], relations: [] };
+  const viewBox = readViewBox(root) ??
+    union([boundingBox(root)]) ?? { x: 0, y: 0, width: 0, height: 0 };
+  // Wide drawings are shown scaled down: grow the marks with them, so tags stay readable.
+  const scale = viewBox.width > SCALE_FROM ? viewBox.width / SCALE_FROM : 1;
 
   const frames: { box: Box; kind: MarkKind }[] = [];
   for (const mark of marks.elements) {
     const found = findElement(nodes, mark);
     const boxes = found.map(boundingBox).filter((box): box is Box => box !== undefined);
     if (boxes.length === 0) missed.elements.push(mark);
-    for (const box of boxes) frames.push({ box: pad(box, FRAME_PADDING), kind: mark.kind });
+    for (const box of boxes) frames.push({ box: pad(box, FRAME_PADDING * scale), kind: mark.kind });
   }
 
   const strokes: string[] = [];
@@ -83,9 +89,7 @@ export function markSvg(
     if (box) strokeBoxes.push(box);
   }
 
-  const viewBox = readViewBox(root) ??
-    union([boundingBox(root)]) ?? { x: 0, y: 0, width: 0, height: 0 };
-  const tagBoxes = frames.map(({ box, kind }) => tagBox(box, kind));
+  const tagBoxes = frames.map(({ box, kind }) => tagBox(box, kind, scale));
   const canvas =
     union([viewBox, ...frames.map((f) => f.box), ...tagBoxes, ...strokeBoxes]) ?? viewBox;
 
@@ -105,8 +109,8 @@ export function markSvg(
         '</defs>',
         `<rect ${rectAttrs(canvas)} fill="${paper}" fill-opacity="${round(1 - ghost)}" mask="url(#${prefix}-ghost)"/>`,
         ...strokes,
-        ...frames.map(({ box, kind }) => frame(box, kind, accent, prefix)),
-        ...frames.map(({ kind }, i) => tag(tagBoxes[i] as Box, TAGS[kind], accent)),
+        ...frames.map(({ box, kind }) => frame(box, kind, accent, prefix, scale)),
+        ...frames.map(({ kind }, i) => tag(tagBoxes[i] as Box, TAGS[kind], accent, scale)),
         '</g>',
       ].join('')
     : '';
@@ -281,23 +285,25 @@ function redraw(node: SvgNode, kind: MarkKind, accent: string): string[] {
   return out;
 }
 
-function frame(box: Box, kind: MarkKind, accent: string, prefix: string): string {
+function frame(box: Box, kind: MarkKind, accent: string, prefix: string, scale: number): string {
   const fill = kind === 'removed' ? `url(#${prefix}-hatch)` : 'none';
-  const dash = kind === 'changed' ? ' stroke-dasharray="6 4"' : '';
-  return `<rect ${rectAttrs(box)} fill="${fill}" stroke="${accent}" stroke-width="2"${dash}/>`;
+  const dash =
+    kind === 'changed' ? ` stroke-dasharray="${round(6 * scale)} ${round(4 * scale)}"` : '';
+  return `<rect ${rectAttrs(box)} fill="${fill}" stroke="${accent}" stroke-width="${round(2 * scale)}"${dash}/>`;
 }
 
-function tagBox(box: Box, kind: MarkKind): Box {
-  const width = TAGS[kind].length * 7 + 10;
-  return { x: box.x - 1, y: box.y - TAG_HEIGHT, width, height: TAG_HEIGHT };
+function tagBox(box: Box, kind: MarkKind, scale: number): Box {
+  const width = (TAGS[kind].length * 7 + 10) * scale;
+  const height = TAG_HEIGHT * scale;
+  return { x: box.x - scale, y: box.y - height, width, height };
 }
 
-function tag(box: Box, text: string, accent: string): string {
-  const length = text.length * 7;
+function tag(box: Box, text: string, accent: string, scale: number): string {
+  const length = text.length * 7 * scale;
   return (
     `<rect ${rectAttrs(box)} fill="${accent}"/>` +
-    `<text x="${round(box.x + 5)}" y="${round(box.y + 11)}" textLength="${length}" lengthAdjust="spacingAndGlyphs" ` +
-    `font-family="Archivo, 'Arial Narrow', Arial, sans-serif" font-size="10" font-weight="700" ` +
+    `<text x="${round(box.x + 5 * scale)}" y="${round(box.y + 11 * scale)}" textLength="${round(length)}" lengthAdjust="spacingAndGlyphs" ` +
+    `font-family="Archivo, 'Arial Narrow', Arial, sans-serif" font-size="${round(10 * scale)}" font-weight="700" ` +
     `fill="#fff">${text}</text>`
   );
 }
