@@ -45,18 +45,19 @@ The workflow runs archtrail from its Docker image (`ghcr.io/archtrail/archtrail`
 
 Finds every diagram under `dir` (default `docs/architecture`) and writes the site with [`@archtrail/viewer`](../viewer).
 
-| Option                    | Default                 | Description                                        |
-| ------------------------- | ----------------------- | -------------------------------------------------- |
-| `-o`, `--out <dir>`       | `_site`                 | Output directory                                   |
-| `-t`, `--title <text>`    | `Architecture Diagrams` | Site title                                         |
-| `--plantuml-jar <path>`   | `$PLANTUML_JAR`         | Render PlantUML with a local `plantuml.jar`        |
-| `--plantuml-server <url>` | `$PLANTUML_SERVER`      | Render PlantUML with your own PlantUML server      |
-| `--kroki <url>`           | `$KROKI_URL`            | Render PlantUML with your own Kroki server         |
-| `--allow-public-server`   |                         | Allow `kroki.io` or `plantuml.com`, see below      |
-| `--cache-dir <dir>`       | `.archtrail-cache`      | Where rendered diagrams are kept between builds    |
-| `--no-cache`              |                         | Render everything, without the cache               |
-| `--no-history`            |                         | Skip the per-diagram version history read from git |
-| `-c`, `--config <file>`   | see below               | Config file to use                                 |
+| Option                     | Default                 | Description                                                             |
+| -------------------------- | ----------------------- | ----------------------------------------------------------------------- |
+| `-o`, `--out <dir>`        | `_site`                 | Output directory                                                        |
+| `-t`, `--title <text>`     | `Architecture Diagrams` | Site title                                                              |
+| `--plantuml-jar <path>`    | `$PLANTUML_JAR`         | Render PlantUML with a local `plantuml.jar`                             |
+| `--plantuml-server <url>`  | `$PLANTUML_SERVER`      | Render PlantUML with your own PlantUML server                           |
+| `--kroki <url>`            | `$KROKI_URL`            | Render PlantUML with your own Kroki server                              |
+| `--allow-public-server`    |                         | Allow `kroki.io` or `plantuml.com`, see below                           |
+| `--allow-include <prefix>` |                         | Let PlantUML include URLs or absolute paths with this prefix, see below |
+| `--cache-dir <dir>`        | `.archtrail-cache`      | Where rendered diagrams are kept between builds                         |
+| `--no-cache`               |                         | Render everything, without the cache                                    |
+| `--no-history`             |                         | Skip the per-diagram version history read from git                      |
+| `-c`, `--config <file>`    | see below               | Config file to use                                                      |
 
 Without a renderer, PlantUML pages show their source and an error; Mermaid always renders in the browser.
 
@@ -75,6 +76,23 @@ The site always renders Mermaid in the browser. `validate` also renders Mermaid 
 Kroki needs no Java or Graphviz where the site is built: run `docker run -p 8000:8000 yuzutech/kroki`, or a `yuzutech/kroki` service container in CI, and pass `--kroki http://localhost:8000`.
 
 There is no default server, and the public servers at `kroki.io` and `plantuml.com` are refused unless you pass `--allow-public-server` (or set `allowPublicServer: true`): they would receive the full source of every diagram.
+
+### Includes
+
+A pull request can change any diagram, and CI renders it. So PlantUML may only read what is in the project:
+
+- allowed: the standard library (`!include <C4/C4_Container>`) and relative paths that stay inside the directory archtrail runs from; relative includes resolve against it
+- refused: URLs (`!include https://…`, `!includeurl`, `%load_json`, `<img:http…>`) and absolute paths, unless you allow their prefix
+- always refused: paths that climb out with `..`, and targets built from variables (`!include $path`), which cannot be checked before rendering
+
+A refused include is a `plantuml-file-access` error in `validate`, and the diagram is not sent to any renderer. Allow what you trust by prefix:
+
+```yaml
+allowIncludes:
+  - https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/
+```
+
+or `--allow-include <prefix>`, repeated for more. The jar also runs in PlantUML's own `ALLOWLIST` security profile, with the same directory and URLs, so even a computed path cannot read other files or environment variables. A PlantUML or Kroki server follows its own settings; Kroki's default refuses every include.
 
 ### Render cache
 
@@ -113,6 +131,8 @@ plantuml: # one renderer, either this...
 # kroki: # ...or this
 #   server: http://localhost:8000
 # allowPublicServer: true # needed for kroki.io or plantuml.com
+# allowIncludes: # URL or path prefixes PlantUML may !include
+#   - https://raw.githubusercontent.com/plantuml-stdlib/
 cache: .archtrail-cache # render cache directory, or false
 metadata:
   required: [owner] # validate fails on diagrams without these fields

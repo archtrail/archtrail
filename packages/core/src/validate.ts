@@ -1,6 +1,7 @@
 import { extractModel } from './extract.js';
 import { checkElementNames, type ElementIdentity, EMPTY_IDENTITY } from './identity.js';
 import type { DiagramModel } from './model.js';
+import { describeFileAccess, plantUmlFileAccess } from './plantuml-includes.js';
 import type { DiagramMetadata, DiagramSource } from './types.js';
 
 /**
@@ -110,8 +111,22 @@ export function validateDiagrams(
       continue;
     }
     const before = issues.length;
-    if (diagram.format === 'plantuml') checkPlantUmlMarkers(diagram.code, report);
-    else checkMermaidType(diagram.code, report);
+    if (diagram.format === 'plantuml') {
+      checkPlantUmlMarkers(diagram.code, report);
+      const start = diagram.line ?? 1;
+      for (const access of plantUmlFileAccess(diagram.code, {
+        allow: options.allowIncludes ?? [],
+      })) {
+        issues.push({
+          severity: 'error',
+          rule: 'plantuml-file-access',
+          id: diagram.id,
+          path: diagram.path,
+          line: start + access.line - 1,
+          message: describeFileAccess(access),
+        });
+      }
+    } else checkMermaidType(diagram.code, report);
     // A diagram with a structural error already has an issue that says more.
     if (issues.slice(before).some((issue) => issue.severity === 'error')) continue;
 
@@ -143,6 +158,8 @@ export interface ValidateOptions {
   requiredMetadata?: readonly (keyof DiagramMetadata)[];
   /** Synonyms and distinct names, from `discoverProject`. */
   identity?: ElementIdentity;
+  /** URL and absolute path prefixes PlantUML diagrams may include; see {@link plantUmlFileAccess}. */
+  allowIncludes?: readonly string[];
 }
 
 type Report = (severity: IssueSeverity, rule: string, message: string) => void;

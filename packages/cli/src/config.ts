@@ -24,6 +24,11 @@ export interface ArchtrailConfig {
   kroki?: { server?: string };
   /** Allow rendering on a known public server, which receives the diagram source. */
   allowPublicServer?: boolean;
+  /**
+   * URL and absolute path prefixes PlantUML diagrams may `!include`. Everything else outside
+   * the project is refused, so a pull request cannot make CI read files or call URLs.
+   */
+  allowIncludes?: string[];
   /** Render cache directory, or `false` to render everything on every build. */
   cache?: string | false;
   metadata?: { required?: MetadataField[] };
@@ -100,6 +105,7 @@ export function validateConfig(data: unknown, file: string): ArchtrailConfig {
       'plantuml',
       'kroki',
       'allowPublicServer',
+      'allowIncludes',
       'cache',
       'metadata',
       'decisions',
@@ -178,6 +184,16 @@ export function validateConfig(data: unknown, file: string): ArchtrailConfig {
       fail('"allowPublicServer" must be true or false');
     }
     config.allowPublicServer = root.allowPublicServer as boolean;
+  }
+
+  if (root.allowIncludes !== undefined) {
+    if (
+      !Array.isArray(root.allowIncludes) ||
+      root.allowIncludes.some((item) => typeof item !== 'string' || item.trim() === '')
+    ) {
+      fail('"allowIncludes" must be a list of URL or path prefixes');
+    }
+    config.allowIncludes = root.allowIncludes as string[];
   }
 
   if (root.cache !== undefined) {

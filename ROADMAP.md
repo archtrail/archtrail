@@ -74,7 +74,7 @@ archtrail grows in small, usable releases. Each milestone has a clear "done when
 - [x] Preview images are pushed to a dedicated branch (`archtrail-previews`) and **cleaned up automatically** when the pull request is closed or merged
 - Safe on pull requests from forks: no secrets exposed to untrusted code
   - [x] two workflows, hidden behind the Action: `pull_request` builds the diff with read-only permissions and uploads it as an artifact; `workflow_run` posts the comment with write permissions, never runs code from the pull request, and checks the artifact as untrusted input (no `pull_request_target`, except for the cleanup, which checks out nothing)
-  - PlantUML `!include` of remote URLs and absolute paths disabled by default
+  - [x] PlantUML `!include` of remote URLs and absolute paths disabled by default (`allowIncludes` lets trusted prefixes through); the jar also runs in PlantUML's `ALLOWLIST` security profile
 - Optional strict mode: fail a PR that changes marked code paths without updating diagrams
 - Audit trail: `archtrail report` exports, per diagram, every change with its author, date, pull request, approvers and linked decisions, as evidence for ISO 27001, SOC 2, DORA or NIS2 audits. The Action attaches it to every GitHub Release, so each shipped version carries its architecture changes and approvals
 - Ticket links: issue keys (Jira, Linear and similar, e.g. `PAY-123`) found in commit messages and pull request titles are added to the report and the PR comment, linked through a configurable URL template. No API calls and no tokens
