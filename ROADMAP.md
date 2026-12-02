@@ -9,6 +9,7 @@ archtrail grows in small, usable releases. Each milestone has a clear "done when
 - **Diagram-first.** Teams keep the PlantUML and Mermaid diagrams they already write; archtrail extracts a model from them. It does not ask anyone to learn a new modelling language.
 - **A declared syntax subset.** Model extraction supports a documented subset of each diagram language. Anything outside it still renders, just without a model. The subset grows over time.
 - **GitHub first.** Until v1.0, CI integration (Action, pull request comments, Pages) targets GitHub only. The CLI and Docker image run in any CI.
+- **Connectors read events, not repositories.** Other tools connect through published, versioned events and `architecture.json`, so the same connector works from the Action and from the hub.
 
 ## v0.1: Foundation
 
@@ -73,6 +74,9 @@ archtrail grows in small, usable releases. Each milestone has a clear "done when
   - two workflows, hidden behind the Action: `pull_request` builds the diff with read-only permissions and uploads it as an artifact; `workflow_run` posts the comment with write permissions and never runs code from the pull request (no `pull_request_target`)
 - Optional strict mode: fail a PR that changes marked code paths without updating diagrams
 - Audit trail: `archtrail report` exports, per diagram, every change with its author, date, pull request, approvers and linked decisions, as evidence for ISO 27001, SOC 2, DORA or NIS2 audits. The Action attaches it to every GitHub Release, so each shipped version carries its architecture changes and approvals
+- Ticket links: issue keys (Jira, Linear and similar, e.g. `PAY-123`) found in commit messages and pull request titles are added to the report and the PR comment, linked through a configurable URL template. No API calls and no tokens
+- CODEOWNERS: the pull request comment names the owners of the changed diagrams and elements. CODEOWNERS is also a fallback source of ownership when `architecture.yml` says nothing
+- Webhook events, with a published JSON Schema: `architecture.changed` (a pull request changes the model, with its diff and the affected owners), `architecture.merged` and `report.published`. Sent only from the privileged `workflow_run` job, so pull requests from forks never see the webhook secret. Any automation tool (n8n, Zapier, Power Automate, an internal script) can react to them
 
 **Done when:** a real pull request in the demo shows the visual diff comment, and closing it removes its preview images.
 
@@ -83,6 +87,8 @@ archtrail grows in small, usable releases. Each milestone has a clear "done when
 - Cross-system dependency graph
 - Private repositories through a GitHub App or token
 - Organization-wide audit report: the `archtrail report` data of every repository, filterable by owner, domain and period
+- Backstage metadata: owner, domain and system read from the `catalog-info.yaml` files teams already keep, so a Backstage organization does not need a second `architecture.yml`
+- The hub sends the same webhook events as the Action, for the whole organization
 - MCP server (`archtrail mcp`): AI coding agents can ask which systems exist, who owns them, what depends on what and which decisions shaped them; works on one repository or on the hub
 - Built from reusable pieces in `@archtrail/hub` (collect, index, search, dependency graph), independent of how manifests arrive, so the same code can later run behind webhooks in a hub server
 
@@ -101,6 +107,10 @@ archtrail grows in small, usable releases. Each milestone has a clear "done when
 - Self-hosted hub server: webhooks, incremental updates, SSO
 - Native wrappers that run the binary: Maven and Gradle plugins, pip, `dotnet tool`, pre-commit hook
 - Backstage plugin that reads `architecture.json`
+- Native connectors built on the webhook events (to be decided):
+  - Slack and Microsoft Teams: notify the owners of the affected elements, not a whole channel
+  - Jira and Linear: comment on the linked ticket when the architecture it touches changes
+  - Confluence: export diagram and decision pages, kept in sync on merge
 - More sources: Structurizr DSL, D2, draw.io
 - More CI platforms: GitLab merge requests, Bitbucket
 - VS Code extension: preview and diff in the editor
