@@ -1,3 +1,4 @@
+import { readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import {
   type ArchitectureDiff,
@@ -23,6 +24,7 @@ import {
   parseCommandArgs,
   SOURCE_OPTIONS,
 } from './options.js';
+import { parseSavedDiff } from './saved-diff.js';
 
 export const DIFF_HELP = `Usage: archtrail diff <base>[..<head>] [dir] [options]
 
@@ -67,6 +69,8 @@ const DIFF_OPTIONS = {
   format: { type: 'string', short: 'f' },
   json: { type: 'boolean' },
   images: { type: 'string' },
+  'images-url': { type: 'string' },
+  'from-json': { type: 'string' },
 } as const;
 
 const FORMATS = ['text', 'json', 'markdown'] as const;
@@ -87,6 +91,25 @@ export async function diffCommand(args: string[], io: CliIo): Promise<number> {
     return 0;
   }
   const format = outputFormat(values);
+  const imagesUrl = values['images-url']?.replace(/\/+$/, '');
+  if (values['from-json'] !== undefined) {
+    if (positionals.length > 0 || values.images !== undefined) {
+      throw new UsageError('--from-json reads a saved diff: pass no range, dir or --images.');
+    }
+    const saved = parseSavedDiff(
+      await readFile(resolve(io.cwd, values['from-json']), 'utf8'),
+      values['from-json'],
+    );
+    const headName = saved.head ?? 'the working tree';
+    io.stdout(
+      format === 'json'
+        ? JSON.stringify(saved, null, 2)
+        : format === 'markdown'
+          ? markdown(saved, saved.range, headName, imagesUrl)
+          : text(saved, saved.range, headName),
+    );
+    return 0;
+  }
   const [spec, ...dirs] = positionals;
   if (spec === undefined) {
     throw new UsageError('Name the version to compare against, e.g. `archtrail diff main`.');
@@ -138,10 +161,14 @@ export async function diffCommand(args: string[], io: CliIo): Promise<number> {
       return files ? { ...d, images: files } : d;
     });
     io.stdout(
-      JSON.stringify({ base: range.base, head: range.head ?? null, ...diff, diagrams }, null, 2),
+      JSON.stringify(
+        { range: range.spec, base: range.base, head: range.head ?? null, ...diff, diagrams },
+        null,
+        2,
+      ),
     );
   } else if (format === 'markdown') {
-    io.stdout(markdown(diff, range.spec, headName));
+    io.stdout(markdown(withImages(diff, images), range.spec, headName, imagesUrl));
   } else {
     io.stdout(text(diff, range.spec, headName));
   }
@@ -263,7 +290,26 @@ function plural(n: number, word: string): string {
 /** Changes listed per diagram in Markdown; the rest are counted. Comments are limited too. */
 const MARKDOWN_CHANGE_LIMIT = 30;
 
-function markdown(diff: ArchitectureDiff, spec: string, headName: string): string {
+/** A diagram diff with the images written for it, if any. */
+type DiagramWithImages = DiagramDiff & { images?: DiagramImages };
+type DiffWithImages = Omit<ArchitectureDiff, 'diagrams'> & { diagrams: DiagramWithImages[] };
+
+function withImages(diff: ArchitectureDiff, images: Map<string, DiagramImages>): DiffWithImages {
+  return {
+    ...diff,
+    diagrams: diff.diagrams.map((d) => {
+      const files = images.get(d.id);
+      return files ? { ...d, images: files } : d;
+    }),
+  };
+}
+
+function markdown(
+  diff: DiffWithImages,
+  spec: string,
+  headName: string,
+  imagesUrl?: string,
+): string {
   const title = '### archtrail diff';
   const range = `\`${code(spec)}\``;
   if (diff.diagrams.length === 0) {
@@ -274,22 +320,49 @@ function markdown(diff: ArchitectureDiff, spec: string, headName: string): strin
     const renamed =
       diagram.previousTitle === undefined ? '' : ` (was "${mdText(diagram.previousTitle)}")`;
     const head = `**${mdText(diagram.title)}**${renamed} · \`${code(diagram.path)}\` · ${diagram.status}`;
-    const model = diagram.model;
-    if (!model) return `${head}\n\nNo model: ${mdText(diagram.unsupported ?? 'unsupported')}.`;
-    if (diagram.status !== 'modified') return `${head}\n\n${modelSize(diagram)}.`;
-    if (isEmptyModelDiff(model))
-      return `${head}\n\nNo model changes: layout, style or comments only.`;
-    const items = markdownItems(model);
-    const shown = items.slice(0, MARKDOWN_CHANGE_LIMIT).map((item) => `- ${item}`);
-    if (items.length > MARKDOWN_CHANGE_LIMIT) {
-      shown.push(`- …and ${items.length - MARKDOWN_CHANGE_LIMIT} more`);
-    }
-    return `${head}\n\n${shown.join('\n')}`;
+    return [head, diagramBody(diagram), imageTable(diagram, imagesUrl)]
+      .filter(Boolean)
+      .join('\n\n');
   });
 
   return [title, `Comparing ${range} with ${mdText(headName)}.`, ...sections, summary(diff)].join(
     '\n\n',
   );
+}
+
+function diagramBody(diagram: DiagramDiff): string {
+  const model = diagram.model;
+  if (!model) return `No model: ${mdText(diagram.unsupported ?? 'unsupported')}.`;
+  if (diagram.status !== 'modified') return `${modelSize(diagram)}.`;
+  if (isEmptyModelDiff(model)) return 'No model changes: layout, style or comments only.';
+  const items = markdownItems(model);
+  const shown = items.slice(0, MARKDOWN_CHANGE_LIMIT).map((item) => `- ${item}`);
+  if (items.length > MARKDOWN_CHANGE_LIMIT) {
+    shown.push(`- …and ${items.length - MARKDOWN_CHANGE_LIMIT} more`);
+  }
+  return shown.join('\n');
+}
+
+/** Before and after images side by side, when they were published at `imagesUrl`. */
+function imageTable(diagram: DiagramWithImages, imagesUrl: string | undefined): string {
+  if (imagesUrl === undefined || !diagram.images) return '';
+  const cells = (['before', 'after'] as const).flatMap((side) => {
+    const file = diagram.images?.[side];
+    if (file === undefined) return [];
+    const label = side === 'before' ? 'Before' : 'After';
+    return [
+      {
+        label,
+        image: `![${label}: ${mdText(diagram.title)}](${imagesUrl}/${encodeURIComponent(file)})`,
+      },
+    ];
+  });
+  if (cells.length === 0) return '';
+  return [
+    `| ${cells.map((c) => c.label).join(' | ')} |`,
+    `| ${cells.map(() => '---').join(' | ')} |`,
+    `| ${cells.map((c) => c.image).join(' | ')} |`,
+  ].join('\n');
 }
 
 function markdownItems(model: ModelDiff): string[] {
