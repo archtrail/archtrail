@@ -11,3 +11,4 @@
 - [ ] `pnpm check` passes
 - [ ] Tests added or updated for changed behaviour
 - [ ] Docs updated if needed
+- [ ] Commits signed off (`git commit -s`, see [CONTRIBUTING.md](../blob/main/CONTRIBUTING.md#sign-your-commits-dco))

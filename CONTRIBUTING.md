@@ -55,6 +55,16 @@ More packages (`cli`, `action`, `hub`) will join as the roadmap progresses.
 
 Please do **not** open public issues for vulnerabilities. See [SECURITY.md](SECURITY.md).
 
+## Sign your commits (DCO)
+
+archtrail uses the [Developer Certificate of Origin](https://developercertificate.org/) (DCO). By signing off a commit you certify that you wrote the change, or otherwise have the right to submit it under the project's license. Add a `Signed-off-by` line with `-s`:
+
+```sh
+git commit -s -m "fix(core): handle CRLF in fences"
+```
+
+This adds `Signed-off-by: Your Name <you@example.com>`, using the name and email of your git configuration. Every commit in a pull request needs it. Forgot? `git commit --amend -s` fixes the last commit, `git rebase --signoff main` all of them.
+
 ## License
 
 By contributing, you agree that your contributions are licensed under the [Apache-2.0 License](LICENSE).

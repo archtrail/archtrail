@@ -8,6 +8,7 @@ archtrail grows in small, usable releases. Each milestone has a clear "done when
 - **Works in any project, whatever its language.** archtrail reads diagrams, not code. It ships as a standalone binary and a Docker image, so Java, Python, Go or .NET projects never need Node.js. The npm packages are one channel among several.
 - **Diagram-first.** Teams keep the PlantUML and Mermaid diagrams they already write; archtrail extracts a model from them. It does not ask anyone to learn a new modelling language.
 - **A declared syntax subset.** Model extraction supports a documented subset of each diagram language. Anything outside it still renders, just without a model. The subset grows over time.
+- **Diagrams that keep up with AI-written code.** When coding agents write most of a change, people review the architecture, not every line. Agents update the diagrams in the same pull request, archtrail shows what that changed, and strict mode catches the pull requests that forgot.
 - **GitHub first.** Until v1.0, CI integration (Action, pull request comments, Pages) targets GitHub only. The CLI and Docker image run in any CI.
 - **Connectors read events, not repositories.** Other tools connect through published, versioned events and `architecture.json`, so the same connector works from the Action and from the hub.
 
@@ -85,14 +86,17 @@ archtrail grows in small, usable releases. Each milestone has a clear "done when
 - A hub repository whose workflow collects `architecture.json` from many repositories, on a schedule and, for instant updates, when a repository's Action sends it a `repository_dispatch` after publishing
 - Organization-wide search and a catalog by owner and domain
 - Cross-system dependency graph
-- Private repositories through a GitHub App or token
-- Organization-wide audit report: the `archtrail report` data of every repository, filterable by owner, domain and period
+- Private repositories through a token
 - Backstage metadata: owner, domain and system read from the `catalog-info.yaml` files teams already keep, so a Backstage organization does not need a second `architecture.yml`
 - The hub sends the same webhook events as the Action, for the whole organization
 - MCP server (`archtrail mcp`): AI coding agents can ask which systems exist, who owns them, what depends on what and which decisions shaped them; works on one repository or on the hub
+- Agents keep diagrams current:
+  - `archtrail init --agents` writes instructions for AI coding agents (`AGENTS.md`, `CLAUDE.md`, Cursor rules, Copilot instructions): when a change adds, removes or rewires a service, a database or a dependency, update the diagrams in the same pull request
+  - MCP tools for that loop: which diagrams draw this element, and does my edited diagram still parse and link up (the checks of `validate`, before the commit)
+  - the pull request comment says when a diagram was updated by an agent, so reviewers know what to look at
 - Built from reusable pieces in `@archtrail/hub` (collect, index, search, dependency graph), independent of how manifests arrive, so the same code can later run behind webhooks in a hub server
 
-**Done when:** a demo hub aggregates 3 to 5 public repositories.
+**Done when:** a demo hub aggregates 3 to 5 public repositories, and a coding agent asked to add a service to the demo updates its diagrams in the same pull request.
 
 ## v1.0: Stable
 
@@ -104,7 +108,7 @@ archtrail grows in small, usable releases. Each milestone has a clear "done when
 
 ## Later
 
-- Self-hosted hub server: webhooks, incremental updates, SSO
+- Self-hosted hub server: webhooks, incremental updates
 - Native wrappers that run the binary: Maven and Gradle plugins, pip, `dotnet tool`, pre-commit hook
 - Backstage plugin that reads `architecture.json`
 - Native connectors built on the webhook events (to be decided):
