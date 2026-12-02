@@ -66,13 +66,13 @@ archtrail grows in small, usable releases. Each milestone has a clear "done when
 - [x] `archtrail diff base..head`: model-level diff (elements and relations added, removed, changed); `base...head` compares from where a branch started, like a pull request
 - [x] Visual diff: rendered SVG with additions, removals and changes highlighted (`archtrail diff --images`): unchanged parts fade, changes are framed and tagged NEW, CHANGED or REMOVED
 - [x] GitHub Action ([`archtrail/action`](https://github.com/archtrail/action)): diff and comment on pull requests. It runs on every pull request and exits early when no diagram changed, so it can be a required status check (a `paths:` filter would leave a required check pending)
-  - build and deploy the site to Pages from the Action
+  - [x] build and deploy the site to Pages from the Action (`archtrail/action/pages`)
 - [x] Pull request comment, updated in place (one comment per PR, never a new one per push):
   - a short text summary: what was added, removed and changed, per diagram
   - inline before/after images of the changed diagrams
   - the full preview site attached as a workflow artifact
 - [x] Preview images are pushed to a dedicated branch (`archtrail-previews`) and **cleaned up automatically** when the pull request is closed or merged
-- Safe on pull requests from forks: no secrets exposed to untrusted code
+- [x] Safe on pull requests from forks: no secrets exposed to untrusted code
   - [x] two workflows, hidden behind the Action: `pull_request` builds the diff with read-only permissions and uploads it as an artifact; `workflow_run` posts the comment with write permissions, never runs code from the pull request, and checks the artifact as untrusted input (no `pull_request_target`, except for the cleanup, which checks out nothing)
   - [x] PlantUML `!include` of remote URLs and absolute paths disabled by default (`allowIncludes` lets trusted prefixes through); the jar also runs in PlantUML's `ALLOWLIST` security profile
 - [x] Optional strict mode: fail a PR that changes marked code paths without updating diagrams

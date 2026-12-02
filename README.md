@@ -163,6 +163,8 @@ archtrail diff origin/main...HEAD
 
 Not a text diff of the sources: the elements and relations each diagram gained, lost or changed. `--format markdown` writes it for a pull request comment, `--format json` for scripts.
 
+On GitHub, the [archtrail Action](https://github.com/archtrail/action) posts this as one comment on every pull request, with the owners of the changed diagrams and links to the tickets it names, and `archtrail init` sets it up. `archtrail report` turns the history into an audit trail (who changed what, in which pull request, approved by whom), attached to every release; `archtrail notify` sends the same events to n8n, Zapier or your own endpoint.
+
 With `--images <dir>` it also draws each changed diagram before and after, marked like a revised drawing: what did not change fades back, new elements are framed `NEW`, changed ones `CHANGED`, removed ones `REMOVED` on the before image.
 
 <p align="center">
@@ -243,13 +245,13 @@ Revision history needs the full git history. In CI, check out with `fetch-depth:
 
 archtrail is built in small, usable releases. The [roadmap](ROADMAP.md) has the full plan, with what "done" means for each step.
 
-| Release  | What it adds                                                                                                                                                                                                                                                       |
-| -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| **v0.1** | ✅ The static site, revision history from git, the live demo                                                                                                                                                                                                       |
-| **v0.2** | ✅ The CLI (`build`, `validate`, `init`, `serve --watch`), the config file, standalone binaries, a Docker image and npm packages, released as v0.2.1: no Node.js or Java needed                                                                                    |
-| **v0.3** | ✅ A model of each diagram: which components and relations it contains. Ask "where does `Order Service` appear?" Decisions (ADRs) linked to the diagrams they shaped                                                                                               |
-| **v0.4** | 🚧 Review: `archtrail diff` ✅ shows what changed between two versions, with marked before/after images ✅, posted as one pull request comment by the [GitHub Action](https://github.com/archtrail/action) ✅. Next: an audit trail of who changed and approved it |
-| **v0.5** | A hub that collects the diagrams of many repositories into one catalog and dependency graph, also available to AI coding agents over MCP. Coding agents update the diagrams in the same pull request as the code                                                   |
+| Release  | What it adds                                                                                                                                                                                                                                                                                                                                  |
+| -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **v0.1** | ✅ The static site, revision history from git, the live demo                                                                                                                                                                                                                                                                                  |
+| **v0.2** | ✅ The CLI (`build`, `validate`, `init`, `serve --watch`), the config file, standalone binaries, a Docker image and npm packages, released as v0.2.1: no Node.js or Java needed                                                                                                                                                               |
+| **v0.3** | ✅ A model of each diagram: which components and relations it contains. Ask "where does `Order Service` appear?" Decisions (ADRs) linked to the diagrams they shaped                                                                                                                                                                          |
+| **v0.4** | ✅ Review: `archtrail diff` shows what changed between two versions, with marked before/after images, posted as one pull request comment by the [GitHub Action](https://github.com/archtrail/action), naming owners and linking tickets. Strict mode, an audit report on every release (`archtrail report`), webhooks for any automation tool |
+| **v0.5** | A hub that collects the diagrams of many repositories into one catalog and dependency graph, also available to AI coding agents over MCP. Coding agents update the diagrams in the same pull request as the code                                                                                                                              |
 
 archtrail works in any project, whatever its language. It reads diagrams, not code, and ships as a standalone binary and a Docker image, so Java, Python, Go or .NET teams never need Node.js.
 

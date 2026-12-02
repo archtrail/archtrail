@@ -35,10 +35,14 @@ describe('init', () => {
   it('creates an example diagram, a config file, a workflow and ignores _site/', async () => {
     expect(await main(['init'], io())).toBe(0);
 
-    expect(out.slice(0, 4)).toEqual([
+    expect(out.slice(0, 8)).toEqual([
       '  create  docs/architecture/overview.md',
       '  create  archtrail.config.yml',
       '  create  .github/workflows/architecture.yml',
+      '  create  .github/workflows/architecture-diff.yml',
+      '  create  .github/workflows/architecture-comment.yml',
+      '  create  .github/workflows/architecture-cleanup.yml',
+      '  create  .github/workflows/architecture-report.yml',
       '  update  .gitignore (_site/, .archtrail-cache/)',
     ]);
     expect(await read('docs/architecture/overview.md')).toContain('```mermaid');
@@ -61,6 +65,26 @@ describe('init', () => {
       'validate --format github',
     );
     expect(workflow.jobs.deploy.permissions).toEqual({ pages: 'write', 'id-token': 'write' });
+
+    // The pull request comment, split so a fork never gets write access.
+    const diff = parseYaml(await read('.github/workflows/architecture-diff.yml'));
+    const comment = parseYaml(await read('.github/workflows/architecture-comment.yml'));
+    const cleanup = parseYaml(await read('.github/workflows/architecture-cleanup.yml'));
+    const report = parseYaml(await read('.github/workflows/architecture-report.yml'));
+    expect(diff.permissions).toEqual({ contents: 'read' });
+    expect(diff.jobs.diff.steps[1].uses).toBe('archtrail/action@v0');
+    expect(comment.on.workflow_run.workflows).toEqual([diff.name]);
+    expect(comment.jobs.comment.steps[1].uses).toBe('archtrail/action/comment@v0');
+    expect(comment.concurrency.group).toContain('${{ github.event.workflow_run.head_branch }}');
+    expect(cleanup.on).toEqual({ pull_request_target: { types: ['closed'] } });
+    expect(cleanup.jobs.cleanup.steps).toEqual([{ uses: 'archtrail/action/cleanup@v0' }]);
+    expect(report.on).toEqual({ release: { types: ['published'] } });
+  });
+
+  it('leaves out the review workflows with --no-review', async () => {
+    expect(await main(['init', '--no-review'], io())).toBe(0);
+    expect(out).toContain('  create  .github/workflows/architecture.yml');
+    expect(out.join('\n')).not.toContain('architecture-diff.yml');
   });
 
   it('produces a project that validates and builds', async () => {
