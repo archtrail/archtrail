@@ -5,8 +5,10 @@ import {
   DEFAULT_DECISION_DIRS,
   type Decision,
   type DiagramSource,
+  describeFileAccess,
   discoverProject,
   type ElementIdentity,
+  plantUmlFileAccess,
   readDecisions,
   type ValidationIssue,
 } from '@archtrail/core';
@@ -32,6 +34,7 @@ export const SOURCE_OPTIONS = {
   'plantuml-server': { type: 'string' },
   kroki: { type: 'string' },
   'allow-public-server': { type: 'boolean' },
+  'allow-include': { type: 'string', multiple: true },
   // No default: an absent flag lets the config file decide.
   cache: { type: 'boolean' },
   'cache-dir': { type: 'string' },
@@ -46,6 +49,10 @@ export const SOURCE_OPTIONS_HELP = `      --plantuml-jar <path>  Render PlantUML
       --kroki <url>          Render PlantUML with your own Kroki server: no Java needed
                              (env: KROKI_URL)
       --allow-public-server  Allow kroki.io or plantuml.com, which receive the diagram source
+      --allow-include <prefix>
+                             Let PlantUML diagrams !include URLs or absolute paths that start
+                             with this prefix; repeat for more (default: none, only the
+                             standard library and files inside the current directory)
       --cache-dir <dir>      Keep rendered diagrams here between builds
                              (default: ${DEFAULT_CACHE_DIR})
       --no-cache             Render every diagram, without reading or writing the cache
@@ -85,6 +92,8 @@ export interface Project {
   metadataIssues: ValidationIssue[];
   /** Synonyms and distinct element names from `architecture.yml` files. */
   identity: ElementIdentity;
+  /** URL and absolute path prefixes PlantUML diagrams may include. */
+  allowIncludes: string[];
   /** Reads and writes the render cache, unless it is turned off. */
   plantuml: CachedPlantUmlRenderer | PlantUmlRenderer | undefined;
   /**
@@ -106,6 +115,7 @@ export type SourceValues = {
   'plantuml-server'?: string | undefined;
   kroki?: string | undefined;
   'allow-public-server'?: boolean | undefined;
+  'allow-include'?: string[] | undefined;
   cache?: boolean | undefined;
   'cache-dir'?: string | undefined;
   decisions?: string | undefined;
@@ -169,6 +179,7 @@ export async function loadProject(
     diagrams,
     metadataIssues,
     identity,
+    allowIncludes: allowedIncludes(values, config),
     plantuml,
     mermaid,
     cacheDir,
@@ -196,12 +207,14 @@ export function createRenderers(
   io: CliIo,
 ): Renderers {
   const choice = chooseRenderer(values, config, io);
-  const renderer = choice && plantUmlRenderer(choice, values, config);
+  const allow = allowedIncludes(values, config);
+  const renderer = choice && plantUmlRenderer(choice, values, config, io, allow);
   const cacheDir = renderer ? renderCacheDir(values, config, io) : undefined;
   const cached = <T extends DiagramRenderer>(r: T | undefined) =>
     r && cacheDir ? cachedRenderer(r, { dir: cacheDir }) : r;
+  const plantuml = cached(renderer);
   return {
-    plantuml: cached(renderer),
+    plantuml: plantuml && guardIncludes(plantuml, allow),
     mermaid: cached(choice && mermaidRenderer(choice, io)),
     cacheDir,
   };
@@ -265,8 +278,16 @@ function plantUmlRenderer(
   choice: RendererChoice,
   values: SourceValues,
   config: ArchtrailConfig | undefined,
+  io: CliIo,
+  allowIncludes: readonly string[],
 ): PlantUmlRenderer {
-  if (choice.kind === 'jar') return javaPlantUmlRenderer({ jarPath: choice.path });
+  if (choice.kind === 'jar') {
+    return javaPlantUmlRenderer({
+      jarPath: choice.path,
+      includeRoot: io.cwd,
+      allowUrls: allowIncludes.filter((prefix) => /^[a-z][a-z\d+.-]*:\/\//i.test(prefix)),
+    });
+  }
 
   checkPublicServer(choice.url, values['allow-public-server'] ?? config?.allowPublicServer);
   return choice.kind === 'kroki'
@@ -351,4 +372,31 @@ function renderCacheDir(
 /** Prints metadata problems as warnings: they never stop a build, `validate` fails on them. */
 export function warnAboutMetadata(issues: readonly ValidationIssue[], io: CliIo): void {
   for (const issue of issues) io.stderr(`warning: ${issue.path}: ${issue.message}`);
+}
+
+/** `--allow-include` flags, else `allowIncludes` in the config file, else nothing. */
+export function allowedIncludes(
+  values: Pick<SourceValues, 'allow-include'>,
+  config: ArchtrailConfig | undefined,
+): string[] {
+  return values['allow-include'] ?? config?.allowIncludes ?? [];
+}
+
+/**
+ * Refuses PlantUML that reads URLs or files outside the project before any renderer, or
+ * the render cache, sees it. The jar also runs in PlantUML's own sandbox, but a server or
+ * Kroki follows the settings of whoever runs it.
+ */
+function guardIncludes<T extends DiagramRenderer>(renderer: T, allow: readonly string[]): T {
+  return Object.assign(Object.create(renderer) as T, {
+    render: (code: string) => {
+      const refused = plantUmlFileAccess(code, { allow });
+      if (refused.length > 0) {
+        return Promise.reject(
+          new Error(refused.map((access) => describeFileAccess(access)).join('\n')),
+        );
+      }
+      return renderer.render(code);
+    },
+  });
 }

@@ -1,3 +1,6 @@
+import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { inflateRawSync } from 'node:zlib';
 import { describe, expect, it } from 'vitest';
 import {
@@ -107,6 +110,32 @@ describe('javaPlantUmlRenderer', () => {
       const svg = await renderer.render('@startuml\nAlice -> Bob: hi\n@enduml');
       expect(svg).toContain('<svg');
       expect(svg).toContain('Alice');
+    },
+    60_000,
+  );
+
+  it.runIf(jar)(
+    'reads no file outside includeRoot, even when asked by a computed path',
+    async () => {
+      const root = await mkdtemp(join(tmpdir(), 'archtrail-include-'));
+      try {
+        await mkdir(join(root, 'project'));
+        await writeFile(join(root, 'project/inside.puml'), 'component Inside\n');
+        await writeFile(join(root, 'outside.puml'), 'component Outside\n');
+        const renderer = javaPlantUmlRenderer({
+          jarPath: jar ?? '',
+          includeRoot: join(root, 'project'),
+        });
+        const render = (line: string) =>
+          renderer
+            .render(['@startuml', '!pragma layout smetana', line, '@enduml'].join('\n'))
+            .catch((error: unknown) => String(error));
+        expect(await render('!include inside.puml')).toMatch(/>Inside</);
+        // A computed path gets past a static check; PlantUML's own sandbox stops it.
+        expect(await render('!$up = ".."\n!include $up/outside.puml')).not.toMatch(/>Outside</);
+      } finally {
+        await rm(root, { recursive: true, force: true });
+      }
     },
     60_000,
   );

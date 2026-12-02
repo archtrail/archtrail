@@ -61,12 +61,21 @@ export async function validateCommand(args: string[], io: CliIo): Promise<number
   }
 
   const format = outputFormat(values);
-  const { config, sourceDir, diagrams, metadataIssues, identity, plantuml, mermaid } =
-    await loadProject(values, positionals, io);
+  const {
+    config,
+    sourceDir,
+    diagrams,
+    metadataIssues,
+    identity,
+    allowIncludes,
+    plantuml,
+    mermaid,
+  } = await loadProject(values, positionals, io);
   const issues = [
     ...metadataIssues,
     ...validateDiagrams(diagrams, {
       identity,
+      allowIncludes,
       ...(config?.metadata?.required && { requiredMetadata: config.metadata.required }),
     }),
   ];

@@ -1,6 +1,6 @@
 import { spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { createReadStream } from 'node:fs';
+import { createReadStream, realpathSync } from 'node:fs';
 import { resolve as resolvePath } from 'node:path';
 import { deflateRawSync } from 'node:zlib';
 
@@ -28,6 +28,13 @@ export interface JavaPlantUmlOptions {
   javaPath?: string;
   /** Kill the process after this many milliseconds. @defaultValue `60000` */
   timeoutMs?: number;
+  /**
+   * The only directory diagrams may `!include` files from; relative includes resolve
+   * against it. @defaultValue the current working directory
+   */
+  includeRoot?: string;
+  /** URL prefixes diagrams may `!include`, e.g. `https://raw.githubusercontent.com/plantuml-stdlib/`. */
+  allowUrls?: readonly string[];
 }
 
 /**
@@ -37,7 +44,22 @@ export interface JavaPlantUmlOptions {
  */
 export function javaPlantUmlRenderer(options: JavaPlantUmlOptions): PlantUmlRenderer {
   const { jarPath, javaPath = 'java', timeoutMs = 60_000 } = options;
-  const args = ['-Djava.awt.headless=true', '-jar', jarPath, '-tsvg', '-pipe', '-charset', 'UTF-8'];
+  const includeRoot = canonicalPath(resolvePath(options.includeRoot ?? '.'));
+  const args = [
+    // PlantUML's own sandbox: files only from includeRoot, URLs only from the allow list,
+    // no environment variables. Without it, the jar reads any file the user can read.
+    '-DPLANTUML_SECURITY_PROFILE=ALLOWLIST',
+    `-Dplantuml.allowlist.path=${includeRoot}`,
+    `-Dplantuml.allowlist.url=${(options.allowUrls ?? []).join(';')}`,
+    '-Djava.awt.headless=true',
+    '-jar',
+    // Absolute: the process runs in includeRoot.
+    resolvePath(jarPath),
+    '-tsvg',
+    '-pipe',
+    '-charset',
+    'UTF-8',
+  ];
   let jarHash: Promise<string> | undefined;
 
   return {
@@ -45,11 +67,12 @@ export function javaPlantUmlRenderer(options: JavaPlantUmlOptions): PlantUmlRend
     // The jar's content, not its path or date: CI downloads the same jar on every run.
     cacheKey: () => {
       jarHash ??= hashFile(resolvePath(jarPath));
-      return jarHash.then((hash) => `plantuml-jar:${hash}`);
+      // `sandbox`: renders from before the security profile may hold files it no longer reads.
+      return jarHash.then((hash) => `plantuml-jar:${hash}:sandbox`);
     },
     render: (code) =>
       new Promise((resolve, reject) => {
-        const child = spawn(javaPath, args, { timeout: timeoutMs });
+        const child = spawn(javaPath, args, { timeout: timeoutMs, cwd: includeRoot });
         const stdout: Buffer[] = [];
         const stderr: Buffer[] = [];
         child.stdout.on('data', (chunk: Buffer) => stdout.push(chunk));
@@ -149,6 +172,18 @@ export function krokiRenderer(options: KrokiOptions): DiagramRenderer {
       return body;
     },
   };
+}
+
+/**
+ * The path as PlantUML compares it: symlinks resolved and, on Windows, short 8.3 names
+ * (`C:\Users\RUNNER~1`) expanded. Otherwise an allowed directory never matches.
+ */
+function canonicalPath(path: string): string {
+  try {
+    return realpathSync.native(path);
+  } catch {
+    return path;
+  }
 }
 
 function hashFile(path: string): Promise<string> {

@@ -115,6 +115,37 @@ describe('rendering with Kroki', () => {
   });
 });
 
+describe('PlantUML includes', () => {
+  const remote = '@startuml\n!include https://example.com/evil.puml\nA -> B\n@enduml\n';
+
+  it('refuses URLs before the renderer sees them', async () => {
+    await writeFile(join(cwd, 'docs/architecture/remote.puml'), remote);
+    expect(await main(['validate', '--kroki', krokiUrl], io())).toBe(1);
+    expect(out).toContain(
+      'remote.puml:2: error [plantuml-file-access] !include https://example.com/evil.puml: reading URLs while rendering is turned off. Allow this URL with allowIncludes in the config file or --allow-include <prefix>.',
+    );
+    expect(await build('--kroki', krokiUrl)).toBe(1);
+    expect(received.some((code) => code.includes('evil'))).toBe(false);
+    expect(err.join('\n')).toMatch(/remote\.puml.*reading URLs while rendering is turned off/s);
+  });
+
+  it('renders them with --allow-include or allowIncludes', async () => {
+    await writeFile(join(cwd, 'docs/architecture/remote.puml'), remote);
+    expect(
+      await main(
+        ['validate', '--kroki', krokiUrl, '--allow-include', 'https://example.com/'],
+        io(),
+      ),
+    ).toBe(0);
+    await writeFile(
+      join(cwd, 'archtrail.config.yml'),
+      `kroki:\n  server: ${krokiUrl}\nallowIncludes:\n  - https://example.com/\n`,
+    );
+    expect(await build('--no-cache')).toBe(0);
+    expect(received.filter((code) => code.includes('evil'))).toHaveLength(2);
+  });
+});
+
 describe('render cache', () => {
   const cacheEntries = async () => {
     const dir = join(cwd, '.archtrail-cache');
@@ -181,5 +212,7 @@ describe('config file', () => {
     expect(invalid({ kroki: { server: 'x' }, plantuml: { jar: 'a.jar' } })).toThrow('not both');
     expect(invalid({ allowPublicServer: 'yes' })).toThrow('must be true or false');
     expect(invalid({ cache: true })).toThrow('"cache" must be a directory or false');
+    expect(invalid({ allowIncludes: 'https://x/' })).toThrow('list of URL or path prefixes');
+    expect(invalid({ allowIncludes: [''] })).toThrow('list of URL or path prefixes');
   });
 });

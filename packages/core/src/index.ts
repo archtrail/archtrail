@@ -74,6 +74,12 @@ export type {
 } from './model.js';
 export { DEFAULT_CATEGORY, isDiagramFile, parseDiagramFile, toId } from './parse.js';
 export {
+  describeFileAccess,
+  type FileAccess,
+  type IncludePolicy,
+  plantUmlFileAccess,
+} from './plantuml-includes.js';
+export {
   buildProjectModel,
   type DiagramModelSummary,
   type ElementOccurrence,
