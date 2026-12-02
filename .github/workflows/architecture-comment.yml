@@ -1,0 +1,39 @@
+# Posts the result of "Architecture diff" on the pull request. Runs with write access on
+# the default branch's code: it never checks out or runs code from the pull request.
+name: Architecture comment
+
+on:
+  workflow_run:
+    workflows: [Architecture diff]
+    types: [completed]
+
+permissions:
+  actions: read
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: architecture-comment-${{ github.event.workflow_run.head_repository.full_name }}-${{ github.event.workflow_run.head_branch }}
+
+jobs:
+  comment:
+    name: Architecture comment
+    runs-on: ubuntu-latest
+    steps:
+      # The default branch, not the pull request: its CLI renders the comment.
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: pnpm/action-setup@v6
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile && pnpm --filter @archtrail/cli... build
+
+      - uses: archtrail/action/comment@main
+        with:
+          cli: node packages/cli/dist/bin.js
