@@ -61,7 +61,7 @@ archtrail grows in small, usable releases. Each milestone has a clear "done when
 
 ## v0.4: Review
 
-- `archtrail diff base..head`: model-level diff (elements and relations added, removed, changed)
+- [x] `archtrail diff base..head`: model-level diff (elements and relations added, removed, changed); `base...head` compares from where a branch started, like a pull request
 - Visual diff: rendered SVG with additions, removals and changes highlighted
 - GitHub Action (`archtrail/action`): build, deploy to Pages, comment on pull requests. It runs on every pull request and exits early when no diagram changed, so it can be a required status check (a `paths:` filter would leave a required check pending)
 - Pull request comment, updated in place (one comment per PR, never a new one per push):

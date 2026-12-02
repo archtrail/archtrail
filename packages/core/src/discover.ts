@@ -1,6 +1,7 @@
 import type { Dirent } from 'node:fs';
 import { readdir, readFile } from 'node:fs/promises';
 import { join } from 'node:path';
+import { Git, resolveCommit } from './git.js';
 import { compileIgnore } from './glob.js';
 import { createIdentity, type ElementIdentity } from './identity.js';
 import {
@@ -54,10 +55,69 @@ export async function discoverProject(
   rootDir: string,
   options: DiscoverOptions = {},
 ): Promise<DiscoveredProject> {
-  const ignored = new Set<string>(options.ignoreDirs ?? DEFAULT_IGNORED_DIRS);
-  const isIgnored = compileIgnore(options.ignore ?? []);
-  const { diagramFiles, metadataFiles } = await listFiles(rootDir, ignored, isIgnored);
+  const filter = fileFilter(options);
+  const { diagramFiles, metadataFiles } = await listFiles(rootDir, filter);
+  return assembleProject(diagramFiles, metadataFiles, (file) =>
+    readFile(join(rootDir, file), 'utf8'),
+  );
+}
 
+export interface RevisionOptions extends DiscoverOptions {
+  /** @defaultValue `'git'` */
+  gitBinary?: string;
+}
+
+/**
+ * Like {@link discoverProject}, reading the files as they were at a git revision
+ * instead of from the working tree: `main`, `HEAD~3`, a tag or a commit hash.
+ * `rootDir` is a directory of the working tree; its contents at `revision` are read.
+ * When it did not exist at that revision, the project is empty.
+ *
+ * @throws When `rootDir` is not inside a git repository or `revision` is not a commit.
+ */
+export async function discoverProjectAtRevision(
+  rootDir: string,
+  revision: string,
+  options: RevisionOptions = {},
+): Promise<DiscoveredProject> {
+  const git = new Git(options.gitBinary ?? 'git', rootDir);
+  const commit = await resolveCommit(git, revision);
+  const prefix = (await git.text(['rev-parse', '--show-prefix'])).trim();
+
+  // <mode> SP <type> SP <object> TAB <path> NUL, paths from the repository root.
+  const listing = await git.text(['ls-tree', '-r', '-z', '--full-name', commit, '--', '.']);
+  const objects = new Map<string, string>();
+  for (const entry of listing.split('\0')) {
+    const match = /^\d+ blob (\S+)\t(.+)$/s.exec(entry);
+    if (match?.[1] && match[2]?.startsWith(prefix)) {
+      objects.set(match[2].slice(prefix.length), match[1]);
+    }
+  }
+
+  const filter = fileFilter(options);
+  const diagramFiles: string[] = [];
+  const metadataFiles: string[] = [];
+  for (const path of objects.keys()) {
+    const kind = filter(path);
+    if (kind === 'diagram') diagramFiles.push(path);
+    else if (kind === 'metadata') metadataFiles.push(path);
+  }
+
+  const wanted = [...diagramFiles, ...metadataFiles];
+  const contents = await git.blobs(wanted.map((path) => objects.get(path) ?? ''));
+  const byPath = new Map(wanted.map((path, i) => [path, contents[i] ?? '']));
+  return assembleProject(
+    diagramFiles.sort(byCodeUnit),
+    metadataFiles.sort(byCodeUnit),
+    async (file) => byPath.get(file) ?? '',
+  );
+}
+
+async function assembleProject(
+  diagramFiles: readonly string[],
+  metadataFiles: readonly string[],
+  read: (file: string) => Promise<string>,
+): Promise<DiscoveredProject> {
   const issues: ValidationIssue[] = [];
   const reporter = (path: string) => (message: string) =>
     issues.push({ severity: 'error', rule: 'metadata', path, message });
@@ -65,7 +125,7 @@ export async function discoverProject(
   const diagrams: DiagramSource[] = [];
   const frontmatter = new Map<string, DiagramMetadata>();
   for (const file of diagramFiles) {
-    const content = await readFile(join(rootDir, file), 'utf8');
+    const content = await read(file);
     diagrams.push(...parseDiagramFile(file, content));
     if (file.toLowerCase().endsWith('.md')) {
       const yaml = splitFrontmatter(content.replace(/\r\n?/g, '\n')).frontmatter;
@@ -75,8 +135,7 @@ export async function discoverProject(
 
   const metadata: MetadataFile[] = [];
   for (const file of metadataFiles) {
-    const content = await readFile(join(rootDir, file), 'utf8');
-    metadata.push(parseMetadataFile(file, content, reporter(file)));
+    metadata.push(parseMetadataFile(file, await read(file), reporter(file)));
   }
 
   const identity = createIdentity(
@@ -85,6 +144,34 @@ export async function discoverProject(
   );
   const applied = applyMetadata(withUniqueIds(diagrams), metadata, frontmatter);
   return { diagrams: applied.diagrams, issues: [...issues, ...applied.issues], identity };
+}
+
+type FileKind = 'diagram' | 'metadata' | 'directory' | undefined;
+
+/**
+ * What discovery does with a path relative to the root: `undefined` skips it (and, for a
+ * directory, everything below it). Directories are recognised by a trailing slash.
+ */
+function fileFilter(options: DiscoverOptions): (relPath: string) => FileKind {
+  const ignoredDirs = new Set<string>(options.ignoreDirs ?? DEFAULT_IGNORED_DIRS);
+  const isIgnored = compileIgnore(options.ignore ?? []);
+  const keepDir = (relDir: string) => {
+    const name = relDir.slice(relDir.lastIndexOf('/') + 1);
+    return !isIgnored(relDir) && !name.startsWith('.') && !ignoredDirs.has(name);
+  };
+
+  return (relPath) => {
+    const segments = relPath.replace(/\/$/, '').split('/');
+    for (let i = 1; i < segments.length; i++) {
+      if (!keepDir(segments.slice(0, i).join('/'))) return undefined;
+    }
+    if (relPath.endsWith('/')) return keepDir(segments.join('/')) ? 'directory' : undefined;
+    if (isIgnored(relPath)) return undefined;
+    const name = segments.at(-1) ?? '';
+    if (isDiagramFile(name)) return 'diagram';
+    if ((METADATA_FILES as readonly string[]).includes(name)) return 'metadata';
+    return undefined;
+  };
 }
 
 /**
@@ -101,8 +188,7 @@ export async function discoverDiagrams(
 
 async function listFiles(
   rootDir: string,
-  ignored: ReadonlySet<string>,
-  isIgnored: (relPath: string) => boolean,
+  filter: (relPath: string) => FileKind,
 ): Promise<{ diagramFiles: string[]; metadataFiles: string[] }> {
   const diagramFiles: string[] = [];
   const metadataFiles: string[] = [];
@@ -120,21 +206,27 @@ async function listFiles(
 
     for (const entry of entries) {
       const relPath = relDir ? `${relDir}/${entry.name}` : entry.name;
-      if (isIgnored(relPath)) continue;
       if (entry.isDirectory()) {
-        if (!entry.name.startsWith('.') && !ignored.has(entry.name)) await walk(relPath);
-      } else if (entry.isFile() && isDiagramFile(entry.name)) {
-        diagramFiles.push(relPath);
-      } else if (entry.isFile() && (METADATA_FILES as readonly string[]).includes(entry.name)) {
-        metadataFiles.push(relPath);
+        // The parent was checked already: only this directory's own name matters.
+        if (filter(`${relPath}/`) === 'directory') await walk(relPath);
+      } else if (entry.isFile()) {
+        const kind = filter(relPath);
+        if (kind === 'diagram') diagramFiles.push(relPath);
+        else if (kind === 'metadata') metadataFiles.push(relPath);
       }
     }
   };
 
   await walk('');
-  // Plain code-unit comparison, not localeCompare: the order must not depend on the OS locale.
-  const byPath = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
-  return { diagramFiles: diagramFiles.sort(byPath), metadataFiles: metadataFiles.sort(byPath) };
+  return {
+    diagramFiles: diagramFiles.sort(byCodeUnit),
+    metadataFiles: metadataFiles.sort(byCodeUnit),
+  };
+}
+
+/** Plain code-unit comparison, not localeCompare: the order must not depend on the OS locale. */
+function byCodeUnit(a: string, b: string): number {
+  return a < b ? -1 : a > b ? 1 : 0;
 }
 
 function withUniqueIds(diagrams: DiagramSource[]): DiagramSource[] {

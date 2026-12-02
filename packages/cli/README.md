@@ -7,6 +7,7 @@ Command-line interface for archtrail. Builds a static, interactive site from arc
 ```sh
 archtrail init                        # example diagram, config file, GitHub workflow
 archtrail validate                    # check the diagrams
+archtrail diff origin/main...HEAD     # what this branch changed in the architecture
 archtrail serve                       # preview on http://127.0.0.1:4000, live reload
 archtrail build                       # docs/architecture → _site
 archtrail build diagrams -o public --title "Payments Architecture"
@@ -244,11 +245,44 @@ It reads the same config file and takes the same renderer, cache and `--config` 
 
 Issues about a line (`model-skipped`, `similar-elements`) point at that line. Other issues about a diagram point at the line where the diagram starts, inside the Markdown fence for diagrams in Markdown files. Notes (`info`) are printed and counted, but never fail, not even with `--strict`; in GitHub Actions they are notice annotations.
 
+## `archtrail diff <base>[..<head>] [dir]`
+
+Compares two versions of the diagrams: which diagrams were added, removed or modified, and in each, which elements and relations were added, removed or changed.
+
+| Range                | Compares                                                            |
+| -------------------- | ------------------------------------------------------------------- |
+| `main`               | `main` with the working tree, uncommitted changes included          |
+| `v1.0..v2.0`         | two branches, tags or commits                                       |
+| `origin/main...HEAD` | where `HEAD` branched off `origin/main` with `HEAD`: a pull request |
+
+```text
+$ archtrail diff origin/main...HEAD
++ Billing  billing/flow.mmd: 4 elements, 3 relations
+~ Checkout sequence  payments/checkout.md
+    + Fraud Service
+    + Order Service → Fraud Service: "Screen order"
+    ~ Order Service → Payment Service: label "Pay" → "Authorize payment"
+~ Production Deployment  platform/deployment.mmd: no model changes
+
+3 diagrams changed (1 added, 0 removed, 2 modified); across the project, elements: 5 new, 0 gone, relations: 4 new, 0 gone.
+```
+
+"No model changes" means the diagram's layout, styling or comments changed, not what it says. Element names are matched with the synonyms of the newer version, and diagrams by path: a renamed file is one diagram removed and one added. Reading revisions needs the commits locally; in GitHub Actions, check out with `fetch-depth: 0`.
+
+| Option                  | Description                                                     |
+| ----------------------- | --------------------------------------------------------------- |
+| `-f`, `--format text`   | One line per change, then a summary. Default                    |
+| `--format json`         | The whole diff: `{ base, head, diagrams, elements, relations }` |
+| `--format markdown`     | For a pull request comment                                      |
+| `-c`, `--config <file>` | Config file; `source` and `ignore` apply to both versions       |
+
+In GitHub Actions, the Markdown is also added to the job summary.
+
 ### In GitHub Actions
 
 With `--format github`, issues become [workflow annotations](https://docs.github.com/actions/reference/workflows-and-actions/workflow-commands#setting-an-error-message): they are listed on the workflow run and, when the diagram is part of the pull request, shown inline in its "Files changed" tab. Paths are made relative to `GITHUB_WORKSPACE`, the repository root.
 
-`build` and `validate` also add a section to the [job summary](https://docs.github.com/actions/reference/workflows-and-actions/workflow-commands#adding-a-job-summary) whenever `GITHUB_STEP_SUMMARY` is set, whatever the format: pages built, diagrams per format, versions, render errors and metadata warnings for `build`; the result and a table of issues for `validate`. A summary that cannot be written is a warning, never a failure.
+`build`, `validate` and `diff` also add a section to the [job summary](https://docs.github.com/actions/reference/workflows-and-actions/workflow-commands#adding-a-job-summary) whenever `GITHUB_STEP_SUMMARY` is set, whatever the format: pages built, diagrams per format, versions, render errors and metadata warnings for `build`; the result and a table of issues for `validate`; the Markdown diff for `diff`. A summary that cannot be written is a warning, never a failure.
 
 ```yaml
 - run: archtrail validate --format github

@@ -44,6 +44,31 @@ const model = buildProjectModel(diagrams, identity);
 - Extracts each diagram's elements and relations ([supported syntax](../../docs/supported-syntax.md)) and merges them: the same name in two diagrams is one element, and so are names declared synonyms under `elements.synonyms` in `architecture.yml`.
 - An element's `label` is the name declared in `architecture.yml`, otherwise the one most diagrams use. `names` lists the other spellings.
 
+## Diff
+
+```ts
+import {
+  diffArchitecture,
+  discoverProject,
+  discoverProjectAtRevision,
+  mergeBase,
+} from '@archtrail/core';
+
+const base = await discoverProjectAtRevision(
+  'docs/architecture',
+  await mergeBase('.', 'origin/main', 'HEAD'),
+);
+const head = await discoverProject('docs/architecture');
+const diff = diffArchitecture(base.diagrams, head.diagrams, { identity: head.identity });
+// diff.diagrams → [{ id, status: 'added' | 'removed' | 'modified', title, path, model?, unsupported? }, ...]
+// model → { elements: { added, removed, changed }, relations: { added, removed, changed } }
+// diff.elements / diff.relations → { added, removed } across the whole project
+```
+
+- `discoverProjectAtRevision` reads a directory as it was at a git revision (branch, tag, commit), without touching the working tree.
+- Diagrams are matched by id (their path). Elements are matched by key, with the head's synonyms on both sides, so declaring a synonym is no rename. Relations are matched one for one, so a message sent twice in a sequence diagram counts twice; a relation whose label or technology changed is `changed`.
+- A modified diagram with an empty model diff changed only its layout, styling or comments.
+
 ## Decisions
 
 ```ts
