@@ -3,6 +3,7 @@ import { BUILD_HELP, buildCommand } from './build.js';
 import { DIFF_HELP, diffCommand } from './diff.js';
 import { INIT_HELP, initCommand } from './init.js';
 import { type CliIo, UsageError } from './io.js';
+import { NOTIFY_HELP, notifyCommand } from './notify.js';
 import { REPORT_HELP, reportCommand } from './report.js';
 import { SERVE_HELP, serveCommand } from './serve.js';
 import { VALIDATE_HELP, validateCommand } from './validate.js';
@@ -16,6 +17,7 @@ Commands:
   validate [dir] Check diagrams for problems, without building
   diff <base>    Show architecture changes since <base> (e.g. main, v1.0..v2.0)
   report [range] Audit trail: every change per diagram, with pull requests and approvals
+  notify <event> Send a webhook event (architecture.changed, …) to any automation tool
 
 Options:
   -h, --help     Show help (also: archtrail <command> --help)
@@ -32,6 +34,7 @@ const COMMANDS: Record<string, { run: Command; help: string }> = {
   validate: { run: validateCommand, help: VALIDATE_HELP },
   diff: { run: diffCommand, help: DIFF_HELP },
   report: { run: reportCommand, help: REPORT_HELP },
+  notify: { run: (args, io) => notifyCommand(args, io, version()), help: NOTIFY_HELP },
 };
 
 /** Runs the CLI with `argv` (without the node and script paths) and returns the exit code. */
