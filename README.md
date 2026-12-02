@@ -40,7 +40,7 @@ You keep writing diagrams the way you already do: PlantUML and Mermaid, in plain
   </a>
 </p>
 
-> **Status: early development.** Everything under [What you get today](#what-you-get-today) works and runs the [live demo](https://archtrail.github.io/archtrail/). Nothing is published to npm yet: to use it now, run it [from source](#try-it). The rest is on the [roadmap](ROADMAP.md).
+> **Status: early development.** Everything under [What you get today](#what-you-get-today) works and runs the [live demo](https://archtrail.github.io/archtrail/). The latest release, [v0.2.1](https://github.com/archtrail/archtrail/releases/latest), has the site, revision history and the CLI; elements, decisions and `archtrail diff` are on `main` and ship in the next release, until then [run it from source](#try-it). The rest is on the [roadmap](ROADMAP.md).
 
 ## What you get today
 
@@ -202,7 +202,7 @@ PlantUML is rendered by a `plantuml.jar` on your machine, or by a [Kroki](https:
 
 ## Install
 
-archtrail is not released yet. Once it is, pick whichever fits your project. Only npm needs Node.js; the others bring what they need:
+Pick whichever fits your project. Only npm needs Node.js; the others bring what they need:
 
 ```sh
 # Linux, macOS: a standalone build with Node.js inside
@@ -222,7 +222,7 @@ How releases are made: [RELEASING.md](RELEASING.md).
 
 ## Try it
 
-Until the first release, run archtrail from source. You need Node.js 22+ and [pnpm](https://pnpm.io); for PlantUML, also Java, Graphviz and [`plantuml.jar`](https://plantuml.com/download), or a Kroki server.
+To use what is on `main` before it is released (elements, decisions, `archtrail diff`), run archtrail from source. You need Node.js 22+ and [pnpm](https://pnpm.io); for PlantUML, also Java, Graphviz and [`plantuml.jar`](https://plantuml.com/download), or a Kroki server.
 
 ```sh
 git clone https://github.com/archtrail/archtrail.git
@@ -246,12 +246,12 @@ archtrail is built in small, usable releases. The [roadmap](ROADMAP.md) has the 
 | Release  | What it adds                                                                                                                                                                                                                                                                                 |
 | -------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **v0.1** | ✅ The static site, revision history from git, the live demo                                                                                                                                                                                                                                 |
-| **v0.2** | 🚧 The CLI (`build` ✅, `validate` ✅, `init` ✅, `serve --watch` ✅), the config file ✅, standalone binaries and a Docker image ✅ (built in CI, not yet published): no Node.js or Java needed                                                                                             |
+| **v0.2** | ✅ The CLI (`build`, `validate`, `init`, `serve --watch`), the config file, standalone binaries, a Docker image and npm packages, released as v0.2.1: no Node.js or Java needed                                                                                                              |
 | **v0.3** | ✅ A model of each diagram: which components and relations it contains. Ask "where does `Order Service` appear?" Decisions (ADRs) linked to the diagrams they shaped                                                                                                                         |
 | **v0.4** | 🚧 Review: `archtrail diff` ✅ shows what changed between two versions, with marked before/after images ✅. Next: a pull request comment showing what changed in the architecture, with before/after images and the changed components marked. An audit trail of who changed and approved it |
 | **v0.5** | A hub that collects the diagrams of many repositories into one catalog and dependency graph, also available to AI coding agents over MCP                                                                                                                                                     |
 
-archtrail works in any project, whatever its language. It reads diagrams, not code, and will ship as a standalone binary and a Docker image, so Java, Python, Go or .NET teams never need Node.js.
+archtrail works in any project, whatever its language. It reads diagrams, not code, and ships as a standalone binary and a Docker image, so Java, Python, Go or .NET teams never need Node.js.
 
 ## How it compares
 

@@ -340,7 +340,7 @@ function resizedStartTag(root: SvgNode, from: Box, to: Box): string {
       /^([\d.]+)(px)?$/,
       (_, n: string, unit = '') => `${round(Number(n) * scale)}${unit}`,
     );
-  const attrs = {
+  const attrs: Record<string, string> = {
     ...root.attrs,
     viewBox: `${round(to.x)} ${round(to.y)} ${round(to.width)} ${round(to.height)}`,
   };
