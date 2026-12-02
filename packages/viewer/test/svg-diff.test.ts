@@ -155,4 +155,15 @@ describe('markSvg', () => {
     expect(svg).toContain('stroke="#0055aa"');
     expect(svg).toContain('fill="#fafafa" fill-opacity="0.5"');
   });
+
+  it('grows the marks on wide drawings, so tags stay readable when scaled down', () => {
+    const source =
+      '<svg viewBox="0 0 3200 400"><g id="elem_A"><rect x="100" y="100" width="200" height="100"/></g></svg>';
+    const { svg } = markSvg(source, {
+      elements: [{ kind: 'changed', id: 'A', label: 'A' }],
+      relations: [],
+    });
+    expect(svg).toContain('font-size="40"');
+    expect(svg).toContain('stroke-width="8" stroke-dasharray="24 16"');
+  });
 });
