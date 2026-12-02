@@ -42,7 +42,13 @@ export {
   type RevisionOptions,
 } from './discover.js';
 export { extractModel } from './extract.js';
-export { type Commit, type ListCommitsOptions, listCommits, mergeBase } from './git.js';
+export {
+  type Commit,
+  changedFiles,
+  type ListCommitsOptions,
+  listCommits,
+  mergeBase,
+} from './git.js';
 export { compileIgnore } from './glob.js';
 export {
   type DiagramHistory,

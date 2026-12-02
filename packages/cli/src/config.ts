@@ -36,6 +36,17 @@ export interface ArchtrailConfig {
   decisions?: string | false;
   /** Issue keys in commit messages and pull request titles, linked in diffs and reports. */
   tickets?: { url: string; projects?: string[] };
+  /**
+   * Code that must not change without its diagrams: with `diff --strict`, a change to a
+   * file matching `code` (from the repository root) needs a change to a diagram matching
+   * `diagrams` (from the diagrams directory; any diagram when absent).
+   */
+  strict?: StrictRule[];
+}
+
+export interface StrictRule {
+  code: string[];
+  diagrams?: string[];
 }
 
 /**
@@ -112,6 +123,7 @@ export function validateConfig(data: unknown, file: string): ArchtrailConfig {
       'metadata',
       'decisions',
       'tickets',
+      'strict',
     ],
     '',
     fail,
@@ -229,6 +241,29 @@ export function validateConfig(data: unknown, file: string): ArchtrailConfig {
         projects: (projects as string[]).map((p) => p.toUpperCase()),
       }),
     };
+  }
+
+  if (root.strict !== undefined) {
+    if (!Array.isArray(root.strict)) fail('"strict" must be a list of { code, diagrams } rules');
+    config.strict = (root.strict as unknown[]).map((item, i) => {
+      const rule = record(item, `"strict[${i}]"`, fail);
+      checkKeys(rule, ['code', 'diagrams'], `strict[${i}].`, fail);
+      const patterns = (value: unknown, key: string) => {
+        const list = typeof value === 'string' ? [value] : value;
+        if (
+          !Array.isArray(list) ||
+          list.length === 0 ||
+          list.some((p) => typeof p !== 'string' || p.trim() === '')
+        ) {
+          fail(`"strict[${i}].${key}" must be a glob pattern or a list of them`);
+        }
+        return list as string[];
+      };
+      return {
+        code: patterns(rule.code, 'code'),
+        ...(rule.diagrams !== undefined && { diagrams: patterns(rule.diagrams, 'diagrams') }),
+      };
+    });
   }
 
   if (root.decisions !== undefined) {
