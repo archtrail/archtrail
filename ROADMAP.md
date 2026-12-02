@@ -79,7 +79,7 @@ archtrail grows in small, usable releases. Each milestone has a clear "done when
 - [x] Audit trail: `archtrail report` exports, per diagram, every change with its author, date, pull request, approvers and linked decisions, as evidence for ISO 27001, SOC 2, DORA or NIS2 audits. The Action attaches it to every GitHub Release, so each shipped version carries its architecture changes and approvals
 - [x] Ticket links: issue keys (Jira, Linear and similar, e.g. `PAY-123`) found in commit messages and pull request titles are added to the report and the PR comment, linked through a configurable URL template. No API calls and no tokens
 - [x] CODEOWNERS: the pull request comment names the owners of the changed diagrams and elements. CODEOWNERS is also a fallback source of ownership when `architecture.yml` says nothing
-- Webhook events, with a published JSON Schema: `architecture.changed` (a pull request changes the model, with its diff and the affected owners), `architecture.merged` and `report.published`. Sent only from the privileged `workflow_run` job, so pull requests from forks never see the webhook secret. Any automation tool (n8n, Zapier, Power Automate, an internal script) can react to them
+- [x] Webhook events, with a published JSON Schema: `architecture.changed` (a pull request changes the model, with its diff and the affected owners), `architecture.merged` and `report.published`. Sent only from the privileged `workflow_run` job, so pull requests from forks never see the webhook secret. Any automation tool (n8n, Zapier, Power Automate, an internal script) can react to them
 
 **Done when:** a real pull request in the demo shows the visual diff comment, and closing it removes its preview images.
 

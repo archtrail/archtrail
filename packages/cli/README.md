@@ -401,6 +401,24 @@ With `GITHUB_TOKEN` and `GITHUB_REPOSITORY` set, as in GitHub Actions, pull requ
 
 The [archtrail Action](https://github.com/archtrail/action) attaches the report to every GitHub Release, covering the changes since the previous release.
 
+## `archtrail notify <event>`
+
+Sends one webhook event as a JSON `POST`, so any automation tool (n8n, Zapier, Power Automate, an internal script) can react to architecture changes without polling GitHub.
+
+| Event                  | When                                     | Payload                                        |
+| ---------------------- | ---------------------------------------- | ---------------------------------------------- |
+| `architecture.changed` | a pull request changes the model         | the diff, changed diagrams, everyone concerned |
+| `architecture.merged`  | that pull request is merged              | the same                                       |
+| `report.published`     | an audit report is attached to a release | the report, the release                        |
+
+```sh
+archtrail notify architecture.changed --from-json diff.json --pull-request 42 --url https://hooks.example.com/arch
+```
+
+`owners` lists everyone the change concerns: the owners of the changed diagrams, and of the other diagrams that show a changed element. The URL is `--url` or `ARCHTRAIL_WEBHOOK_URL`. When `ARCHTRAIL_WEBHOOK_SECRET` is set (environment only, never a flag, so it stays out of process lists and logs), the body is signed: check `X-Archtrail-Signature-256: sha256=<HMAC-SHA256 of the raw body, hex>` before trusting it. `X-Archtrail-Event` names the event, `X-Archtrail-Delivery` repeats its `id`, to drop duplicates. Server errors are retried twice; `--dry-run` prints the payload instead.
+
+The payload's [JSON Schema](schema/webhook-event.schema.json) ships as `@archtrail/cli/webhook.schema.json`. The [archtrail Action](https://github.com/archtrail/action) sends these events from its privileged jobs only, so a pull request from a fork never sees the secret.
+
 ## Exit codes
 
 | Code | Meaning                                                                                                             |

@@ -1,0 +1,160 @@
+import { execFileSync } from 'node:child_process';
+import { createHmac } from 'node:crypto';
+import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { createServer, type IncomingHttpHeaders, type Server } from 'node:http';
+import type { AddressInfo } from 'node:net';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { Ajv2020 } from 'ajv/dist/2020.js';
+import addFormats from 'ajv-formats';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { type CliIo, main, type WebhookEvent } from '../src/index.js';
+
+const schema = JSON.parse(
+  await readFile(new URL('../schema/webhook-event.schema.json', import.meta.url), 'utf8'),
+);
+const ajv = new Ajv2020({ allErrors: true, strict: true });
+addFormats.default(ajv);
+const validate = ajv.compile(schema);
+
+let cwd: string;
+let out: string[];
+let err: string[];
+let server: Server;
+let url: string;
+let received: { headers: IncomingHttpHeaders; body: string }[];
+let statuses: number[];
+
+const io = (env: CliIo['env'] = {}): CliIo => ({
+  stdout: (text) => out.push(text),
+  stderr: (text) => err.push(text),
+  env,
+  cwd,
+});
+
+const GIT_ENV = {
+  ...process.env,
+  GIT_CONFIG_GLOBAL: process.platform === 'win32' ? 'NUL' : '/dev/null',
+  GIT_CONFIG_NOSYSTEM: '1',
+  GIT_AUTHOR_NAME: 'Ada',
+  GIT_AUTHOR_EMAIL: 'ada@example.com',
+  GIT_COMMITTER_NAME: 'Ada',
+  GIT_COMMITTER_EMAIL: 'ada@example.com',
+};
+const git = (...args: string[]) =>
+  execFileSync('git', args, { cwd, env: GIT_ENV, encoding: 'utf8' }).trim();
+const write = async (relPath: string, content: string) => {
+  await mkdir(join(cwd, relPath, '..'), { recursive: true });
+  await writeFile(join(cwd, relPath), content);
+};
+
+beforeEach(async () => {
+  cwd = await mkdtemp(join(tmpdir(), 'archtrail-notify-'));
+  out = [];
+  err = [];
+  received = [];
+  statuses = [];
+  git('init', '-q', '-b', 'main');
+  await write('.github/CODEOWNERS', '/docs/architecture/ @acme/architects\n');
+  await write('docs/architecture/shop.mmd', 'flowchart LR\n  web[Web] --> api[API]\n');
+  git('add', '-A');
+  git('commit', '-q', '-m', 'first');
+  await write(
+    'docs/architecture/shop.mmd',
+    'flowchart LR\n  web[Web] --> api[API]\n  api --> db[(DB)]\n',
+  );
+  git('add', '-A');
+  git('commit', '-q', '-m', 'second');
+  await main(['diff', 'HEAD~1..HEAD', '--json'], io());
+  await writeFile(join(cwd, 'diff.json'), out.join('\n'));
+  out = [];
+
+  server = createServer((request, response) => {
+    let body = '';
+    request.on('data', (chunk) => {
+      body += chunk;
+    });
+    request.on('end', () => {
+      received.push({ headers: request.headers, body });
+      response.writeHead(statuses.shift() ?? 204).end();
+    });
+  });
+  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+  url = `http://127.0.0.1:${(server.address() as AddressInfo).port}/hook`;
+});
+
+afterEach(async () => {
+  await new Promise((resolve) => server.close(resolve));
+  await rm(cwd, { recursive: true, force: true });
+});
+
+describe('notify', () => {
+  it('sends architecture.changed, signed, with the owners it concerns', async () => {
+    const env = { ARCHTRAIL_WEBHOOK_SECRET: 's3cret', GITHUB_REPOSITORY: 'acme/shop' };
+    const args = ['notify', 'architecture.changed', '--url', url, '--from-json', 'diff.json'];
+    expect(
+      await main([...args, '--pull-request', '12', '--pull-request-title', 'DB'], io(env)),
+    ).toBe(0);
+
+    const [delivery] = received;
+    const event = JSON.parse(delivery?.body ?? '') as WebhookEvent;
+    expect(validate(event), JSON.stringify(validate.errors)).toBe(true);
+    expect(delivery?.headers['x-archtrail-event']).toBe('architecture.changed');
+    expect(delivery?.headers['x-archtrail-delivery']).toBe(event.id);
+    expect(delivery?.headers['x-archtrail-signature-256']).toBe(
+      `sha256=${createHmac('sha256', 's3cret')
+        .update(delivery?.body ?? '')
+        .digest('hex')}`,
+    );
+    expect(event).toMatchObject({
+      event: 'architecture.changed',
+      repository: 'acme/shop',
+      pullRequest: { number: 12, title: 'DB' },
+      owners: ['@acme/architects'],
+      diagrams: [{ id: 'shop', status: 'modified', owners: ['@acme/architects'] }],
+    });
+    expect(event.diff?.diagrams).toHaveLength(1);
+  });
+
+  it('retries server errors, not client errors', async () => {
+    statuses = [502, 500, 200];
+    const args = ['notify', 'architecture.merged', '--url', url, '--from-json', 'diff.json'];
+    expect(await main(args, io())).toBe(0);
+    expect(received).toHaveLength(3);
+    expect(received[0]?.headers['x-archtrail-signature-256']).toBeUndefined();
+
+    received = [];
+    statuses = [404];
+    expect(await main(args, io())).toBe(1);
+    expect(received).toHaveLength(1);
+    expect(err.join('\n')).toContain('architecture.merged not delivered: HTTP 404');
+  });
+
+  it('sends report.published, and prints instead with --dry-run', async () => {
+    await main(['report', '--json', '-o', 'report.json'], io());
+    const args = ['notify', 'report.published', '--report', 'report.json', '--release-tag', 'v1.0'];
+    expect(await main([...args, '--dry-run'], io())).toBe(0);
+    const event = JSON.parse(out.join('\n')) as WebhookEvent;
+    expect(validate(event), JSON.stringify(validate.errors)).toBe(true);
+    expect(event).toMatchObject({ event: 'report.published', release: { tag: 'v1.0' } });
+    expect(event.report?.diagrams[0]?.id).toBe('shop');
+    expect(received).toEqual([]);
+
+    expect(await main([...args, '--url', url], io())).toBe(0);
+    expect(received).toHaveLength(1);
+  });
+
+  it('checks its arguments', async () => {
+    expect(await main(['notify', 'architecture.renamed', '--url', url], io())).toBe(2);
+    expect(await main(['notify', 'architecture.changed', '--from-json', 'diff.json'], io())).toBe(
+      2,
+    );
+    expect(await main(['notify', 'report.published', '--url', url], io())).toBe(2);
+    expect(
+      await main(
+        ['notify', 'architecture.changed', '--url', 'ftp://x', '--from-json', 'diff.json'],
+        io(),
+      ),
+    ).toBe(2);
+  });
+});

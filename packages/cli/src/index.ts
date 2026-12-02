@@ -3,6 +3,14 @@ export { HELP, main } from './cli.js';
 export { type ArchtrailConfig, CONFIG_FILES, loadConfig, validateConfig } from './config.js';
 export { DOCKER_IMAGE, INIT_HELP, initCommand } from './init.js';
 export { type CliIo, processIo, UsageError } from './io.js';
+export {
+  NOTIFY_HELP,
+  notifyCommand,
+  WEBHOOK_EVENTS,
+  WEBHOOK_SCHEMA_URL,
+  type WebhookEvent,
+  type WebhookEventName,
+} from './notify.js';
 export { DEFAULT_SOURCE_DIR } from './options.js';
 export {
   type ArchitectureReport,
