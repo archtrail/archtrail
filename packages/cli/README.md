@@ -23,14 +23,20 @@ $ archtrail init
   create  docs/architecture/overview.md
   create  archtrail.config.yml
   create  .github/workflows/architecture.yml
-  update  .gitignore (_site/)
+  create  .github/workflows/architecture-diff.yml
+  create  .github/workflows/architecture-comment.yml
+  create  .github/workflows/architecture-cleanup.yml
+  create  .github/workflows/architecture-report.yml
+  update  .gitignore (_site/, .archtrail-cache/)
 ```
 
-| File                                 | What it is                                                                                    |
-| ------------------------------------ | --------------------------------------------------------------------------------------------- |
-| `docs/architecture/overview.md`      | An example Mermaid diagram in Markdown, to replace with your own                              |
-| `archtrail.config.yml`               | Source directory, output directory and title, with the other settings commented out           |
-| `.github/workflows/architecture.yml` | Validates diagrams on pull requests; builds and publishes to GitHub Pages on pushes to `main` |
+| File                                                        | What it is                                                                                                                                                                                             |
+| ----------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `docs/architecture/overview.md`                             | An example Mermaid diagram in Markdown, to replace with your own                                                                                                                                       |
+| `archtrail.config.yml`                                      | Source directory, output directory and title, with the other settings commented out                                                                                                                    |
+| `.github/workflows/architecture.yml`                        | Validates diagrams on pull requests; builds and publishes to GitHub Pages on pushes to `main`                                                                                                          |
+| `.github/workflows/architecture-{diff,comment,cleanup}.yml` | The [archtrail Action](https://github.com/archtrail/action): one comment per pull request with what changed, before/after images, owners and tickets; split in three so a fork never gets write access |
+| `.github/workflows/architecture-report.yml`                 | Attaches the [audit report](#archtrail-report-fromto-dir) to every GitHub Release                                                                                                                      |
 
 The workflow runs archtrail from its Docker image (`ghcr.io/archtrail/archtrail`), which includes Java and PlantUML, so it works in a repository of any language. To publish, set **Settings > Pages > Source** to **GitHub Actions**.
 
@@ -38,7 +44,8 @@ The workflow runs archtrail from its Docker image (`ghcr.io/archtrail/archtrail`
 | ---------------- | ------------------------------------------------------------------- |
 | `--source <dir>` | Diagrams directory (default `docs/architecture`)                    |
 | `-t`, `--title`  | Site title (default: the directory name followed by "Architecture") |
-| `--no-workflow`  | Do not create the GitHub Actions workflow                           |
+| `--no-workflow`  | Do not create any GitHub Actions workflow                           |
+| `--no-review`    | Only `architecture.yml`: no pull request comment, no release report |
 | `-f`, `--force`  | Overwrite files that already exist                                  |
 
 ## `archtrail build [dir]`

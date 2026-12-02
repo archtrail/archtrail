@@ -9,12 +9,19 @@ Sets up archtrail in the current directory:
   ${DEFAULT_SOURCE_DIR}/overview.md   an example diagram to start from
   archtrail.config.yml                the settings for build and validate
   .github/workflows/architecture.yml  validates on pull requests, publishes to GitHub Pages
+  .github/workflows/architecture-diff.yml, -comment.yml, -cleanup.yml
+                                      comment each pull request's architecture changes,
+                                      with before/after images (archtrail/action)
+  .github/workflows/architecture-report.yml
+                                      attach an audit report to every release
 and adds _site/ and ${DEFAULT_CACHE_DIR}/ to .gitignore. Existing files are left alone.
 
 Options:
       --source <dir>         Diagrams directory (default: ${DEFAULT_SOURCE_DIR})
   -t, --title <text>         Site title (default: the directory name + " Architecture")
-      --no-workflow          Do not create the GitHub Actions workflow
+      --no-workflow          Do not create any GitHub Actions workflow
+      --no-review            Only the validate-and-publish workflow, without the pull
+                             request comment and the release report
   -f, --force                Overwrite files that already exist
   -h, --help                 Show this help`;
 
@@ -22,6 +29,7 @@ const INIT_OPTIONS = {
   source: { type: 'string' },
   title: { type: 'string', short: 't' },
   workflow: { type: 'boolean', default: true },
+  review: { type: 'boolean', default: true },
   force: { type: 'boolean', short: 'f' },
   help: { type: 'boolean', short: 'h' },
 } as const;
@@ -46,7 +54,10 @@ export async function initCommand(args: string[], io: CliIo): Promise<number> {
     [join(source, 'overview.md'), overviewDiagram()],
     ['archtrail.config.yml', configFile(source, title)],
   ];
-  if (values.workflow) files.push(['.github/workflows/architecture.yml', workflowFile(source)]);
+  if (values.workflow) {
+    files.push(['.github/workflows/architecture.yml', workflowFile(source)]);
+    if (values.review) files.push(...reviewWorkflows());
+  }
 
   for (const [path, content] of files) {
     const target = resolve(io.cwd, path);
@@ -216,4 +227,111 @@ jobs:
       - id: deployment
         uses: actions/deploy-pages@v5
 `;
+}
+
+/** The archtrail/action workflows: the pull request comment, split for fork safety, and the release report. */
+function reviewWorkflows(): [string, string][] {
+  return [
+    [
+      '.github/workflows/architecture-diff.yml',
+      `# Compares the diagrams of every pull request with its base. Read-only: safe for pull
+# requests from forks. The result is posted by architecture-comment.yml. Created by
+# \`archtrail init\`.
+name: Architecture diff
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  diff:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: archtrail/action@v0
+        # with:
+        #   strict: true # fail when code marked in archtrail.config.yml changes without its diagrams
+`,
+    ],
+    [
+      '.github/workflows/architecture-comment.yml',
+      `# Posts the result of "Architecture diff" as one comment on the pull request. Runs with
+# write access, so it never runs code from the pull request. Created by \`archtrail init\`.
+name: Architecture comment
+
+on:
+  workflow_run:
+    workflows: [Architecture diff]
+    types: [completed]
+
+permissions:
+  actions: read # download the diff artifact
+  contents: write # preview images on the archtrail-previews branch
+  pull-requests: write # the comment
+
+concurrency:
+  group: archtrail-comment-\${{ github.event.workflow_run.head_repository.full_name }}-\${{ github.event.workflow_run.head_branch }}
+
+jobs:
+  comment:
+    runs-on: ubuntu-latest
+    steps:
+      # The default branch: its CODEOWNERS and config name owners and link tickets.
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: archtrail/action/comment@v0
+`,
+    ],
+    [
+      '.github/workflows/architecture-cleanup.yml',
+      `# Removes a pull request's preview images when it is closed or merged. Runs no code from
+# the pull request. Created by \`archtrail init\`.
+name: Architecture cleanup
+
+on:
+  pull_request_target:
+    types: [closed]
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  cleanup:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: archtrail/action/cleanup@v0
+`,
+    ],
+    [
+      '.github/workflows/architecture-report.yml',
+      `# Attaches the architecture audit report to every release: each change to each diagram
+# since the previous release, with pull requests, approvals and decisions. Created by
+# \`archtrail init\`.
+name: Architecture report
+
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: write # upload the report to the release
+  pull-requests: read # approvals
+
+jobs:
+  report:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: archtrail/action/report@v0
+`,
+    ],
+  ];
 }
