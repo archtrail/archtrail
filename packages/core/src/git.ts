@@ -106,3 +106,44 @@ export async function mergeBase(
     throw new Error(`${a} and ${b} have no common history`, { cause: error });
   }
 }
+
+/** A commit, as {@link listCommits} reads it. */
+export interface Commit {
+  sha: string;
+  author: string;
+  /** Author date, ISO 8601. */
+  date: string;
+  /** Full message: subject, blank line, body. */
+  message: string;
+}
+
+/**
+ * The commits reachable from `head` but not from `base`, newest first, as
+ * `git log base..head` lists them. Run in `dir`, a directory of the repository.
+ * With `paths`, only commits that touch them.
+ */
+export async function listCommits(
+  dir: string,
+  base: string,
+  head: string,
+  options: { gitBinary?: string; paths?: readonly string[] } = {},
+): Promise<Commit[]> {
+  const git = new Git(options.gitBinary ?? 'git', dir);
+  const [from, to] = [await resolveCommit(git, base), await resolveCommit(git, head)];
+  // Fields end with US (0x1f), commits with RS (0x1e): neither appears in a commit message.
+  const output = await git.text([
+    'log',
+    '--format=%H%x1f%an%x1f%aI%x1f%B%x1e',
+    `${from}..${to}`,
+    '--',
+    ...(options.paths ?? []),
+  ]);
+  return output
+    .split('\x1e')
+    .map((entry) => entry.replace(/^\n/, ''))
+    .filter((entry) => entry !== '')
+    .map((entry) => {
+      const [sha = '', author = '', date = '', message = ''] = entry.split('\x1f');
+      return { sha, author, date, message: message.trim() };
+    });
+}

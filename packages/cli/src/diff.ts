@@ -10,7 +10,9 @@ import {
   discoverProject,
   discoverProjectAtRevision,
   type FieldChange,
+  findTicketKeys,
   isEmptyModelDiff,
+  listCommits,
   type ModelDiff,
   mergeBase,
 } from '@archtrail/core';
@@ -24,6 +26,7 @@ import {
   parseCommandArgs,
   SOURCE_OPTIONS,
 } from './options.js';
+import { type DiagramOwnership, type ReviewContext, reviewContext } from './review.js';
 import { parseSavedDiff } from './saved-diff.js';
 
 export const DIFF_HELP = `Usage: archtrail diff <base>[..<head>] [dir] [options]
@@ -55,9 +58,15 @@ Options:
       --plantuml-jar <path>, --plantuml-server <url>, --kroki <url>,
       --allow-public-server, --cache-dir <dir>, --no-cache
                        as for \`archtrail build\` (see its help)
+      --ticket-text <text>
+                       More text to find issue keys (PAY-123) in, such as the pull request
+                       title; with tickets.url in the config file, Markdown links them
   -c, --config <file>  Config file (default: archtrail.config.yml, .yaml or .json in the
                        current directory, if present)
   -h, --help           Show this help
+
+Markdown names the owners of each changed diagram (owner metadata, else CODEOWNERS)
+and the other diagrams that show a changed element.
 
 In GitHub Actions (GITHUB_STEP_SUMMARY set), the Markdown is also added to the job
 summary, whatever the format.`;
@@ -71,6 +80,7 @@ const DIFF_OPTIONS = {
   images: { type: 'string' },
   'images-url': { type: 'string' },
   'from-json': { type: 'string' },
+  'ticket-text': { type: 'string', multiple: true },
 } as const;
 
 const FORMATS = ['text', 'json', 'markdown'] as const;
@@ -101,13 +111,20 @@ export async function diffCommand(args: string[], io: CliIo): Promise<number> {
       values['from-json'],
     );
     const headName = saved.head ?? 'the working tree';
-    io.stdout(
-      format === 'json'
-        ? JSON.stringify(saved, null, 2)
-        : format === 'markdown'
-          ? markdown(saved, saved.range, headName, imagesUrl)
-          : text(saved, saved.range, headName),
-    );
+    if (format === 'json') io.stdout(JSON.stringify(saved, null, 2));
+    else if (format === 'text') io.stdout(text(saved, saved.range, headName));
+    else {
+      // Owners and ticket links come from the files here (the default branch, when the
+      // Action comments), and from the config file here, never from the saved diff.
+      const { config, sourceDir } = await loadSource(values, [], io);
+      const context = await reviewContext(saved, {
+        sourceDir,
+        config,
+        ...(saved.tickets && { tickets: saved.tickets }),
+        ...(values['ticket-text'] && { ticketText: values['ticket-text'] }),
+      });
+      io.stdout(markdown(saved, saved.range, headName, imagesUrl, context));
+    }
     return 0;
   }
   const [spec, ...dirs] = positionals;
@@ -155,6 +172,13 @@ export async function diffCommand(args: string[], io: CliIo): Promise<number> {
   }
 
   const headName = range.head ?? 'the working tree';
+  const tickets = await ticketKeys(sourceDir, range, io);
+  const context = await reviewContext(diff, {
+    sourceDir,
+    config,
+    tickets,
+    ...(values['ticket-text'] && { ticketText: values['ticket-text'] }),
+  });
   if (format === 'json') {
     const diagrams = diff.diagrams.map((d) => {
       const files = images.get(d.id);
@@ -162,18 +186,39 @@ export async function diffCommand(args: string[], io: CliIo): Promise<number> {
     });
     io.stdout(
       JSON.stringify(
-        { range: range.spec, base: range.base, head: range.head ?? null, ...diff, diagrams },
+        {
+          range: range.spec,
+          base: range.base,
+          head: range.head ?? null,
+          ...diff,
+          diagrams,
+          tickets,
+        },
         null,
         2,
       ),
     );
   } else if (format === 'markdown') {
-    io.stdout(markdown(withImages(diff, images), range.spec, headName, imagesUrl));
+    io.stdout(markdown(withImages(diff, images), range.spec, headName, imagesUrl, context));
   } else {
     io.stdout(text(diff, range.spec, headName));
   }
-  await writeJobSummary(markdown(diff, range.spec, headName), io);
+  await writeJobSummary(markdown(diff, range.spec, headName, undefined, context), io);
   return 0;
+}
+
+/**
+ * Issue keys in the messages of the commits the range adds, in any project: the config
+ * file that links them may be another one (the default branch's, in the Action).
+ */
+async function ticketKeys(sourceDir: string, range: Range, io: CliIo): Promise<string[]> {
+  try {
+    const commits = await listCommits(sourceDir, range.base, range.head ?? 'HEAD');
+    return findTicketKeys(commits.map((commit) => commit.message));
+  } catch (error) {
+    io.stderr(`warning: could not read the commit messages: ${(error as Error).message}`);
+    return [];
+  }
 }
 
 /**
@@ -309,25 +354,60 @@ function markdown(
   spec: string,
   headName: string,
   imagesUrl?: string,
+  context?: ReviewContext,
 ): string {
   const title = '### archtrail diff';
   const range = `\`${code(spec)}\``;
+  const tickets = context?.tickets.length
+    ? `Tickets: ${context.tickets.map((t) => `[${t.key}](${t.url})`).join(', ')}`
+    : '';
   if (diff.diagrams.length === 0) {
-    return `${title}\n\nNo architecture changes between ${range} and ${mdText(headName)}.`;
+    return [title, `No architecture changes between ${range} and ${mdText(headName)}.`, tickets]
+      .filter(Boolean)
+      .join('\n\n');
   }
 
   const sections = diff.diagrams.map((diagram) => {
     const renamed =
       diagram.previousTitle === undefined ? '' : ` (was "${mdText(diagram.previousTitle)}")`;
     const head = `**${mdText(diagram.title)}**${renamed} · \`${code(diagram.path)}\` · ${diagram.status}`;
-    return [head, diagramBody(diagram), imageTable(diagram, imagesUrl)]
+    const owners = ownershipLines(context?.ownership.get(diagram.id));
+    return [head, owners, diagramBody(diagram), imageTable(diagram, imagesUrl)]
       .filter(Boolean)
       .join('\n\n');
   });
 
-  return [title, `Comparing ${range} with ${mdText(headName)}.`, ...sections, summary(diff)].join(
-    '\n\n',
-  );
+  return [
+    title,
+    `Comparing ${range} with ${mdText(headName)}.`,
+    tickets,
+    ...sections,
+    summary(diff),
+  ]
+    .filter(Boolean)
+    .join('\n\n');
+}
+
+/** `Owners: @acme/payments` and the other diagrams the change reaches, one per line. */
+function ownershipLines(ownership: DiagramOwnership | undefined): string {
+  if (!ownership) return '';
+  const lines: string[] = [];
+  if (ownership.owners.length > 0) lines.push(`Owners: ${ownership.owners.map(owner).join(' ')}`);
+  if (ownership.alsoIn.length > 0) {
+    const others = ownership.alsoIn.map((other) => {
+      const who = other.owners.length > 0 ? ` (${other.owners.map(owner).join(' ')})` : '';
+      return `**${mdText(other.title)}**${who}: ${other.elements.map(mdText).join(', ')}`;
+    });
+    lines.push(`Also shown in ${others.join('; ')}`);
+  }
+  return lines.join('  \n');
+}
+
+/** A GitHub user or team stays a mention; anything else is plain text. */
+function owner(value: string): string {
+  return /^@[A-Za-z\d](?:[A-Za-z\d-]{0,38})(?:\/[A-Za-z\d._-]{1,100})?$/.test(value)
+    ? value
+    : mdText(value);
 }
 
 function diagramBody(diagram: DiagramDiff): string {
@@ -390,9 +470,15 @@ function markdownItems(model: ModelDiff): string[] {
   ];
 }
 
-/** Escapes text for Markdown, so a label cannot add links, emphasis or HTML. */
+/**
+ * Escapes text for Markdown, so a label cannot add links, emphasis or HTML, nor mention
+ * anyone: a zero-width space after `@` keeps GitHub from notifying whom it names.
+ */
 function mdText(value: string): string {
-  return value.replace(/[\\`*_[\]<>|#~!]/g, '\\$&').replace(/\r?\n/g, ' ');
+  return value
+    .replace(/[\\`*_[\]<>|#~!]/g, '\\$&')
+    .replace(/@(?=[A-Za-z\d])/g, '@​')
+    .replace(/\r?\n/g, ' ');
 }
 
 /** Text inside a code span: backticks cannot be escaped there. */

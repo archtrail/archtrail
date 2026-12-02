@@ -137,6 +137,8 @@ cache: .archtrail-cache # render cache directory, or false
 metadata:
   required: [owner] # validate fails on diagrams without these fields
 decisions: docs/adr # Architecture Decision Records, or false
+tickets: # link issue keys in diffs
+  url: https://acme.atlassian.net/browse/{key}
 ```
 
 - Paths in the file are relative to the file itself, so the result does not depend on where you run the command from.
@@ -149,6 +151,8 @@ The config file is YAML or JSON on purpose: any project can use it, whatever its
 ## Metadata
 
 Each diagram can say who owns it, which domain it belongs to and how it is tagged. Metadata goes in the site's `architecture.json` manifest and is searchable, so typing a team name finds its diagrams.
+
+Diagrams without an `owner` take their owners from the repository's `CODEOWNERS` file, so a team that already owns `docs/architecture/payments/` there owns its diagrams too.
 
 Put an `architecture.yml` (or `.yaml`) in any folder of the diagrams directory. It applies to that folder and everything below it:
 
@@ -297,11 +301,26 @@ $ archtrail diff origin/main...HEAD
 | `--images <dir>`        | Also write marked before and after images, see below            |
 | `--images-url <url>`    | With `--format markdown`: show the images, published at `<url>` |
 | `--from-json <file>`    | Print a diff saved with `--format json` again, without git      |
+| `--ticket-text <text>`  | More text to find issue keys in, e.g. the pull request title    |
 | `-c`, `--config <file>` | Config file; `source` and `ignore` apply to both versions       |
 
 In GitHub Actions, the Markdown is also added to the job summary.
 
 `--from-json` reads a diff saved with `--format json` and prints it in any format, without git or the diagrams: the [archtrail Action](https://github.com/archtrail/action) computes the diff in a job without write access, then writes the pull request comment from the saved file in another. The file is checked field by field, so a tampered one is refused instead of printed.
+
+### Owners and tickets
+
+The Markdown names, under each changed diagram, its **owners**: its `owner` metadata, or else what `CODEOWNERS` (`.github/`, the root or `docs/`) says about its file. GitHub users and teams (`@acme/payments`) stay mentions; anything a diagram itself contains cannot mention anyone. It also lists the other diagrams that show an element the change adds, removes or changes, with their owners: who else should look.
+
+Issue keys (`PAY-123`) in the messages of the commits the range adds, and in `--ticket-text`, become links when the config file says where tickets live:
+
+```yaml
+tickets:
+  url: https://acme.atlassian.net/browse/{key} # also {project} and {number}
+  projects: [PAY, OPS] # optional: only these keys, so UTF-8 is not a ticket
+```
+
+No API is called and no token is needed. With `--format json`, the keys found are in `tickets`. With `--from-json`, owners and links come from the files and config where the command runs, not from the saved diff: in the Action, the default branch's.
 
 ### Images
 
