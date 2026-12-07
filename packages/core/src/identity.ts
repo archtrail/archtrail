@@ -277,8 +277,23 @@ export function looksAlike(a: string, b: string): boolean {
   const [x, y] = [a.replaceAll('-', ''), b.replaceAll('-', '')];
   if (x === y) return true;
   if (digits(a) !== digits(b)) return false;
+
+  // Word by word: a typo changes letters inside one word. A different word, even a short
+  // one ("lock" and "unlock", "mn-info" and "vp-info"), names a different element.
+  const [left, right] = [a.split('-'), b.split('-')];
+  // Different word counts are alike only when the words join up the same (checked above).
+  if (left.length !== right.length) return false;
+  const changed = left.flatMap((word, i) => (word === right[i] ? [] : [[word, right[i] ?? '']]));
+  if (changed.length === 0 || changed.length > 2) return false;
+  // Every changed word is a typo, and two letters at most change in all.
+  const total = changed.reduce((sum, [p, q]) => sum + editDistance(p ?? '', q ?? ''), 0);
+  return total <= 2 && changed.every(([p, q]) => typo(p ?? '', q ?? '', 2));
+}
+
+/** Within the edit distance a typo makes in words this long, never more than `max`. */
+function typo(x: string, y: string, max: number): boolean {
   const length = Math.min(x.length, y.length);
-  const limit = length < 5 ? 0 : length < 10 ? 1 : 2;
+  const limit = Math.min(max, length < 5 ? 0 : length < 10 ? 1 : 2);
   if (limit === 0 || Math.abs(x.length - y.length) > limit) return false;
   return editDistance(x, y) <= limit;
 }

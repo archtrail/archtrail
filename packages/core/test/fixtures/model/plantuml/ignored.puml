@@ -6,6 +6,11 @@
 !pragma layout smetana
 !include <C4/C4_Container>
 !define LIGHT #eee
+!procedure $box($name)
+  component $name
+  $name --> Logs
+!endprocedure
+!function $twice($x) !return $x + $x
 skinparam monochrome true
 skinparam component {
   BackgroundColor LIGHT
@@ -16,6 +21,7 @@ component { FontSize 14 }
 left to right direction
 hide stereotype
 scale 2
+listsprites
 title Ignored statements
 title
   Multi-line title

@@ -97,6 +97,17 @@ describe('validateDiagrams', () => {
     ]);
   });
 
+  it('reads the type after a %%{init}%% directive that spans lines', () => {
+    const code = [
+      "%%{init: {'theme': 'dark', 'themeVariables': {",
+      "  'lineColor': '#94a3b8'",
+      '}}}%%',
+      'flowchart LR',
+      '  A --> B',
+    ].join('\n');
+    expect(rules(diagram({ code }))).toEqual([]);
+  });
+
   it('reports no model issues for a diagram that already has a structural problem', () => {
     expect(rules(diagram({ code: 'flowchat TD\n  A-->B' }))).toEqual(['warning:mermaid-type']);
     expect(rules(diagram({ format: 'plantuml', code: '@startuml\nthis is not valid' }))).toEqual([

@@ -1,0 +1,28 @@
+{
+  "supported": true,
+  "model": {
+    "elements": [
+      {
+        "key": "web",
+        "label": "Web",
+        "kind": "element",
+        "line": 6
+      },
+      {
+        "key": "orders",
+        "label": "Orders",
+        "kind": "element",
+        "line": 7
+      }
+    ],
+    "relations": [
+      {
+        "from": "web",
+        "to": "orders",
+        "label": "POST /orders",
+        "line": 7
+      }
+    ],
+    "skipped": []
+  }
+}

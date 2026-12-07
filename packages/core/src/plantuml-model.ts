@@ -34,7 +34,11 @@ function outsideSubset(type: string): string {
 const UNSUPPORTED_TYPES: readonly [RegExp, string][] = [
   [/^(?:abstract\s+class|class|enum|annotation|struct|exception|metaclass|protocol)\s/, 'class'],
   [/^(?:state\s|\[\*\])/, 'state'],
-  [/^(?:start|stop|kill|detach)$|^(?:if|while|repeat|fork|switch)\s*\(|^:[^:]*;$/, 'activity'],
+  [
+    // New syntax (`start`, `:action;`) and the legacy one (`(*) --> "Action"`).
+    /^(?:start|stop|kill|detach)$|^(?:if|while|repeat|fork|switch)\s*\(|^:[^:]*;$|^\(\*(?:top)?\)/,
+    'activity',
+  ],
   [/^(?:object|map|json)\s/, 'object'],
   [/^(?:robust|concise|clock|binary)\s/, 'timing'],
 ];
@@ -63,6 +67,12 @@ const BLOCKS: readonly [RegExp, RegExp][] = [
   [/^ref\s+over\b(?!.*:)/i, /^end\s?ref\b/i],
   [/^skinparam\b.*\{\s*$/i, /^\}/],
   [/^<style>/i, /^<\/style>/i],
+  // Preprocessor definitions: their body runs only where they are called. A one-line
+  // `!function $f($x) !return …` has no body.
+  [
+    /^!(?:unquoted\s+)?(?:procedure|function)\b(?!.*!(?:return|end(?:procedure|function))\b)/i,
+    /^!end(?:procedure|function)\b/i,
+  ],
 ];
 
 const IGNORED = new RegExp(
@@ -73,6 +83,8 @@ const IGNORED = new RegExp(
     '^!',
     String.raw`^(?:skinparam|hide|show|scale|caption|newpage|autonumber|autoactivate|mainframe|title|header|footer|legend|left to right direction|top to bottom direction|allowmixing|sprite|set)\b`,
     String.raw`^(?:[hr]?note|ref\s+over)\b`,
+    // Commands that print PlantUML's own resources instead of a diagram.
+    String.raw`^(?:listsprites?|listfonts|listopeniconic|colors|help|license|version|stdlib)\b`,
     // Sequence: grouping, activation, separators, delays.
     String.raw`^(?:alt|else|opt|loop|par|par2|break|critical|group|end|box|activate|deactivate|destroy|create|return)\b`,
     String.raw`^(?:\.\.\.|\|\|\||\|\|\d+\|\||==.*==$)`,
@@ -96,9 +108,33 @@ function extract(lines: readonly SourceLine[]) {
   let block: RegExp | undefined;
 
   const parentOf = () => scopes.findLast((scope) => scope !== undefined);
+  /** A declaration whose `[` description runs over several lines, until a line `]`. */
+  let described: { declaration: ParsedDeclaration; line: number; text: string[] } | undefined;
+
+  const declare = (declaration: ParsedDeclaration, line: number, description?: string) => {
+    if (declaration.id !== undefined) {
+      model.declare(declaration.id, {
+        label: declaration.label,
+        kind: declaration.kind,
+        parent: parentOf(),
+        line,
+        ...(description && { description }),
+      });
+    }
+    if (declaration.opens) scopes.push(declaration.id);
+  };
 
   for (const { text, line } of lines) {
     const trimmed = text.trim();
+    if (described) {
+      if (/^\]/.test(trimmed)) {
+        declare(described.declaration, described.line, description(described.text));
+        described = undefined;
+      } else {
+        described.text.push(trimmed);
+      }
+      continue;
+    }
     if (block) {
       if (block.test(trimmed)) block = undefined;
       continue;
@@ -130,15 +166,11 @@ function extract(lines: readonly SourceLine[]) {
 
     const declaration = parseDeclaration(trimmed);
     if (declaration) {
-      if (declaration.id !== undefined) {
-        model.declare(declaration.id, {
-          label: declaration.label,
-          kind: declaration.kind,
-          parent: parentOf(),
-          line,
-        });
+      if (declaration.description === OPEN_DESCRIPTION) {
+        described = { declaration, line, text: [] };
+      } else {
+        declare(declaration, line, declaration.description);
       }
-      if (declaration.opens) scopes.push(declaration.id);
       continue;
     }
 
@@ -160,7 +192,19 @@ function extract(lines: readonly SourceLine[]) {
 
     model.skip(line, trimmed);
   }
+  // A description never closed: keep the element, without it.
+  if (described) declare(described.declaration, described.line);
   return model.build();
+}
+
+/** Lines of a `[ … ]` description as plain text, without `===`, `---` or `...` separators. */
+function description(lines: readonly string[]): string | undefined {
+  const text = lines
+    .filter((line) => !/^(?:={2,}|-{2,}|\.{2,}|_{2,})$/.test(line))
+    .map((line) => cleanLabel(line))
+    .filter((line) => line !== '')
+    .join(' ');
+  return text || undefined;
 }
 
 // ---------------------------------------------------------------------------------
@@ -219,7 +263,12 @@ interface ParsedDeclaration {
   label: string | undefined;
   kind: ElementKind;
   opens: boolean;
+  /** Text of `node db [ PostgreSQL ]`, or {@link OPEN_DESCRIPTION} when `[` ends the line. */
+  description?: string | undefined;
 }
+
+/** A `[` description that continues on the next lines. */
+const OPEN_DESCRIPTION = '\u0000open';
 
 function parseDeclaration(text: string): ParsedDeclaration | undefined {
   const shorthand = shorthandDeclaration(text);
@@ -228,13 +277,17 @@ function parseDeclaration(text: string): ParsedDeclaration | undefined {
   const keyword = KEYWORD.exec(text)?.[1]?.toLowerCase();
   if (!keyword) return undefined;
   let rest = text.slice(keyword.length).trim();
+  // An anonymous group can have a color or stereotype: `cloud #Azure {`.
+  const undecorated = rest.replace(DECORATIONS, '').trim();
+  if (undecorated.startsWith('{')) rest = undecorated;
 
   let first: Name | undefined;
   let second: Name | undefined;
   if (!rest.startsWith('{')) {
     first = readName(rest);
     if (!first) return undefined;
-    rest = first.rest.trim();
+    // Stereotypes and colors may also come before the alias: `frame "X" <<$docker>> as x`.
+    rest = first.rest.replace(DECORATIONS, '').trim();
     const as = /^as\s+/i.exec(rest);
     if (as) {
       second = readName(rest.slice(as[0].length));
@@ -243,6 +296,23 @@ function parseDeclaration(text: string): ParsedDeclaration | undefined {
     }
   }
   rest = rest.replace(DECORATIONS, '').trim();
+
+  // `node db [ PostgreSQL ]`: a description in brackets, on this line or the next ones.
+  let description: string | undefined;
+  if (first && rest.startsWith('[')) {
+    const close = rest.indexOf(']');
+    if (close === -1) {
+      if (rest.slice(1).trim() !== '') return undefined;
+      description = OPEN_DESCRIPTION;
+      rest = '';
+    } else {
+      description = cleanLabel(rest.slice(1, close)) || undefined;
+      rest = rest
+        .slice(close + 1)
+        .replace(DECORATIONS, '')
+        .trim();
+    }
+  }
   const opens = rest === '{';
   if (rest !== '' && !opens) return undefined;
 
@@ -253,6 +323,7 @@ function parseDeclaration(text: string): ParsedDeclaration | undefined {
     label,
     kind: container ? 'boundary' : (KEYWORD_KINDS[keyword] ?? 'element'),
     opens,
+    ...(description !== undefined && { description }),
   };
 }
 
@@ -303,7 +374,8 @@ function names(first?: Name, second?: Name): { id?: string; label?: string } {
 // ---------------------------------------------------------------------------------
 // Relations: `Orders -[#red]up-> Payments : authorize`, `Web ->> Orders ++ : POST`
 
-const ENDPOINT = String.raw`(\[[^\]]+\]|\(\)\s*"[^"]+"|\(\)\s*[\p{L}\p{N}_]+|:[^:]+:|"[^"]+"|[\p{L}\p{N}_]+)`;
+/** Aliases may contain dots: `Center.Client -> Storage.Endpoint`. */
+const ENDPOINT = String.raw`(\[[^\]]+\]|\(\)\s*"[^"]+"|\(\)\s*[\p{L}\p{N}_]+|:[^:]+:|"[^"]+"|[\p{L}\p{N}_]+(?:\.[\p{L}\p{N}_]+)*)`;
 const ARROW_TAIL = String.raw`(?:<<|<\|?|[*#+^}(]|[ox0](?=[-.=~])|\\\\|//)?`;
 const ARROW_BODY = String.raw`[-.=~]+(?:\[[^\]]*\])?(?:(?:up|down|left|right|u|d|l|r)(?=[-.]))?[-.=~]*`;
 /** `>`, `>>`, `|>`, optionally followed by a lost-message `x` or `o` (`->x`). */

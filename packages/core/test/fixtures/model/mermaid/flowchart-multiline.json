@@ -1,0 +1,59 @@
+{
+  "supported": true,
+  "model": {
+    "elements": [
+      {
+        "key": "main",
+        "label": "main",
+        "kind": "element",
+        "line": 2
+      },
+      {
+        "key": "collector-run-starts-the-collector-and-blocks-until-it-shuts-down",
+        "label": "Collector.Run Starts the collector and blocks until it shuts down",
+        "alias": "run",
+        "kind": "element",
+        "line": 2
+      },
+      {
+        "key": "service-start-1-start-all-extensions-2-start-all-pipelines",
+        "label": "Service.Start 1. Start all extensions. 2. Start all pipelines.",
+        "alias": "svc",
+        "kind": "element",
+        "line": 5
+      },
+      {
+        "key": "status-db",
+        "label": "Status DB",
+        "alias": "db",
+        "kind": "database",
+        "line": 8
+      }
+    ],
+    "relations": [
+      {
+        "from": "main",
+        "to": "collector-run-starts-the-collector-and-blocks-until-it-shuts-down",
+        "label": "1",
+        "line": 2
+      },
+      {
+        "from": "collector-run-starts-the-collector-and-blocks-until-it-shuts-down",
+        "to": "service-start-1-start-all-extensions-2-start-all-pipelines",
+        "line": 5
+      },
+      {
+        "from": "service-start-1-start-all-extensions-2-start-all-pipelines",
+        "to": "status-db",
+        "label": "writes",
+        "line": 8
+      },
+      {
+        "from": "collector-run-starts-the-collector-and-blocks-until-it-shuts-down",
+        "to": "service-start-1-start-all-extensions-2-start-all-pipelines",
+        "line": 10
+      }
+    ],
+    "skipped": []
+  }
+}

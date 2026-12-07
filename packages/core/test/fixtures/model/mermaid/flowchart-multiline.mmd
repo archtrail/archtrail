@@ -1,0 +1,11 @@
+flowchart TD
+    main --> |1| run("`**Collector.Run**
+    Starts the collector and blocks
+    until it shuts down`")
+    run --> svc["`**Service.Start**
+    1. Start all extensions.
+    2. Start all pipelines.`"]
+    svc -- writes -->
+    db[(Status DB)]
+    run -->
+    svc

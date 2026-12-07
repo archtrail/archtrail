@@ -1,0 +1,52 @@
+{
+  "supported": true,
+  "model": {
+    "elements": [
+      {
+        "key": "test-center",
+        "label": "Test Center",
+        "alias": "center",
+        "kind": "boundary",
+        "line": 2
+      },
+      {
+        "key": "web-portal",
+        "label": "Web Portal",
+        "alias": "ui",
+        "kind": "node",
+        "line": 3,
+        "parent": "test-center"
+      },
+      {
+        "key": "http-api-nginx-gateway",
+        "label": "HTTP API Nginx Gateway",
+        "alias": "api",
+        "kind": "element",
+        "line": 4,
+        "parent": "test-center"
+      },
+      {
+        "key": "grafana",
+        "label": "Grafana",
+        "alias": "grafana",
+        "kind": "component",
+        "line": 5,
+        "parent": "test-center"
+      }
+    ],
+    "relations": [
+      {
+        "from": "web-portal",
+        "to": "http-api-nginx-gateway",
+        "line": 7
+      },
+      {
+        "from": "http-api-nginx-gateway",
+        "to": "grafana",
+        "label": "metrics",
+        "line": 8
+      }
+    ],
+    "skipped": []
+  }
+}

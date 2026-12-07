@@ -13,6 +13,7 @@ import {
   readDecisions,
   readPages,
   type SystemInfo,
+  useStandardLibrary,
   type ValidationIssue,
 } from '@archtrail/core';
 import {
@@ -441,7 +442,7 @@ function guardIncludes<T extends DiagramRenderer>(renderer: T, allow: readonly s
           new Error(refused.map((access) => describeFileAccess(access)).join('\n')),
         );
       }
-      return renderer.render(code);
+      return renderer.render(useStandardLibrary(code));
     },
   });
 }

@@ -1,0 +1,51 @@
+{
+  "supported": true,
+  "model": {
+    "elements": [
+      {
+        "key": "network",
+        "label": "Network",
+        "kind": "boundary",
+        "line": 2
+      },
+      {
+        "key": "miners",
+        "label": "miners",
+        "kind": "node",
+        "description": "Miner1 Miner2",
+        "line": 3,
+        "parent": "network"
+      },
+      {
+        "key": "db",
+        "label": "db",
+        "kind": "database",
+        "description": "PostgreSQL",
+        "line": 10,
+        "parent": "network"
+      },
+      {
+        "key": "load-balancer",
+        "label": "Load balancer",
+        "alias": "lb",
+        "kind": "node",
+        "description": "Nginx",
+        "line": 13,
+        "parent": "network"
+      }
+    ],
+    "relations": [
+      {
+        "from": "load-balancer",
+        "to": "miners",
+        "line": 15
+      },
+      {
+        "from": "miners",
+        "to": "db",
+        "line": 16
+      }
+    ],
+    "skipped": []
+  }
+}

@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { describeFileAccess, plantUmlFileAccess, validateDiagrams } from '../src/index.js';
+import {
+  describeFileAccess,
+  plantUmlFileAccess,
+  useStandardLibrary,
+  validateDiagrams,
+} from '../src/index.js';
 
 const refused = (code: string, allow: string[] = []) =>
   plantUmlFileAccess(code, { allow }).map(({ line, directive, target, reason }) => ({
@@ -10,6 +15,19 @@ const refused = (code: string, allow: string[] = []) =>
   }));
 
 describe('plantUmlFileAccess', () => {
+  it('allows the official C4-PlantUML URLs, rendered from the standard library', () => {
+    expect(
+      refused(
+        [
+          '!include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Container.puml',
+          '!includeurl https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/v2.10.0/C4_Context.puml',
+          '!include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/../evil.puml',
+          '!include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML.evil/master/C4.puml',
+        ].join('\n'),
+      ).map(({ line }) => line),
+    ).toEqual([3, 4]);
+  });
+
   it('allows the standard library and relative paths inside the project', () => {
     expect(
       refused(
@@ -122,5 +140,31 @@ describe('validateDiagrams', () => {
         { allowIncludes: ['https://example.com/'] },
       ).filter((issue) => issue.rule === 'plantuml-file-access'),
     ).toEqual([]);
+  });
+});
+
+describe('useStandardLibrary', () => {
+  it('rewrites official C4-PlantUML URLs to the bundled copy and leaves the rest', () => {
+    expect(
+      useStandardLibrary(
+        [
+          '@startuml',
+          '  !include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Container.puml',
+          '!includeurl "https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/v2.10.0/C4_Dynamic.puml"',
+          '!include https://example.com/x.puml',
+          '!include common/style.puml',
+          '@enduml',
+        ].join('\n'),
+      ),
+    ).toBe(
+      [
+        '@startuml',
+        '  !include <C4/C4_Container>',
+        '!include <C4/C4_Dynamic>',
+        '!include https://example.com/x.puml',
+        '!include common/style.puml',
+        '@enduml',
+      ].join('\n'),
+    );
   });
 });

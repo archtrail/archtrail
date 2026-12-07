@@ -39,6 +39,7 @@ A PlantUML server cannot render Mermaid; `--no-mermaid` skips the check.
 A pull request can change any diagram, and CI renders it. So PlantUML may only read what is in the project:
 
 - **allowed**: the standard library (`!include <C4/C4_Container>`) and relative paths that stay inside the directory archtrail runs from; relative includes resolve against it;
+- **read from the standard library**: the official C4-PlantUML URLs the C4-PlantUML README suggests (`!include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Container.puml`). archtrail renders them as `!include <C4/C4_Container>`, the copy bundled with PlantUML, so nothing is downloaded. The bundled copy follows the PlantUML version, not the tip of the C4-PlantUML repository;
 - **refused**: URLs (`!include https://…`, `!includeurl`, `%load_json`, `<img:http…>`) and absolute paths, unless you allow their prefix;
 - **always refused**: paths that climb out with `..`, and targets built from variables (`!include $path`), which cannot be checked before rendering.
 
@@ -46,7 +47,7 @@ A refused include is a `plantuml-file-access` error in `validate`, and the diagr
 
 ```yaml
 allowIncludes:
-  - https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/
+  - https://raw.githubusercontent.com/my-org/plantuml-themes/
 ```
 
 or `--allow-include <prefix>`, repeated for more. The jar also runs in PlantUML's own `ALLOWLIST` security profile, with the same directory and URLs, so even a computed path cannot read other files or environment variables. A PlantUML or Kroki server follows its own settings; Kroki's default refuses every include.

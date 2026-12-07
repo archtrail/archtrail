@@ -1,0 +1,9 @@
+@startuml
+frame "Test Center" <<$docker>> as center #Azure {
+  node "Web Portal" <<$react>> as ui #Azure
+  interface "HTTP API\n Nginx Gateway" <<$nginx>> as api #Azure
+  component "Grafana" <<$grafana>> as grafana #Orange
+}
+ui --> api
+api --> grafana : metrics
+@enduml

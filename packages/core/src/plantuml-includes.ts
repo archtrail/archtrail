@@ -32,8 +32,9 @@ const IMAGE = /<img(?::|\s+src\s*=\s*"?)([^>\s"]+)/gi;
 /**
  * Finds what a PlantUML diagram would read from outside the project when it is rendered,
  * so it can be refused before a renderer sees it. Allowed without asking: the standard
- * library (`!include <C4/C4_Container>`) and relative paths that stay inside the project
- * root. Refused unless {@link IncludePolicy.allow} names them: URLs and absolute paths.
+ * library (`!include <C4/C4_Container>`), the official C4-PlantUML URLs (rendered from the
+ * standard library, see {@link useStandardLibrary}) and relative paths that stay inside
+ * the project root. Refused unless {@link IncludePolicy.allow} names them: URLs and absolute paths.
  * Always refused: paths that climb out of the root with `..`, and targets built from
  * variables or functions, which cannot be checked without running the preprocessor.
  *
@@ -64,6 +65,34 @@ export function plantUmlFileAccess(code: string, policy: IncludePolicy = {}): Fi
   return found;
 }
 
+/**
+ * The official C4-PlantUML files, as their README tells people to include them
+ * (`!include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Container.puml`),
+ * ship inside PlantUML as its standard library: `<C4/C4_Container>`.
+ */
+const C4_URL =
+  /^https:\/\/raw\.githubusercontent\.com\/plantuml-stdlib\/C4-PlantUML\/[\w.-]+\/([\w-]+(?:\/[\w-]+)*)\.puml$/;
+
+/** `<C4/C4_Container>` for an official C4-PlantUML URL, else undefined. */
+export function standardLibraryTarget(target: string): string | undefined {
+  const file = C4_URL.exec(target)?.[1];
+  return file === undefined ? undefined : `<C4/${file}>`;
+}
+
+/**
+ * Rewrites includes of the official C4-PlantUML URLs to PlantUML's bundled copy, so
+ * these diagrams render without reading any URL.
+ */
+export function useStandardLibrary(code: string): string {
+  return code.replace(
+    /^([ \t]*)!include(?:url)?[ \t]+(\S+)[ \t]*$/gim,
+    (line, indent: string, raw: string) => {
+      const library = standardLibraryTarget(unquote(raw));
+      return library ? `${indent}!include ${library}` : line;
+    },
+  );
+}
+
 /** A sentence about a refused access, for error messages and validation issues. */
 export function describeFileAccess(access: FileAccess): string {
   const what = `${access.directive} ${access.target}`;
@@ -87,6 +116,8 @@ function refuse(
   if (target === '') return undefined;
   // The standard library ships inside PlantUML: `<C4/C4_Container>`.
   if (/^<[^<>]+>$/.test(target)) return undefined;
+  // Rendered from the standard library instead, see useStandardLibrary.
+  if (standardLibraryTarget(target)) return undefined;
   if (/[$%]/.test(target)) return 'computed';
   const allowed = allow.some((prefix) => prefix !== '' && target.startsWith(prefix));
   if (url || /^[a-z][a-z\d+.-]*:\/\//i.test(target)) return allowed ? undefined : 'url';
