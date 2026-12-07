@@ -1,0 +1,53 @@
+{
+  "supported": true,
+  "model": {
+    "elements": [
+      {
+        "key": "shop",
+        "label": "Shop",
+        "alias": "shop",
+        "kind": "boundary",
+        "line": 7
+      },
+      {
+        "key": "cart",
+        "label": "Cart",
+        "alias": "cart",
+        "kind": "element",
+        "line": 10,
+        "parent": "shop"
+      },
+      {
+        "key": "checkout",
+        "label": "Checkout",
+        "alias": "checkout",
+        "kind": "element",
+        "line": 16,
+        "parent": "shop"
+      },
+      {
+        "key": "payments",
+        "label": "Payments",
+        "alias": "payments",
+        "kind": "boundary",
+        "line": 19
+      },
+      {
+        "key": "stripe-adapter",
+        "label": "Stripe Adapter",
+        "alias": "stripe",
+        "kind": "element",
+        "line": 22,
+        "parent": "payments"
+      }
+    ],
+    "relations": [
+      {
+        "from": "checkout",
+        "to": "payments",
+        "line": 28
+      }
+    ],
+    "skipped": []
+  }
+}

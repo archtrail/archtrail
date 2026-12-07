@@ -371,7 +371,12 @@ function edgeRow(index: HubIndex, edge: HubEdge, direction: 'out' | 'in'): Raw {
 
 /** A newer repository may use a format this hub does not know yet: show it as written. */
 function formatLabel(format: string): string {
-  return format === 'plantuml' ? 'PlantUML' : format === 'mermaid' ? 'Mermaid' : format;
+  const labels: Record<string, string> = {
+    plantuml: 'PlantUML',
+    mermaid: 'Mermaid',
+    drawio: 'draw.io',
+  };
+  return Object.hasOwn(labels, format) ? (labels[format] as string) : format;
 }
 
 function diagramCard(system: HubSystem, diagram: ManifestDiagram): Raw {

@@ -1,0 +1,54 @@
+{
+  "supported": true,
+  "model": {
+    "elements": [
+      {
+        "key": "web-app",
+        "label": "Web App",
+        "alias": "web",
+        "kind": "element",
+        "line": 7
+      },
+      {
+        "key": "orders-api",
+        "label": "Orders API",
+        "alias": "api",
+        "kind": "element",
+        "line": 10
+      },
+      {
+        "key": "orders-db",
+        "label": "Orders DB",
+        "alias": "db",
+        "kind": "database",
+        "line": 13
+      }
+    ],
+    "relations": [
+      {
+        "from": "web-app",
+        "to": "orders-api",
+        "label": "places orders",
+        "line": 16
+      },
+      {
+        "from": "orders-api",
+        "to": "orders-db",
+        "label": "SQL",
+        "line": 19
+      },
+      {
+        "from": "web-app",
+        "to": "orders-db",
+        "label": "reads",
+        "line": 29
+      }
+    ],
+    "skipped": [
+      {
+        "line": 35,
+        "text": "arrow \"Orders API\" → (no shape): publishes"
+      }
+    ]
+  }
+}

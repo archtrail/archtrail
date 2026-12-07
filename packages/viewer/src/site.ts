@@ -18,8 +18,9 @@ import {
   type RepositoryInfo,
   type SystemInfo,
 } from '@archtrail/core';
+import { drawioRenderer } from './drawio.js';
 import { renderMarkdown } from './markdown.js';
-import type { PlantUmlRenderer } from './plantuml.js';
+import type { DiagramRenderer, PlantUmlRenderer } from './plantuml.js';
 import {
   type DiagramRender,
   decisionPage,
@@ -185,21 +186,24 @@ export async function buildSite(options: BuildSiteOptions): Promise<BuildSiteRes
     await copyMermaid(join(outDir, 'assets', 'mermaid'));
   }
 
-  // Every distinct PlantUML source (current and historical) is rendered once.
-  const plantumlCodes = new Map<string, string>();
+  // Every distinct PlantUML and draw.io source (current and historical) is rendered once.
+  // Mermaid renders in the browser; draw.io needs nothing installed.
+  const drawio = drawioRenderer();
+  const rendererOf = (diagram: DiagramSource): DiagramRenderer | undefined =>
+    diagram.format === 'plantuml' ? plantuml : diagram.format === 'drawio' ? drawio : undefined;
+  const codes = new Map<string, { code: string; renderer: DiagramRenderer }>();
   for (const diagram of diagrams) {
-    if (diagram.format !== 'plantuml') continue;
-    plantumlCodes.set(hashCode(diagram.code), diagram.code);
+    const renderer = rendererOf(diagram);
+    if (!renderer) continue;
+    codes.set(hashCode(diagram.code), { code: diagram.code, renderer });
     for (const version of history?.get(diagram.id) ?? []) {
-      plantumlCodes.set(hashCode(version.code), version.code);
+      codes.set(hashCode(version.code), { code: version.code, renderer });
     }
   }
   const rendered = new Map<string, RenderOutcome>();
-  if (plantuml) {
-    await forEachLimited([...plantumlCodes], concurrency, async ([hash, code]) => {
-      rendered.set(hash, await renderPlantUml(plantuml, code));
-    });
-  }
+  await forEachLimited([...codes], concurrency, async ([hash, { code, renderer }]) => {
+    rendered.set(hash, await renderWith(renderer, code));
+  });
 
   const errors: RenderError[] = [];
   const versionFiles = new Map<string, string>();
@@ -212,7 +216,7 @@ export async function buildSite(options: BuildSiteOptions): Promise<BuildSiteRes
 
     const versions = history?.get(diagram.id);
     const entries = versions
-      ? historyEntries(diagram, versions, plantuml, rendered, versionFiles)
+      ? historyEntries(diagram, versions, rendered, versionFiles)
       : undefined;
 
     const elements = elementsOf(model.diagrams.get(diagram.id), elementsByKey);
@@ -399,13 +403,13 @@ async function currentRender(
   pagesDir: string,
 ): Promise<DiagramRender> {
   if (diagram.format === 'mermaid') return { kind: 'mermaid' };
-  if (!plantuml) {
+  if (diagram.format === 'plantuml' && !plantuml) {
     return { kind: 'error', message: 'PlantUML rendering is not configured for this build.' };
   }
 
   const outcome = rendered.get(hashCode(diagram.code));
   if (!outcome || 'error' in outcome) {
-    return { kind: 'error', message: outcome?.error ?? 'PlantUML rendering failed.' };
+    return { kind: 'error', message: outcome?.error ?? 'Rendering failed.' };
   }
   await writeFile(join(pagesDir, `${diagram.id}.svg`), outcome.svg);
   return { kind: 'image', src: `${diagram.id}.svg` };
@@ -419,7 +423,6 @@ async function currentRender(
 function historyEntries(
   diagram: DiagramSource,
   versions: readonly DiagramVersion[],
-  plantuml: PlantUmlRenderer | undefined,
   rendered: ReadonlyMap<string, RenderOutcome>,
   files: Map<string, string>,
 ): HistoryEntry[] {
@@ -428,7 +431,7 @@ function historyEntries(
     files.set(`${hash}.txt`, code);
     if (diagram.format === 'mermaid') return { code: `${VERSIONS_DIR}/${hash}.txt` };
 
-    const outcome = plantuml ? rendered.get(hash) : undefined;
+    const outcome = rendered.get(hash);
     if (outcome && 'svg' in outcome) {
       files.set(`${hash}.svg`, outcome.svg);
       return { code: `${VERSIONS_DIR}/${hash}.txt`, image: `${VERSIONS_DIR}/${hash}.svg` };
@@ -471,7 +474,7 @@ async function copyMermaid(dest: string): Promise<void> {
   ]);
 }
 
-async function renderPlantUml(renderer: PlantUmlRenderer, code: string): Promise<RenderOutcome> {
+async function renderWith(renderer: DiagramRenderer, code: string): Promise<RenderOutcome> {
   try {
     return { svg: await renderer.render(code) };
   } catch (error) {

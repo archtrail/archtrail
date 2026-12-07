@@ -47,9 +47,9 @@ const SCALE_FROM = 800;
  * hatched frame tagged REMOVED. Relations are redrawn in the accent colour, dashed when
  * changed. One colour only: the kind of change is told by shape and word.
  *
- * Works on SVG from PlantUML (ids `elem_…`, or `data-qualified-name` in newer versions)
- * and Mermaid (node and edge ids, sequence `data-*` attributes), and falls back to
- * finding an element by its label. With no marks, only the paper is added.
+ * Works on SVG from PlantUML (ids `elem_…`, or `data-qualified-name` in newer versions),
+ * Mermaid (node and edge ids, sequence `data-*` attributes) and draw.io (`data-cell-id`),
+ * and falls back to finding an element by its label. With no marks, only the paper is added.
  */
 export function markSvg(
   svg: string,
@@ -135,6 +135,7 @@ function findElement(nodes: readonly SvgNode[], mark: ElementMark): SvgNode[] {
     const a = node.attrs;
     const cls = classes(node);
     if (a.id === `elem_${id}` || a.id === `cluster_${id}`) return true; // PlantUML
+    if (a['data-cell-id'] === id && cls.includes('node')) return true; // draw.io
     const qualified = a['data-qualified-name'];
     if (
       qualified !== undefined &&
@@ -230,6 +231,12 @@ function findRelation(nodes: readonly SvgNode[], mark: RelationMark): SvgNode | 
       is(names.get(a['data-entity-2'] ?? ''), mark.to)
     ) {
       candidates.push(node);
+    } else if (
+      a['data-cell-id'] !== undefined &&
+      a['data-from'] === mark.from &&
+      a['data-to'] === mark.to
+    ) {
+      candidates.push(node); // draw.io, as archtrail draws it
     } else if (a.id === `link_${mark.from}_${mark.to}`) {
       candidates.push(node); // older PlantUML
     } else if (

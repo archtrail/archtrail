@@ -6,7 +6,7 @@ import {
   diagramMarks,
   type ElementIdentity,
 } from '@archtrail/core';
-import { type DiagramRenderer, markSvg } from '@archtrail/viewer';
+import { type DiagramRenderer, drawioRenderer, markSvg } from '@archtrail/viewer';
 import type { CliIo } from './io.js';
 import { PLANTUML_SKIPPED } from './options.js';
 
@@ -46,6 +46,7 @@ export async function writeDiffImages(
   const headById = new Map(options.head.map((d) => [d.id, d]));
   const written = new Map<string, DiagramImages>();
   const warned = new Set<string>();
+  const drawio = drawioRenderer();
 
   for (const diagram of diff.diagrams) {
     const before = baseById.get(diagram.id);
@@ -58,7 +59,12 @@ export async function writeDiffImages(
       ['after', after, marks.after],
     ] as const) {
       if (!source) continue;
-      const renderer = source.format === 'plantuml' ? options.plantuml : options.mermaid;
+      const renderer =
+        source.format === 'drawio'
+          ? drawio
+          : source.format === 'plantuml'
+            ? options.plantuml
+            : options.mermaid;
       if (!renderer) {
         if (!warned.has(source.format)) {
           warned.add(source.format);

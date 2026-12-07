@@ -160,6 +160,7 @@ function buildSummary(
         ? String(count('plantuml'))
         : `${count('plantuml')} (not rendered)`,
     ],
+    ...(count('drawio') > 0 ? [['draw.io', String(count('drawio'))] as [string, string]] : []),
     ...(history ? [['Versions in history', String(result.versions)]] : []),
     ['Render errors', String(result.errors.length)],
     ['Metadata warnings', String(metadataIssues.length)],

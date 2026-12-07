@@ -11,7 +11,11 @@ import { cleanLabel, ModelBuilder } from '../src/model.js';
  * the expected files, then review the diff.
  */
 const FIXTURES = fileURLToPath(new URL('./fixtures/model', import.meta.url));
-const FORMATS = { mermaid: ['.mmd'], plantuml: ['.puml'] } as const;
+const FORMATS = {
+  mermaid: ['.mmd'],
+  plantuml: ['.puml'],
+  drawio: ['.drawio', '.svg'],
+} as const;
 const update = process.env.UPDATE_FIXTURES === '1';
 
 for (const [format, extensions] of Object.entries(FORMATS)) {

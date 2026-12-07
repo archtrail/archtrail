@@ -1,0 +1,52 @@
+<mxfile host="app.diagrams.net">
+  <diagram id="arrows" name="Arrows">
+    <mxGraphModel>
+      <root>
+        <mxCell id="0"/>
+        <mxCell id="1" parent="0"/>
+        <mxCell id="web" value="Web App" style="rounded=1;html=1;" vertex="1" parent="1">
+          <mxGeometry x="40" y="40" width="120" height="60" as="geometry"/>
+        </mxCell>
+        <mxCell id="api" value="Orders API" style="rounded=1;html=1;" vertex="1" parent="1">
+          <mxGeometry x="240" y="40" width="120" height="60" as="geometry"/>
+        </mxCell>
+        <mxCell id="db" value="Orders DB" style="shape=cylinder3;html=1;" vertex="1" parent="1">
+          <mxGeometry x="440" y="40" width="80" height="80" as="geometry"/>
+        </mxCell>
+        <mxCell id="glued" value="places orders" style="endArrow=classic;html=1;" edge="1" parent="1" source="web" target="api">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="child-label-edge" style="endArrow=classic;html=1;" edge="1" parent="1" source="api" target="db">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="400" y="70"/>
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="child-label" value="SQL" style="edgeLabel;html=1;" vertex="1" connectable="0" parent="child-label-edge">
+          <mxGeometry x="-0.2" relative="1" as="geometry"><mxPoint as="offset"/></mxGeometry>
+        </mxCell>
+        <mxCell id="loose" value="reads" style="endArrow=classic;html=1;" edge="1" parent="1">
+          <mxGeometry width="50" height="50" relative="1" as="geometry">
+            <mxPoint x="100" y="102" as="sourcePoint"/>
+            <mxPoint x="478" y="124" as="targetPoint"/>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="dangling" value="publishes" style="endArrow=classic;html=1;" edge="1" parent="1" source="api">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="300" y="300" as="targetPoint"/>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="decoration" style="endArrow=none;dashed=1;html=1;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="0" y="200" as="sourcePoint"/>
+            <mxPoint x="600" y="200" as="targetPoint"/>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="self" style="endArrow=classic;html=1;" edge="1" parent="1" source="web" target="web">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

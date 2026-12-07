@@ -43,6 +43,20 @@ export {
   discoverProjectAtRevision,
   type RevisionOptions,
 } from './discover.js';
+export {
+  type Box,
+  type DrawioCell,
+  type DrawioEdge,
+  type DrawioLayout,
+  type DrawioPage,
+  type DrawioShape,
+  type DrawioVertex,
+  drawioCells,
+  drawioLayout,
+  drawioPages,
+  extractDrawioModel,
+  type Point,
+} from './drawio.js';
 export { extractModel } from './extract.js';
 export {
   type Commit,

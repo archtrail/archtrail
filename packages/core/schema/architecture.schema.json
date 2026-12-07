@@ -142,10 +142,10 @@
           "type": "string"
         },
         "format": {
-          "description": "Known values are listed; later versions may add formats (draw.io, D2, Structurizr…), so readers must accept other strings.",
+          "description": "Known values are listed; later versions may add formats (D2, Structurizr…), so readers must accept other strings.",
           "anyOf": [
             {
-              "enum": ["mermaid", "plantuml"]
+              "enum": ["mermaid", "plantuml", "drawio"]
             },
             {
               "type": "string"

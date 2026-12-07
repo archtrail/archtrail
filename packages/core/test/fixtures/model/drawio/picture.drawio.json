@@ -1,0 +1,30 @@
+{
+  "supported": true,
+  "model": {
+    "elements": [
+      {
+        "key": "browser",
+        "label": "Browser",
+        "alias": "a",
+        "kind": "element",
+        "line": 1
+      },
+      {
+        "key": "cdn",
+        "label": "CDN",
+        "alias": "b",
+        "kind": "element",
+        "line": 1
+      }
+    ],
+    "relations": [
+      {
+        "from": "browser",
+        "to": "cdn",
+        "label": "HTTPS",
+        "line": 1
+      }
+    ],
+    "skipped": []
+  }
+}

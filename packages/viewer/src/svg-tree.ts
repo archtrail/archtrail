@@ -244,15 +244,23 @@ function textBox(node: SvgNode): Box | undefined {
     Number.parseFloat(node.attrs['font-size'] ?? '') ||
     Number.parseFloat(/font-size:\s*([\d.]+)/.exec(style)?.[1] ?? '') ||
     14;
-  const width = Number.parseFloat(node.attrs.textLength ?? '') || text.length * size * 0.55;
-  const x = Number.parseFloat(node.attrs.x ?? '0') || 0;
-  const y = Number.parseFloat(node.attrs.y ?? '0') || 0;
   const anchor = node.attrs['text-anchor'] ?? /text-anchor:\s*(\w+)/.exec(style)?.[1] ?? 'start';
-  const left = anchor === 'middle' ? x - width / 2 : anchor === 'end' ? x - width : x;
   const baseline = node.attrs['dominant-baseline'] ?? '';
-  const top = /central|middle/.test(baseline) ? y - size / 2 : y - size * 0.8;
-  const dy = node.attrs.dy?.endsWith('em') ? Number.parseFloat(node.attrs.dy) * size : 0;
-  return { x: left, y: top + (dy || 0), width, height: size };
+  const line = (content: string, at: SvgNode, textLength?: string): Box => {
+    const width = Number.parseFloat(textLength ?? '') || content.length * size * 0.55;
+    const x = Number.parseFloat(at.attrs.x ?? node.attrs.x ?? '0') || 0;
+    const y = Number.parseFloat(at.attrs.y ?? node.attrs.y ?? '0') || 0;
+    const left = anchor === 'middle' ? x - width / 2 : anchor === 'end' ? x - width : x;
+    const top = /central|middle/.test(baseline) ? y - size / 2 : y - size * 0.8;
+    const dy = at.attrs.dy?.endsWith('em') ? Number.parseFloat(at.attrs.dy) * size : 0;
+    return { x: left, y: top + (dy || 0), width, height: size };
+  };
+  // Lines placed one by one, as `<tspan x y>`, each have their own box.
+  const lines = node.children.filter(
+    (child) => child.name === 'tspan' && child.attrs.y !== undefined && textContent(child) !== '',
+  );
+  if (lines.length > 0) return union(lines.map((span) => line(textContent(span), span)));
+  return line(text, node, node.attrs.textLength);
 }
 
 /** Points of a path that bound it: end points, control points, and arc extents. */

@@ -1,3 +1,4 @@
+import { extractDrawioModel } from './drawio.js';
 import { extractMermaidModel } from './mermaid-model.js';
 import type { ModelResult } from './model.js';
 import { extractPlantumlModel } from './plantuml-model.js';
@@ -13,5 +14,6 @@ export function extractModel(
 ): ModelResult {
   const firstLine = diagram.line ?? 1;
   if (diagram.format === 'mermaid') return extractMermaidModel(diagram.code, firstLine);
+  if (diagram.format === 'drawio') return extractDrawioModel(diagram.code, firstLine);
   return extractPlantumlModel(diagram.code, firstLine);
 }
