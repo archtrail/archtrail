@@ -1,5 +1,26 @@
 # @archtrail/cli
 
+## 0.5.0
+
+### Minor Changes
+
+- 4b4ac1e: `archtrail init --agents` tells AI coding agents to keep the diagrams current: the same rules in `AGENTS.md`, `CLAUDE.md`, `.github/copilot-instructions.md` and a Cursor rule (in a marked section, so existing content stays and running it again updates them), and the archtrail MCP server in `.mcp.json`. `archtrail diff` and the pull request comment mark the diagrams an AI agent changed (as author or `Co-authored-by:`), with a note asking reviewers to check them against the code; more agents can be named under `agents` in the config file. Commits read from git now carry the author's email.
+- 0ad7cb3: `archtrail hub build` builds one static site for many repositories, listed in `archtrail.hub.yml`: repositories are cloned with a token (private ones included) or their published `architecture.json` is downloaded. The site draws the organization as a site plan (one lane per domain, arrows between systems), gives each system a page with who uses it, what it uses and the diagram and line behind each arrow, lists owners, and searches every system, element, diagram and decision. `hub.json` and each repository's manifest are written next to it.
+- 241467b: `archtrail init --hub` sets up a hub repository: `archtrail.hub.yml` and a workflow that builds the hub every night, on demand and when a repository publishes (`repository_dispatch` of type `archtrail-published`, which the `architecture.yml` workflow from `archtrail init` now sends when `ARCHTRAIL_HUB` is set). `archtrail hub build --previous <hub.json> --notify` compares every cloned repository that changed since the last build and sends `architecture.merged` for each, so one webhook covers the whole organization.
+- de1cab7: `archtrail mcp` runs a Model Context Protocol server, so AI coding agents can ask which systems exist, who owns them, what depends on what (with the diagram and line behind each dependency), where an element is drawn and which decisions shaped it, and can check their own diagram edits before committing (`check_diagrams`). It works on one repository, re-reading the diagrams on every question, or on a whole organization with `--hub`.
+- 7b5a395: Repositories say which system they describe: `system:` in the root `architecture.yml`, or a Backstage `catalog-info.yaml` at the repository root, whose owner and domain also become defaults for every diagram. The system is written to `architecture.json`, where the hub will use it to link repositories.
+
+### Patch Changes
+
+- Updated dependencies [4b4ac1e]
+- Updated dependencies [b9fca44]
+- Updated dependencies [0ad7cb3]
+- Updated dependencies [9620976]
+- Updated dependencies [7b5a395]
+  - @archtrail/core@0.5.0
+  - @archtrail/hub@0.5.0
+  - @archtrail/viewer@0.5.0
+
 ## 0.4.0
 
 ### Minor Changes

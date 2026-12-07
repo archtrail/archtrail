@@ -1,6 +1,6 @@
 {
   "name": "@archtrail/hub",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "description": "Hub for archtrail: collect the architecture.json manifests of many repositories, index and search them, and link systems into a dependency graph.",
   "license": "Apache-2.0",
   "type": "module",
