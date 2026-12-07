@@ -50,6 +50,27 @@ The workflow runs archtrail from its Docker image (`ghcr.io/archtrail/archtrail`
 | `--no-review`    | Only `architecture.yml`: no pull request comment, no release report |
 | `-f`, `--force`  | Overwrite files that already exist                                  |
 
+### Agents keep the diagrams current
+
+When AI agents write the code, the diagrams are what people review. `archtrail init --agents` tells the agents to keep them current:
+
+```console
+$ archtrail init --agents
+  create  AGENTS.md
+  create  CLAUDE.md
+  create  .github/copilot-instructions.md
+  create  .cursor/rules/archtrail.mdc
+  create  .mcp.json
+```
+
+The rules are the same in each file: when a change adds, removes or rewires a service, a database, a queue or a dependency, find the diagrams that draw it (with the [MCP server](#archtrail-mcp-dir)'s `get_element`), update them in the same change with the names the other diagrams use, and check them with `check_diagrams` or `archtrail validate` before committing. Existing `AGENTS.md`, `CLAUDE.md` and Copilot instructions keep their content: the rules go in a section between `<!-- archtrail:begin -->` and `<!-- archtrail:end -->`, which running the command again updates. `.mcp.json` gets an `archtrail` server next to the ones it has.
+
+The pull request comment then says which diagrams an agent changed: a commit by the agent, or with it in a `Co-authored-by:` trailer, changed the diagram's file. Claude, GitHub Copilot, Cursor, Codex, Devin, Jules, Gemini, Amazon Q and Aider are recognized; add others under `agents` in the config file, as text in their `Name <email>`:
+
+```yaml
+agents: [archbot@acme.internal]
+```
+
 ## `archtrail build [dir]`
 
 Finds every diagram under `dir` (default `docs/architecture`) and writes the site with [`@archtrail/viewer`](../viewer).
@@ -151,6 +172,7 @@ tickets: # link issue keys in diffs
 strict: # code that must not change without its diagrams (diff --strict)
   - code: services/payments
     diagrams: payments/**
+agents: [archbot@acme.internal] # more AI agents to mark in diffs, besides the known ones
 ```
 
 - Paths in the file are relative to the file itself, so the result does not depend on where you run the command from.
@@ -351,6 +373,8 @@ tickets:
   url: https://acme.atlassian.net/browse/{key} # also {project} and {number}
   projects: [PAY, OPS] # optional: only these keys, so UTF-8 is not a ticket
 ```
+
+Diagrams that an AI coding agent changed are marked, with a note at the top asking reviewers to check them against the code (see [Agents keep the diagrams current](#agents-keep-the-diagrams-current)); with `--format json`, in each diagram's `agents`.
 
 No API is called and no token is needed. With `--format json`, the keys found are in `tickets`. With `--from-json`, owners and links come from the files and config where the command runs, not from the saved diff: in the Action, the default branch's.
 

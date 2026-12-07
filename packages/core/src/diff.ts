@@ -79,6 +79,11 @@ export interface DiagramDiff {
    */
   model?: ModelDiff;
   unsupported?: string;
+  /**
+   * AI coding agents that made or co-authored a commit changing the diagram's file in the
+   * range, by name. Filled in by the CLI from git, never by {@link diffArchitecture}.
+   */
+  agents?: string[];
 }
 
 /** The difference between two versions of a project's architecture. */

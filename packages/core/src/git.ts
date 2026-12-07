@@ -113,6 +113,8 @@ export interface Commit {
   /** Parent hashes; the first is the branch the commit was made on. */
   parents: string[];
   author: string;
+  /** Author email. */
+  email: string;
   /** Author date, ISO 8601. */
   date: string;
   /** Full message: subject, blank line, body. */
@@ -148,7 +150,7 @@ export async function listCommits(
   // Fields end with US (0x1f), commits with RS (0x1e): neither appears in a commit message.
   const output = await git.text([
     'log',
-    '--format=%H%x1f%P%x1f%an%x1f%aI%x1f%B%x1e',
+    '--format=%H%x1f%P%x1f%an%x1f%ae%x1f%aI%x1f%B%x1e',
     ...(options.firstParent ? ['--first-parent'] : []),
     range,
     '--',
@@ -159,11 +161,13 @@ export async function listCommits(
     .map((entry) => entry.replace(/^\n/, ''))
     .filter((entry) => entry !== '')
     .map((entry) => {
-      const [sha = '', parents = '', author = '', date = '', message = ''] = entry.split('\x1f');
+      const [sha = '', parents = '', author = '', email = '', date = '', message = ''] =
+        entry.split('\x1f');
       return {
         sha,
         parents: parents.split(' ').filter(Boolean),
         author,
+        email,
         date,
         message: message.trim(),
       };

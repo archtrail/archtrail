@@ -42,6 +42,11 @@ export interface ArchtrailConfig {
    * `diagrams` (from the diagrams directory; any diagram when absent).
    */
   strict?: StrictRule[];
+  /**
+   * More AI coding agents to recognize in commits, as text in the author's or a
+   * co-author's `Name <email>`, such as an in-house agent's bot account.
+   */
+  agents?: string[];
 }
 
 export interface StrictRule {
@@ -124,6 +129,7 @@ export function validateConfig(data: unknown, file: string): ArchtrailConfig {
       'decisions',
       'tickets',
       'strict',
+      'agents',
     ],
     '',
     fail,
@@ -144,6 +150,15 @@ export function validateConfig(data: unknown, file: string): ArchtrailConfig {
     config.theme = color === undefined ? {} : { color };
   }
 
+  if (root.agents !== undefined) {
+    if (
+      !Array.isArray(root.agents) ||
+      root.agents.some((item) => typeof item !== 'string' || item.trim() === '')
+    ) {
+      fail('"agents" must be a list of names or email addresses');
+    }
+    config.agents = (root.agents as string[]).map((item) => item.trim());
+  }
   if (root.ignore !== undefined) {
     if (!Array.isArray(root.ignore) || root.ignore.some((item) => typeof item !== 'string')) {
       fail('"ignore" must be a list of glob patterns');

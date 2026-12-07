@@ -72,7 +72,7 @@ You keep writing diagrams the way you already do: PlantUML and Mermaid, in plain
 - **Owners and search** across every system, element, diagram and decision.
 - **Private repositories through a token:** the hub clones repositories itself, or downloads a published `architecture.json`. Backstage `catalog-info.yaml` files are read as they are.
 
-**Architecture for AI coding agents** (v0.5, unreleased), `archtrail mcp`: an MCP server that tells Claude Code, Cursor or Copilot which systems exist, who owns them, what depends on what, where an element is drawn (file and line) and which decisions shaped it, and checks the agent's diagram edits before it commits. On one repository or a whole hub.
+**Architecture for AI coding agents** (v0.5, unreleased), `archtrail mcp`: an MCP server that tells Claude Code, Cursor or Copilot which systems exist, who owns them, what depends on what, where an element is drawn (file and line) and which decisions shaped it, and checks the agent's diagram edits before it commits. On one repository or a whole hub. `archtrail init --agents` adds the rules to `AGENTS.md`, `CLAUDE.md`, Cursor and Copilot, and the pull request comment marks the diagrams an agent changed.
 
 <p align="center">
   <picture>

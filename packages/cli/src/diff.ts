@@ -2,6 +2,7 @@ import { readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import {
   type ArchitectureDiff,
+  agentsOf,
   type DiagramDiff,
   type DiffElement,
   type DiffRelation,
@@ -189,6 +190,7 @@ export async function diffCommand(args: string[], io: CliIo): Promise<number> {
     });
   }
   const tickets = await ticketKeys(sourceDir, range, io);
+  await markAgents(diff.diagrams, sourceDir, range, config?.agents ?? [], io);
   const context = await reviewContext(diff, {
     sourceDir,
     config,
@@ -233,6 +235,36 @@ export async function diffCommand(args: string[], io: CliIo): Promise<number> {
     io,
   );
   return strict && strict.length > 0 ? 1 : 0;
+}
+
+/**
+ * Marks each diagram whose file a commit of the range made or co-authored by an AI coding
+ * agent changed, so reviewers know where to look. Uncommitted changes have no author.
+ */
+async function markAgents(
+  diagrams: DiagramDiff[],
+  sourceDir: string,
+  range: Range,
+  extra: readonly string[],
+  io: CliIo,
+): Promise<void> {
+  const byFile = new Map<string, string[]>();
+  try {
+    for (const path of new Set(diagrams.map((d) => d.path))) {
+      const commits = await listCommits(sourceDir, range.base, range.head ?? 'HEAD', {
+        paths: [path],
+      });
+      const agents = [...new Set(commits.flatMap((commit) => agentsOf(commit, extra)))];
+      if (agents.length > 0) byFile.set(path, agents);
+    }
+  } catch (error) {
+    io.stderr(`warning: could not read who changed the diagrams: ${(error as Error).message}`);
+    return;
+  }
+  for (const diagram of diagrams) {
+    const agents = byFile.get(diagram.path);
+    if (agents) diagram.agents = agents;
+  }
 }
 
 /**
@@ -304,7 +336,8 @@ function text(
   const lines: string[] = [];
   for (const diagram of diff.diagrams) {
     const renamed = diagram.previousTitle === undefined ? '' : ` (was "${diagram.previousTitle}")`;
-    const head = `${MARK[diagram.status]} ${diagram.title}${renamed}  ${diagram.path}`;
+    const agent = diagram.agents?.length ? `  (AI agent: ${diagram.agents.join(', ')})` : '';
+    const head = `${MARK[diagram.status]} ${diagram.title}${renamed}  ${diagram.path}${agent}`;
     const model = diagram.model;
     if (!model) {
       lines.push(`${head}: no model (${diagram.unsupported ?? 'unsupported'})`);
@@ -414,7 +447,10 @@ function markdown(
   const sections = diff.diagrams.map((diagram) => {
     const renamed =
       diagram.previousTitle === undefined ? '' : ` (was "${mdText(diagram.previousTitle)}")`;
-    const head = `**${mdText(diagram.title)}**${renamed} · \`${code(diagram.path)}\` · ${diagram.status}`;
+    const agent = diagram.agents?.length
+      ? ` · changed by an AI agent (${diagram.agents.map(mdText).join(', ')})`
+      : '';
+    const head = `**${mdText(diagram.title)}**${renamed} · \`${code(diagram.path)}\` · ${diagram.status}${agent}`;
     const owners = ownershipLines(context?.ownership.get(diagram.id));
     return [head, owners, diagramBody(diagram), imageTable(diagram, imagesUrl)]
       .filter(Boolean)
@@ -425,12 +461,28 @@ function markdown(
     title,
     `Comparing ${range} with ${mdText(headName)}.`,
     strict,
+    agentNote(diff.diagrams),
     tickets,
     ...sections,
     summary(diff),
   ]
     .filter(Boolean)
     .join('\n\n');
+}
+
+/** A note that AI agents changed some diagrams, so reviewers check them against the code. */
+function agentNote(diagrams: readonly DiagramDiff[]): string {
+  const changed = diagrams.filter((d) => d.agents?.length);
+  if (changed.length === 0) return '';
+  const agents = [...new Set(changed.flatMap((d) => d.agents ?? []))];
+  const which =
+    changed.length === diagrams.length
+      ? `${changed.length === 1 ? 'The diagram' : `All ${changed.length} diagrams`}`
+      : `${changed.length} of ${diagrams.length} diagrams`;
+  return [
+    '> [!NOTE]',
+    `> ${which} changed by an AI coding agent (${agents.map(mdText).join(', ')}). Check that ${changed.length === 1 ? 'it matches' : 'they match'} what the code now does.`,
+  ].join('\n');
 }
 
 /** What strict mode found, as a warning block; empty when it found nothing. */
