@@ -26,12 +26,14 @@
         "from": "b",
         "to": "a",
         "label": "Data",
+        "reply": true,
         "line": 12
       },
       {
         "from": "b",
         "to": "a",
         "label": "Error",
+        "reply": true,
         "line": 14
       },
       {
@@ -80,6 +82,7 @@
         "from": "a",
         "to": "b",
         "label": "Bye",
+        "reply": true,
         "line": 40
       }
     ],

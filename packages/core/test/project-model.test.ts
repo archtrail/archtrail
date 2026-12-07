@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createIdentity } from '../src/identity.js';
-import { buildProjectModel, type DiagramSource } from '../src/index.js';
+import { buildProjectModel, type DiagramSource, extractModel } from '../src/index.js';
 
 const mermaid = (id: string, code: string): DiagramSource => ({
   id,
@@ -106,5 +106,49 @@ describe('buildProjectModel', () => {
       description: 'Serves orders',
     });
     expect(model.diagrams.get('ctx')).toMatchObject({ skipped: 1 });
+  });
+});
+
+describe('sequence replies', () => {
+  const relations = (format: 'mermaid' | 'plantuml', code: string) => {
+    const result = extractModel({ format, code, line: 1 });
+    return result.supported
+      ? result.model.relations.map((r) => [r.from, r.to, r.reply ?? false])
+      : [];
+  };
+
+  it('marks dashed arrows back as replies in PlantUML sequence diagrams only', () => {
+    expect(
+      relations(
+        'plantuml',
+        '@startuml\nparticipant Web\nparticipant API\nWeb -> API : order\nAPI --> Web : ok\nWeb <-- API : again\n@enduml',
+      ),
+    ).toEqual([
+      ['web', 'api', false],
+      ['api', 'web', true],
+      ['api', 'web', true],
+    ]);
+    // In a component diagram a dashed arrow is only a style.
+    expect(relations('plantuml', '@startuml\n[Web] --> [API]\n[API] ..> [DB]\n@enduml')).toEqual([
+      ['web', 'api', false],
+      ['api', 'db', false],
+    ]);
+  });
+
+  it('keeps replies in the project model and the manifest', () => {
+    const model = buildProjectModel([
+      {
+        id: 's',
+        title: 'S',
+        format: 'mermaid',
+        path: 's.mmd',
+        category: 'general',
+        code: 'sequenceDiagram\n  Web->>API: order\n  API-->>Web: ok',
+      },
+    ]);
+    expect(model.relations.map((r) => [r.from, r.to, r.occurrences[0]?.reply])).toEqual([
+      ['api', 'web', true],
+      ['web', 'api', undefined],
+    ]);
   });
 });

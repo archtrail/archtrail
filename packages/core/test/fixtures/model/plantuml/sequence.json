@@ -64,6 +64,7 @@
       {
         "from": "orders-db",
         "to": "orders",
+        "reply": true,
         "line": 11
       },
       {
@@ -76,6 +77,7 @@
         "from": "orders",
         "to": "web-app",
         "label": "201 Created",
+        "reply": true,
         "line": 13
       },
       {

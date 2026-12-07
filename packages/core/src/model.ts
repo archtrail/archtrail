@@ -44,6 +44,11 @@ export interface ModelRelation {
   to: string;
   label?: string;
   technology?: string;
+  /**
+   * A reply in a sequence diagram (a dashed arrow back): the answer to a call, not a
+   * dependency of the sender on the receiver.
+   */
+  reply?: boolean;
   /** Line of the source file where the relation is declared. */
   line: number;
 }
@@ -83,6 +88,7 @@ export interface Declaration {
 export interface RelationDetails {
   label?: string | undefined;
   technology?: string | undefined;
+  reply?: boolean | undefined;
   line: number;
 }
 
@@ -159,11 +165,12 @@ export class ModelBuilder {
 
     return {
       elements: [...elements.values()],
-      relations: this.relations.map(({ from, to, label, technology, line }) => ({
+      relations: this.relations.map(({ from, to, label, technology, reply, line }) => ({
         from: keyOf.get(from) ?? toId(from),
         to: keyOf.get(to) ?? toId(to),
         ...(label && { label }),
         ...(technology && { technology }),
+        ...(reply && { reply: true }),
         line,
       })),
       skipped: this.skipped,

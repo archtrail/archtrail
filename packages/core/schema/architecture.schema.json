@@ -322,6 +322,10 @@
               },
               "technology": {
                 "type": "string"
+              },
+              "reply": {
+                "const": true,
+                "description": "A reply in a sequence diagram (a dashed arrow back): an answer, not a dependency."
               }
             }
           }

@@ -319,7 +319,7 @@ const PARTICIPANT = /^(?:create\s+)?(participant|actor)\s+(.+?)(?:\s+as\s+(.+))?
 const SEQUENCE_IGNORED =
   /^(?:autonumber|activate|deactivate|destroy|loop|alt|else|opt|par|and|critical|option|break|rect|end|box|note|links?|properties|details|title|accTitle|accDescr)\b/i;
 const MESSAGE =
-  /^(.+?)\s*(?:<<-->>|<<->>|-->>|->>|-->|->|--x|-x|--\)|-\))\s*[+-]?\s*([^:]+?)\s*(?::(.*))?$/;
+  /^(.+?)\s*(<<-->>|<<->>|-->>|->>|-->|->|--x|-x|--\)|-\))\s*[+-]?\s*([^:]+?)\s*(?::(.*))?$/;
 
 const PARTICIPANT_TYPES: Readonly<Record<string, ElementKind>> = {
   actor: 'person',
@@ -348,9 +348,11 @@ function sequence(lines: readonly SourceLine[]) {
     if (SEQUENCE_IGNORED.test(trimmed)) continue;
 
     const message = MESSAGE.exec(trimmed);
-    if (message?.[1] && message[2]) {
-      const label = cleanLabel(message[3] ?? '');
-      model.relate(message[1], message[2], { label: label || undefined, line });
+    if (message?.[1] && message[2] && message[3]) {
+      const label = cleanLabel(message[4] ?? '');
+      // Dotted arrows are replies by convention: the answer, not a call.
+      const reply = message[2].startsWith('--');
+      model.relate(message[1], message[3], { label: label || undefined, reply, line });
       continue;
     }
     model.skip(line, trimmed);
