@@ -48,6 +48,10 @@
         "branch": {
           "type": "string",
           "description": "Absent on a detached HEAD."
+        },
+        "directory": {
+          "type": "string",
+          "description": "The diagrams directory relative to the repository root, absent when it is the root. Diagram paths are relative to it."
         }
       }
     },

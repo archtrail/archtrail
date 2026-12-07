@@ -10,6 +10,7 @@ export default defineConfig({
     alias: {
       '@archtrail/core': source('core'),
       '@archtrail/viewer': source('viewer'),
+      '@archtrail/hub': source('hub'),
     },
   },
   test: {

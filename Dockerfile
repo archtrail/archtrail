@@ -11,7 +11,7 @@ RUN corepack enable
 COPY . .
 RUN pnpm install --frozen-lockfile \
  && pnpm build \
- && for p in core viewer cli; do (cd packages/$p && pnpm pack --pack-destination /packs); done \
+ && for p in core hub viewer cli; do (cd packages/$p && pnpm pack --pack-destination /packs); done \
  && mkdir /app && cd /app && echo '{"private":true}' > package.json \
  && npm install --omit=dev --no-audit --no-fund --no-save /packs/*.tgz
 

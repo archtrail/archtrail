@@ -271,13 +271,13 @@ archtrail works in any project, whatever its language. It reads diagrams, not co
 
 ## Packages
 
-| Package                                                   | Status         | Purpose                                                                                   |
-| --------------------------------------------------------- | -------------- | ----------------------------------------------------------------------------------------- |
-| [`@archtrail/core`](packages/core)                        | 0.4.0          | Discover, parse and model diagrams; diff them; read decisions, CODEOWNERS and git history |
-| [`@archtrail/cli`](packages/cli)                          | 0.4.0          | `archtrail init / serve / build / validate / diff / report / notify`                      |
-| [`@archtrail/viewer`](packages/viewer)                    | 0.4.0          | The static diagram site and the marked diff images                                        |
-| [`archtrail/action`](https://github.com/archtrail/action) | v0.2.0         | GitHub Action: pull request comment, strict mode, release report, Pages, webhooks         |
-| `@archtrail/hub`                                          | planned (v0.5) | Multi-repository catalog                                                                  |
+| Package                                                   | Status           | Purpose                                                                                   |
+| --------------------------------------------------------- | ---------------- | ----------------------------------------------------------------------------------------- |
+| [`@archtrail/core`](packages/core)                        | 0.4.0            | Discover, parse and model diagrams; diff them; read decisions, CODEOWNERS and git history |
+| [`@archtrail/cli`](packages/cli)                          | 0.4.0            | `archtrail init / serve / build / validate / diff / report / notify`                      |
+| [`@archtrail/viewer`](packages/viewer)                    | 0.4.0            | The static diagram site and the marked diff images                                        |
+| [`archtrail/action`](https://github.com/archtrail/action) | v0.2.0           | GitHub Action: pull request comment, strict mode, release report, Pages, webhooks         |
+| [`@archtrail/hub`](packages/hub)                          | v0.5, unreleased | Collect manifests of many repositories; catalog, search, cross-system dependency graph    |
 
 ## Contributing
 

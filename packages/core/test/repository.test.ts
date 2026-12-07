@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process';
-import { mkdtemp, rm } from 'node:fs/promises';
+import { mkdir, mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -66,6 +66,15 @@ describe('readRepositoryInfo', () => {
       commit,
       branch: 'main',
     });
+  });
+
+  it('records the diagrams directory relative to the repository root', async () => {
+    git(dir, 'init', '-q', '-b', 'main');
+    await mkdir(join(dir, 'docs', 'architecture'), { recursive: true });
+    expect(await readRepositoryInfo(join(dir, 'docs', 'architecture'))).toMatchObject({
+      directory: 'docs/architecture',
+    });
+    expect(await readRepositoryInfo(dir)).not.toHaveProperty('directory');
   });
 
   it('leaves out the branch on a detached HEAD and the url without a remote', async () => {
