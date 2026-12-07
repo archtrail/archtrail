@@ -85,12 +85,12 @@ archtrail grows in small, usable releases. Each milestone has a clear "done when
 
 ## v0.5: Hub (static)
 
-- [ ] A hub repository whose workflow collects `architecture.json` from many repositories, on a schedule and, for instant updates, when a repository's Action sends it a `repository_dispatch` after publishing
+- [x] A hub repository whose workflow collects `architecture.json` from many repositories, on a schedule and, for instant updates, when a repository's Action sends it a `repository_dispatch` after publishing
 - [x] Organization-wide search and a catalog by owner and domain
 - [x] Cross-system dependency graph
 - [x] Private repositories through a token
 - [x] Backstage metadata: owner, domain and system read from the `catalog-info.yaml` files teams already keep, so a Backstage organization does not need a second `architecture.yml`
-- [ ] The hub sends the same webhook events as the Action, for the whole organization
+- [x] The hub sends the same webhook events as the Action, for the whole organization
 - [ ] MCP server (`archtrail mcp`): AI coding agents can ask which systems exist, who owns them, what depends on what and which decisions shaped them; works on one repository or on the hub
 - [ ] Agents keep diagrams current:
   - `archtrail init --agents` writes instructions for AI coding agents (`AGENTS.md`, `CLAUDE.md`, Cursor rules, Copilot instructions): when a change adds, removes or rewires a service, a database or a dependency, update the diagrams in the same pull request

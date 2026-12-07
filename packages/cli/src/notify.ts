@@ -108,15 +108,7 @@ export async function notifyCommand(
   }
   if (url && !/^https?:\/\//.test(url)) throw new UsageError(`Not an http(s) URL: ${url}`);
 
-  const payload: WebhookEvent = {
-    $schema: WEBHOOK_SCHEMA_URL,
-    schemaVersion: 1,
-    event: event as WebhookEventName,
-    id: randomUUID(),
-    createdAt: new Date().toISOString(),
-    generator: { name: 'archtrail', version },
-    repository: io.env.GITHUB_REPOSITORY ?? null,
-  };
+  const payload = newEvent(event as WebhookEventName, version, io.env.GITHUB_REPOSITORY ?? null);
 
   const number = values['pull-request'];
   if (number !== undefined) {
@@ -157,8 +149,26 @@ export async function notifyCommand(
   return (await deliver(url as string, payload, body, io, fetchImpl)) ? 0 : 1;
 }
 
-async function concerned(
-  diff: SavedDiff,
+/** An event with its envelope filled in: id, time, generator and repository. */
+export function newEvent(
+  event: WebhookEventName,
+  version: string,
+  repository: string | null,
+): WebhookEvent {
+  return {
+    $schema: WEBHOOK_SCHEMA_URL,
+    schemaVersion: 1,
+    event,
+    id: randomUUID(),
+    createdAt: new Date().toISOString(),
+    generator: { name: 'archtrail', version },
+    repository,
+  };
+}
+
+/** Owners and diagrams a diff concerns, from the diagrams and CODEOWNERS in `sourceDir`. */
+export async function concerned(
+  diff: Pick<SavedDiff, 'diagrams'>,
   sourceDir: string,
   config: ArchtrailConfig | undefined,
 ): Promise<Pick<WebhookEvent, 'owners' | 'diagrams'>> {
@@ -175,7 +185,12 @@ async function concerned(
 
 const ATTEMPTS = 3;
 
-async function deliver(
+/**
+ * POSTs an event, signed when ARCHTRAIL_WEBHOOK_SECRET is set, retrying twice on network
+ * and server errors. Never throws.
+ * @returns Whether it was delivered.
+ */
+export async function deliver(
   url: string,
   payload: WebhookEvent,
   body: string,

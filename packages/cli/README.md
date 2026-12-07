@@ -487,13 +487,25 @@ The site has:
 
 A repository that cannot be read (not found, no access, no diagrams directory) is reported on the site, in the job summary and on stderr, and the hub is built from the others. `--fail-on-error` makes the command exit with 1 afterwards. A repository's config cannot point the hub at files outside the clone.
 
-| Option                | Default                                     |
-| --------------------- | ------------------------------------------- |
-| `-c, --config <file>` | `archtrail.hub.yml` or `archtrail.hub.yaml` |
-| `-o, --out <dir>`     | `_hub`                                      |
-| `-t, --title <text>`  | `title` of the hub file                     |
-| `--concurrency <n>`   | `4` repositories at a time                  |
-| `--fail-on-error`     | off                                         |
+### A hub repository
+
+`archtrail init --hub`, in an empty repository, writes `archtrail.hub.yml` and a workflow that builds the hub and publishes it to GitHub Pages every night, on demand, and whenever a repository publishes its own site. Give it a token that can read the listed repositories as the secret `ARCHTRAIL_HUB_TOKEN`.
+
+A repository tells the hub it published with a `repository_dispatch` of type `archtrail-published`. The `architecture.yml` workflow from `archtrail init` sends it when the repository variable `ARCHTRAIL_HUB` names the hub (`owner/name`) and the secret `ARCHTRAIL_HUB_DISPATCH_TOKEN` may dispatch to it; [`archtrail/action/pages`](https://github.com/archtrail/action#archtrailactionpages) does the same with its `hub` and `hub-token` inputs.
+
+### Webhooks for the whole organization
+
+With `--previous <hub.json>` (a file or URL of the last build's index) and `--notify`, the hub compares every cloned repository whose commit changed with the commit it indexed last time, and sends [`architecture.merged`](#archtrail-notify-event) to `ARCHTRAIL_WEBHOOK_URL` for each one whose model changed: the same event, diff and owners the Action sends for one repository, so one webhook covers every repository in the hub. Events are signed with `ARCHTRAIL_WEBHOOK_SECRET` when it is set. Repositories read from a manifest URL send none: the hub has no sources to compare. The hub workflow keeps `hub.json` in the Actions cache for the next build.
+
+| Option                   | Default                                     |
+| ------------------------ | ------------------------------------------- |
+| `-c, --config <file>`    | `archtrail.hub.yml` or `archtrail.hub.yaml` |
+| `-o, --out <dir>`        | `_hub`                                      |
+| `-t, --title <text>`     | `title` of the hub file                     |
+| `--concurrency <n>`      | `4` repositories at a time                  |
+| `--fail-on-error`        | off                                         |
+| `--previous <file\|url>` | none                                        |
+| `--notify`               | off                                         |
 
 ## Exit codes
 

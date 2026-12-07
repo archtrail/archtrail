@@ -138,3 +138,50 @@ describe('init', () => {
     expect(out[0]).toContain('Usage: archtrail init');
   });
 });
+
+describe('init --hub', () => {
+  it('sets up a hub repository: the hub file, its workflow and .gitignore', async () => {
+    expect(await main(['init', '--hub', '--title', 'Acme "Hub"'], io())).toBe(0);
+    expect(out.slice(0, 3)).toEqual([
+      '  create  archtrail.hub.yml',
+      '  create  .github/workflows/architecture-hub.yml',
+      '  update  .gitignore (_hub/, .archtrail-hub/)',
+    ]);
+    const hub = parseYaml(await read('archtrail.hub.yml'));
+    expect(hub).toEqual({ title: 'Acme "Hub"', repositories: ['archtrail/archtrail'] });
+
+    const workflow = parseYaml(await read('.github/workflows/architecture-hub.yml'));
+    expect(Object.keys(workflow.on)).toEqual([
+      'schedule',
+      'workflow_dispatch',
+      'repository_dispatch',
+    ]);
+    expect(workflow.on.repository_dispatch.types).toEqual(['archtrail-published']);
+    const build = workflow.jobs.build.steps.find((s: { name?: string }) => s.name === 'Build hub');
+    expect(build.with.args).toBe('hub build --previous .archtrail-hub/hub.json --notify');
+    expect(build.env.ARCHTRAIL_HUB_TOKEN).toBe('${{ secrets.ARCHTRAIL_HUB_TOKEN }}');
+    expect(workflow.jobs.deploy.permissions).toEqual({ pages: 'write', 'id-token': 'write' });
+    await expect(read('docs/architecture/overview.md')).rejects.toThrow();
+  });
+
+  it('leaves the workflow out with --no-workflow', async () => {
+    expect(await main(['init', '--hub', '--no-workflow'], io())).toBe(0);
+    expect(out[0]).toBe('  create  archtrail.hub.yml');
+    await expect(read('.github/workflows/architecture-hub.yml')).rejects.toThrow();
+    expect(parseYaml(await read('archtrail.hub.yml')).title).toBe('payments-service Architecture');
+  });
+
+  it("tells the hub when a repository's site is published", async () => {
+    expect(await main(['init'], io())).toBe(0);
+    const workflow = parseYaml(await read('.github/workflows/architecture.yml'));
+    const step = workflow.jobs.deploy.steps.at(-1);
+    expect(step.if).toBe("vars.ARCHTRAIL_HUB != ''");
+    expect(step.env).toEqual({
+      GH_TOKEN: '${{ secrets.ARCHTRAIL_HUB_DISPATCH_TOKEN }}',
+      HUB: '${{ vars.ARCHTRAIL_HUB }}',
+      REPOSITORY: '${{ github.repository }}',
+    });
+    // Values reach the shell through the environment, never through expressions in the script.
+    expect(step.run).not.toContain('${{');
+  });
+});
