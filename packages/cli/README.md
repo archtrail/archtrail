@@ -507,6 +507,27 @@ With `--previous <hub.json>` (a file or URL of the last build's index) and `--no
 | `--previous <file\|url>` | none                                        |
 | `--notify`               | off                                         |
 
+## `archtrail mcp [dir]`
+
+Runs a [Model Context Protocol](https://modelcontextprotocol.io) server on stdin and stdout, so AI coding agents (Claude Code, Cursor, Copilot, any MCP client) can ask about the architecture instead of guessing it from code. Add it to the agent, for example in `.mcp.json`:
+
+```json
+{ "mcpServers": { "archtrail": { "command": "archtrail", "args": ["mcp"] } } }
+```
+
+On one repository it reads the diagrams again on every question, so it sees the agent's own edits. With `--hub <dir|url>` it answers for every repository of a [hub](#archtrail-hub-build), from its output directory or the URL it is published at.
+
+| Tool             | Answers                                                                                                                                                      |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `search`         | Systems, elements, diagrams and decisions matching every word of a query                                                                                     |
+| `list_systems`   | Every system with its owner, domain, and what it depends on and is used by                                                                                   |
+| `get_system`     | One system: owners, repository, dependencies both ways with the diagram and line behind each, diagrams, decisions                                            |
+| `get_element`    | Where an element is drawn (file and line), what it uses and what uses it, its owners and the decisions that name it: the diagrams to update when it changes  |
+| `list_decisions` | Decision records, for a system or naming an element                                                                                                          |
+| `check_diagrams` | The checks of `validate` on the diagrams as they are on disk, and for the files given, which other diagrams draw each of their elements. One repository only |
+
+Every tool only reads. Paths are relative to the repository root, so the agent can open them directly. Nothing is rendered, so the server needs neither Java nor a browser.
+
 ## Exit codes
 
 | Code | Meaning                                                                                                             |

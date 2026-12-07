@@ -4,6 +4,7 @@ import { DIFF_HELP, diffCommand } from './diff.js';
 import { HUB_HELP, hubCommand } from './hub.js';
 import { INIT_HELP, initCommand } from './init.js';
 import { type CliIo, UsageError } from './io.js';
+import { MCP_HELP, mcpCommand } from './mcp.js';
 import { NOTIFY_HELP, notifyCommand } from './notify.js';
 import { REPORT_HELP, reportCommand } from './report.js';
 import { SERVE_HELP, serveCommand } from './serve.js';
@@ -20,6 +21,7 @@ Commands:
   report [range] Audit trail: every change per diagram, with pull requests and approvals
   notify <event> Send a webhook event (architecture.changed, …) to any automation tool
   hub build      Build one site for many repositories: systems, dependencies, owners
+  mcp [dir]      Answer AI coding agents' questions about the architecture (MCP server)
 
 Options:
   -h, --help     Show help (also: archtrail <command> --help)
@@ -38,6 +40,7 @@ const COMMANDS: Record<string, { run: Command; help: string }> = {
   report: { run: reportCommand, help: REPORT_HELP },
   notify: { run: (args, io) => notifyCommand(args, io, version()), help: NOTIFY_HELP },
   hub: { run: (args, io) => hubCommand(args, io, version()), help: HUB_HELP },
+  mcp: { run: (args, io) => mcpCommand(args, io, version()), help: MCP_HELP },
 };
 
 /** Runs the CLI with `argv` (without the node and script paths) and returns the exit code. */
