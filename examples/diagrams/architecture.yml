@@ -1,3 +1,8 @@
 # Defaults for every diagram in this folder and below.
 # Folders and single files can override them; see packages/cli/README.md#metadata.
 owner: architecture-guild
+
+# The system this repository describes. The hub links repositories through its name.
+system:
+  name: Commerce Platform
+  description: Online shop with checkout, payments and refunds

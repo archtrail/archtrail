@@ -15,6 +15,7 @@ import {
   mentionedElements,
   type ProjectElement,
   type RepositoryInfo,
+  type SystemInfo,
 } from '@archtrail/core';
 import type { PlantUmlRenderer } from './plantuml.js';
 import {
@@ -55,6 +56,8 @@ export interface BuildSiteOptions {
   history?: ReadonlyMap<string, readonly DiagramVersion[]>;
   /** Written to `architecture.json`: where the diagrams come from, as from `readRepositoryInfo`. */
   repository?: RepositoryInfo;
+  /** Written to `architecture.json`: the system the diagrams describe, from `discoverProject`. */
+  system?: SystemInfo;
   /**
    * Synonyms and distinct names, from `discoverProject`: elements declared synonyms are
    * merged in the model written to `architecture.json`.
@@ -274,6 +277,7 @@ export async function buildSite(options: BuildSiteOptions): Promise<BuildSiteRes
     title,
     generatorVersion: options.generatorVersion ?? VIEWER_VERSION,
     ...(options.repository && { repository: options.repository }),
+    ...(options.system && { system: options.system }),
     ...(history && { history }),
     model,
     ...(options.decisions && { decisions: options.decisions }),

@@ -164,7 +164,7 @@ The config file is YAML or JSON on purpose: any project can use it, whatever its
 
 Each diagram can say who owns it, which domain it belongs to and how it is tagged. Metadata goes in the site's `architecture.json` manifest and is searchable, so typing a team name finds its diagrams.
 
-Diagrams without an `owner` take their owners from the repository's `CODEOWNERS` file, so a team that already owns `docs/architecture/payments/` there owns its diagrams too.
+Diagrams without an `owner` take their owners from the repository's `CODEOWNERS` file, so a team that already owns `docs/architecture/payments/` there owns its diagrams too. A Backstage `catalog-info.yaml` at the repository root comes first: its owner and domain apply to every diagram that does not set its own (see [System](#system)).
 
 Put an `architecture.yml` (or `.yaml`) in any folder of the diagrams directory. It applies to that folder and everything below it:
 
@@ -208,6 +208,24 @@ elements:
 ```
 
 `elements:` applies to the whole project, whichever folder the file is in, since an element has one identity across all diagrams. Names are compared ignoring case, accents and punctuation. Two names used together in one diagram are never reported: the author clearly meant two elements. Entries that no diagram uses are reported, so the list does not go stale.
+
+### System
+
+Say which system the repository describes, in the `architecture.yml` at the root of the diagrams directory:
+
+```yaml
+# docs/architecture/architecture.yml
+owner: payments-team
+domain: payments
+system:
+  name: Payments # or just: system: Payments
+  description: Takes card payments and refunds
+  dependsOn: [Orders, Ledger] # optional: dependencies not drawn in any diagram
+```
+
+The system goes into `architecture.json`, with the root owner, domain and tags unless it sets its own. The [hub](../../ROADMAP.md) uses its name to link repositories: when a diagram in one repository draws an arrow to an element named like another repository's system (or a synonym of it), the hub shows a dependency between the two.
+
+A repository with a Backstage `catalog-info.yaml` at its root needs none of this. archtrail reads its `System` entity, else its `Component`: the name (`metadata.title`, else `metadata.name`), description, tags, owner (`spec.owner`, without `group:`), domain (`spec.domain` of a System, `spec.system` of a Component) and `spec.dependsOn`. Owner and domain also become defaults for every diagram. Anything under `system:` in `architecture.yml` wins over Backstage, field by field.
 
 ## Decisions
 
@@ -255,6 +273,7 @@ payments/refund.puml:1: error [plantuml-markers] @startuml has no @enduml.
 | Rule                | Severity | Finds                                                                                                                              |
 | ------------------- | -------- | ---------------------------------------------------------------------------------------------------------------------------------- |
 | `metadata`          | error    | An invalid `architecture.yml` or front matter, see [Metadata](#metadata)                                                           |
+| `backstage`         | warning  | A `catalog-info.yaml` that cannot be read, or whose entity has no name, see [System](#system)                                      |
 | `missing-metadata`  | error    | A diagram without a field listed in `metadata.required`                                                                            |
 | `empty`             | error    | A diagram with no content, or only front matter and comments                                                                       |
 | `plantuml-markers`  | error    | `@startuml` without `@enduml`, or mismatched markers                                                                               |

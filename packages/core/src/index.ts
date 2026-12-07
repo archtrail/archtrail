@@ -2,6 +2,7 @@ export {
   CODEOWNERS_FILES,
   type CodeOwners,
   type CodeOwnersRule,
+  findRepositoryRoot,
   ownersOf,
   parseCodeOwners,
   readCodeOwners,
@@ -104,6 +105,12 @@ export {
   type RelationOccurrence,
 } from './project-model.js';
 export { type RepositoryInfo, readRepositoryInfo, toWebUrl } from './repository.js';
+export {
+  BACKSTAGE_FILES,
+  parseBackstageCatalog,
+  type SystemFields,
+  type SystemInfo,
+} from './system.js';
 export { findTicketKeys, isTicketKey, type TicketOptions, ticketUrl } from './tickets.js';
 export type { DiagramFormat, DiagramMetadata, DiagramSource } from './types.js';
 export {

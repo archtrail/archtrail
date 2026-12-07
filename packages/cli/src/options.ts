@@ -10,6 +10,7 @@ import {
   type ElementIdentity,
   plantUmlFileAccess,
   readDecisions,
+  type SystemInfo,
   type ValidationIssue,
 } from '@archtrail/core';
 import {
@@ -92,6 +93,8 @@ export interface Project {
   metadataIssues: ValidationIssue[];
   /** Synonyms and distinct element names from `architecture.yml` files. */
   identity: ElementIdentity;
+  /** The system the diagrams describe, from `architecture.yml` or Backstage. */
+  system: SystemInfo | undefined;
   /** URL and absolute path prefixes PlantUML diagrams may include. */
   allowIncludes: string[];
   /** Reads and writes the render cache, unless it is turned off. */
@@ -160,6 +163,7 @@ export async function loadProject(
     diagrams,
     issues: metadataIssues,
     identity,
+    system,
   } = await discoverProject(sourceDir, {
     ...(config?.ignore && { ignore: config.ignore }),
   });
@@ -179,6 +183,7 @@ export async function loadProject(
     diagrams,
     metadataIssues,
     identity,
+    system,
     allowIncludes: allowedIncludes(values, config),
     plantuml,
     mermaid,

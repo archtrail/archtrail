@@ -57,8 +57,17 @@ export async function buildCommand(args: string[], io: CliIo): Promise<number> {
     return 0;
   }
 
-  const { config, sourceDir, diagrams, metadataIssues, identity, plantuml, cacheDir, decisions } =
-    await loadProject(values, positionals, io);
+  const {
+    config,
+    sourceDir,
+    diagrams,
+    metadataIssues,
+    identity,
+    system,
+    plantuml,
+    cacheDir,
+    decisions,
+  } = await loadProject(values, positionals, io);
   warnAboutMetadata(metadataIssues, io);
   const outDir =
     (values.out === undefined ? undefined : resolve(io.cwd, values.out)) ??
@@ -79,6 +88,7 @@ export async function buildCommand(args: string[], io: CliIo): Promise<number> {
     repository: await readRepositoryInfo(sourceDir),
     identity,
     decisions,
+    ...(system && { system }),
     ...(title !== undefined && { title }),
     ...(themeColor !== undefined && { themeColor }),
     ...(plantuml && { plantuml }),

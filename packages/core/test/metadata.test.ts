@@ -100,7 +100,7 @@ describe('metadata', () => {
     expect(issues).toEqual([
       expect.stringMatching(/^error notes\.md: Invalid front matter/),
       'error architecture.yml: "owner" must be a non-empty string.',
-      'error architecture.yml: Unknown key "team". Known keys: owner, domain, tags, diagrams, elements.',
+      'error architecture.yml: Unknown key "team". Known keys: owner, domain, tags, diagrams, elements, system.',
       expect.stringMatching(/^error broken\/architecture\.yaml: Invalid YAML/),
       'error list/architecture.yml: Expected a mapping of keys to values.',
       'warning architecture.yml: "diagrams" names gone.mmd, which is not a diagram file in this directory.',

@@ -104,7 +104,7 @@ export async function serveCommand(
   const build = async (): Promise<number> => {
     const started = Date.now();
     try {
-      const { diagrams, issues, identity } = await discoverProject(sourceDir, {
+      const { diagrams, issues, identity, system } = await discoverProject(sourceDir, {
         ...(config?.ignore && { ignore: config.ignore }),
       });
       const read = project.decisionsDir
@@ -119,6 +119,7 @@ export async function serveCommand(
         repository: await readRepositoryInfo(sourceDir),
         identity,
         decisions: read.decisions,
+        ...(system && { system }),
         ...(config?.title !== undefined && { title: config.title }),
         ...(config?.theme?.color !== undefined && { themeColor: config.theme.color }),
         ...(plantuml && { plantuml }),
