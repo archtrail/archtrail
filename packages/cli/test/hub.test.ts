@@ -186,6 +186,91 @@ repositories:
     ).toBe(1);
   });
 
+  it('sends architecture.merged for repositories that changed since the previous build', async () => {
+    await repository('acme/shop', {
+      '.github/CODEOWNERS': '/docs/ @acme/architects\n',
+      'docs/architecture/flow.mmd': 'flowchart LR\n  web[Web] --> api[API]\n',
+    });
+    await repository('acme/quiet', {
+      'docs/architecture/flow.mmd': 'flowchart LR\n  a[A] --> b[B]\n',
+    });
+    await writeFile(
+      join(cwd, 'archtrail.hub.yml'),
+      'repositories:\n  - acme/shop\n  - acme/quiet\n  - url: ' +
+        baseUrl +
+        '/none/architecture.json\n',
+    );
+    const received: { headers: Record<string, unknown>; body: Record<string, unknown> }[] = [];
+    server.removeAllListeners('request');
+    server.on('request', (request, response) => {
+      let body = '';
+      request.on('data', (chunk) => {
+        body += chunk;
+      });
+      request.on('end', () => {
+        if (request.method === 'POST') {
+          received.push({ headers: request.headers, body: JSON.parse(body) });
+          response.writeHead(204).end();
+        } else response.writeHead(404).end();
+      });
+    });
+    const env = { ARCHTRAIL_WEBHOOK_URL: `${baseUrl}/hook`, ARCHTRAIL_WEBHOOK_SECRET: 'k' };
+
+    // First build: nothing to compare with yet.
+    expect(await main(['hub', 'build', '--previous', 'prev/hub.json', '--notify'], io(env))).toBe(
+      0,
+    );
+    expect(err).toContain('No previous hub at prev/hub.json: nothing to compare with yet.');
+    await mkdir(join(cwd, 'prev'));
+    await writeFile(join(cwd, 'prev', 'hub.json'), await readFile(join(cwd, '_hub', 'hub.json')));
+
+    // acme/shop gains a database; acme/quiet gets a commit that leaves its model alone.
+    const push = (name: string, path: string, content: string) => {
+      const work = join(servers, `${name}-work`);
+      const git = (...args: string[]) => execFileSync('git', args, { cwd: work, env: GIT_ENV });
+      return writeFile(join(work, path), content).then(() => {
+        git('add', '-A');
+        git('commit', '-q', '-m', 'change');
+        git('push', '-q', join(servers, `${name}.git`), 'main');
+      });
+    };
+    await push(
+      'acme/shop',
+      'docs/architecture/flow.mmd',
+      'flowchart LR\n  web[Web] --> api[API]\n  api --> db[(Orders DB)]\n',
+    );
+    await push('acme/quiet', 'README.md', 'notes\n');
+
+    out = [];
+    expect(await main(['hub', 'build', '--previous', 'prev/hub.json', '--notify'], io(env))).toBe(
+      0,
+    );
+    expect(out).toContain('Sent 1 of 1 architecture.merged events');
+    expect(received).toHaveLength(1);
+    const event = received[0]?.body as {
+      event: string;
+      repository: string;
+      owners: string[];
+      diagrams: { path: string; status: string }[];
+      diff: { range: string; elements: { added: { label: string }[] } };
+    };
+    expect(event).toMatchObject({
+      event: 'architecture.merged',
+      repository: 'acme/shop',
+      owners: ['@acme/architects'],
+      diagrams: [{ path: 'flow.mmd', status: 'modified' }],
+    });
+    expect(event.diff.elements.added.map((e) => e.label)).toEqual(['Orders DB']);
+    expect(event.diff.range).toMatch(/^[0-9a-f]{40}\.\.[0-9a-f]{40}$/);
+    expect(received[0]?.headers['x-archtrail-signature-256']).toMatch(/^sha256=/);
+
+    // Without a webhook URL, --notify only says so.
+    err = [];
+    expect(await main(['hub', 'build', '--previous', 'prev/hub.json', '--notify'], io())).toBe(0);
+    expect(err).toContain('No ARCHTRAIL_WEBHOOK_URL: no events sent.');
+    expect(await main(['hub', 'build', '--notify'], io(env))).toBe(2);
+  });
+
   it('explains usage mistakes', async () => {
     expect(await main(['hub'], io())).toBe(2);
     expect(err.at(-1)).toContain('Missing subcommand: archtrail hub build');

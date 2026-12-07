@@ -3,9 +3,13 @@ import { access, mkdtemp, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { isAbsolute, join, relative, resolve } from 'node:path';
 import {
+  type ArchitectureDiff,
   buildProjectModel,
   createManifest,
+  diffArchitecture,
   discoverProject,
+  discoverProjectAtRevision,
+  isEmptyDiff,
   type Manifest,
   readDecisions,
   readRepositoryInfo,
@@ -26,6 +30,7 @@ import { buildHubSite } from '@archtrail/viewer';
 import { loadConfig } from './config.js';
 import { writeJobSummary } from './github.js';
 import { type CliIo, UsageError } from './io.js';
+import { concerned, deliver, newEvent } from './notify.js';
 import { DEFAULT_SOURCE_DIR, findDecisionsDir, parseCommandArgs } from './options.js';
 
 export const DEFAULT_HUB_OUT_DIR = '_hub';
@@ -53,6 +58,13 @@ Options:
       --concurrency <n>  Repositories read at the same time (default: 4)
       --fail-on-error    Exit with 1 when a repository could not be read; the site is
                          still built from the others
+      --previous <file|url>
+                         The hub.json of the previous build, such as the published one:
+                         repositories whose commit changed since are compared with it
+      --notify           Send architecture.merged to ARCHTRAIL_WEBHOOK_URL, when set, for
+                         every cloned repository whose model changed since --previous,
+                         as the Action does for one repository (signed with
+                         ARCHTRAIL_WEBHOOK_SECRET when set)
   -h, --help             Show this help
 
 Repositories are cloned over HTTPS from GITHUB_SERVER_URL (default https://github.com)
@@ -66,6 +78,8 @@ const HUB_OPTIONS = {
   title: { type: 'string', short: 't' },
   concurrency: { type: 'string' },
   'fail-on-error': { type: 'boolean' },
+  previous: { type: 'string' },
+  notify: { type: 'boolean' },
   help: { type: 'boolean', short: 'h' },
 } as const;
 
@@ -90,17 +104,31 @@ export async function hubCommand(args: string[], io: CliIo, version: string): Pr
     );
   }
 
+  const webhook = io.env.ARCHTRAIL_WEBHOOK_URL || undefined;
+  if (webhook !== undefined && !/^https?:\/\//.test(webhook)) {
+    throw new UsageError(`ARCHTRAIL_WEBHOOK_URL is not an http(s) URL: ${webhook}`);
+  }
+  if (values.notify && values.previous === undefined) {
+    throw new UsageError('--notify needs --previous: changes are found by comparing with it.');
+  }
+
   const { config, file } = await loadHubConfig(io, values.config);
   io.stderr(`Using hub file ${file}`);
   const outDir = resolve(io.cwd, values.out ?? DEFAULT_HUB_OUT_DIR);
   const title = values.title ?? config.title;
 
+  const previous =
+    values.previous === undefined
+      ? new Map<string, string>()
+      : await previousCommits(values.previous, io);
   const issues: HubIssue[] = [];
+  const changes: Change[] = [];
   const results = await mapLimit(config.sources, concurrency, async (source) => {
     const label = sourceLabel(source);
     try {
-      const input = await collect(source, io, version);
+      const { input, change } = await collect(source, io, version, previous.get(label));
       io.stdout(`  read    ${label} (${input.manifest.diagrams.length} diagrams)`);
+      if (change) changes.push(change);
       return input;
     } catch (error) {
       const message = (error as Error).message;
@@ -120,8 +148,78 @@ export async function hubCommand(args: string[], io: CliIo, version: string): Pr
     `Built the hub: ${result.systems} systems and ${result.edges} dependencies from ${inputs.length} of ${config.sources.length} repositories into ${outDir}`,
   );
 
+  let undelivered = 0;
+  if (values.notify && webhook === undefined) {
+    io.stderr('No ARCHTRAIL_WEBHOOK_URL: no events sent.');
+  } else if (values.notify) {
+    for (const change of changes) {
+      const event = newEvent('architecture.merged', version, change.repository);
+      Object.assign(event, change.concerns, { diff: change.diff });
+      if (!(await deliver(webhook as string, event, JSON.stringify(event), io, fetch)))
+        undelivered++;
+    }
+    io.stdout(
+      `Sent ${changes.length - undelivered} of ${changes.length} architecture.merged events`,
+    );
+  } else if (changes.length > 0) {
+    io.stdout(`${changes.length} repositories changed their architecture since the previous build`);
+  }
+
   await writeJobSummary(hubSummary(config.sources, inputs, index.issues, result), io);
-  return issues.length > 0 && values['fail-on-error'] ? 1 : 0;
+  return (issues.length > 0 && values['fail-on-error']) || undelivered > 0 ? 1 : 0;
+}
+
+/** A cloned repository whose model changed since the previous build. */
+interface Change {
+  repository: string;
+  diff: ArchitectureDiff & { range: string; base: string; head: string; tickets: string[] };
+  concerns: Awaited<ReturnType<typeof concerned>>;
+}
+
+/** The commit each repository was indexed at in a previous `hub.json`, by source. */
+async function previousCommits(where: string, io: CliIo): Promise<Map<string, string>> {
+  let text: string;
+  try {
+    if (/^https?:\/\//.test(where)) {
+      const response = await fetch(where, { signal: AbortSignal.timeout(30_000) });
+      if (response.status === 404) {
+        io.stderr(`No previous hub at ${where}: nothing to compare with yet.`);
+        return new Map();
+      }
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      text = await response.text();
+    } else {
+      try {
+        text = await readFile(resolve(io.cwd, where), 'utf8');
+      } catch (error) {
+        if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error;
+        io.stderr(`No previous hub at ${where}: nothing to compare with yet.`);
+        return new Map();
+      }
+    }
+  } catch (error) {
+    io.stderr(`warning: cannot read the previous hub ${where}: ${(error as Error).message}`);
+    return new Map();
+  }
+  const commits = new Map<string, string>();
+  try {
+    const data = JSON.parse(text) as {
+      systems?: { source?: unknown; repository?: { commit?: unknown } }[];
+    };
+    for (const system of data.systems ?? []) {
+      const commit = system.repository?.commit;
+      if (
+        typeof system.source === 'string' &&
+        typeof commit === 'string' &&
+        /^[0-9a-f]{7,64}$/.test(commit)
+      ) {
+        commits.set(system.source, commit);
+      }
+    }
+  } catch {
+    io.stderr(`warning: the previous hub ${where} is not a hub.json`);
+  }
+  return commits;
 }
 
 async function loadHubConfig(
@@ -156,24 +254,38 @@ async function loadHubConfig(
   }
 }
 
-async function collect(source: HubSource, io: CliIo, version: string): Promise<HubInput> {
+async function collect(
+  source: HubSource,
+  io: CliIo,
+  version: string,
+  previousCommit: string | undefined,
+): Promise<{ input: HubInput; change?: Change }> {
   if (source.kind === 'url') {
-    return { source: source.url, manifest: await fetchManifest(source.url), site: source.site };
+    return {
+      input: { source: source.url, manifest: await fetchManifest(source.url), site: source.site },
+    };
   }
-  const manifest = await manifestFromClone(source, io, version);
+  const { manifest, change } = await manifestFromClone(source, io, version, previousCommit);
   return {
-    source: source.repository,
-    manifest,
-    ...(source.site !== undefined && { site: source.site }),
+    input: {
+      source: source.repository,
+      manifest,
+      ...(source.site !== undefined && { site: source.site }),
+    },
+    ...(change && { change }),
   };
 }
 
-/** Clones a repository at depth 1 and builds its manifest, without rendering anything. */
+/**
+ * Clones a repository at depth 1 and builds its manifest, without rendering anything.
+ * With the commit it was indexed at before, also compares the two.
+ */
 export async function manifestFromClone(
   source: Extract<HubSource, { kind: 'repository' }>,
   io: CliIo,
   version: string,
-): Promise<Manifest> {
+  previousCommit?: string,
+): Promise<{ manifest: Manifest; change?: Change }> {
   const server = (io.env.GITHUB_SERVER_URL ?? 'https://github.com').replace(/\/+$/, '');
   const token = io.env.ARCHTRAIL_HUB_TOKEN || io.env.GITHUB_TOKEN;
   const dir = await mkdtemp(join(tmpdir(), 'archtrail-hub-'));
@@ -224,15 +336,58 @@ export async function manifestFromClone(
       decisionsDir && isInside(dir, decisionsDir)
         ? (await readDecisions(decisionsDir, { sourceDir, diagrams: project.diagrams })).decisions
         : undefined;
-    return createManifest({
+    const repository = await readRepositoryInfo(sourceDir);
+
+    let change: Change | undefined;
+    if (
+      previousCommit !== undefined &&
+      repository.commit !== undefined &&
+      !repository.commit.startsWith(previousCommit)
+    ) {
+      try {
+        await git(
+          [...auth, 'fetch', '--quiet', '--depth', '1', 'origin', previousCommit],
+          io,
+          token,
+          dir,
+        );
+        const base = await discoverProjectAtRevision(sourceDir, previousCommit, {
+          ...(config?.ignore && { ignore: config.ignore }),
+        });
+        const diff = diffArchitecture(base.diagrams, project.diagrams, {
+          identity: project.identity,
+        });
+        if (!isEmptyDiff(diff)) {
+          const saved = {
+            range: `${previousCommit}..${repository.commit}`,
+            base: previousCommit,
+            head: repository.commit,
+            ...diff,
+            tickets: [],
+          };
+          change = {
+            repository: source.repository,
+            diff: saved,
+            concerns: await concerned(saved, sourceDir, config),
+          };
+        }
+      } catch (error) {
+        io.stderr(
+          `warning: ${source.repository}: cannot compare with ${previousCommit.slice(0, 7)}: ${(error as Error).message}`,
+        );
+      }
+    }
+
+    const manifest = createManifest({
       diagrams: project.diagrams,
       title: config?.title ?? source.repository.split('/')[1] ?? source.repository,
       generatorVersion: version,
-      repository: await readRepositoryInfo(sourceDir),
+      repository,
       ...(project.system && { system: project.system }),
       model: buildProjectModel(project.diagrams, project.identity),
       ...(decisions && { decisions }),
     });
+    return { manifest, ...(change && { change }) };
   } finally {
     await rm(dir, { recursive: true, force: true });
   }
@@ -249,12 +404,14 @@ function isInside(root: string, path: string): boolean {
   return rel === '' || (!rel.startsWith('..') && !isAbsolute(rel));
 }
 
-function git(args: string[], io: CliIo, secret: string | undefined): Promise<void> {
+function git(args: string[], io: CliIo, secret: string | undefined, cwd?: string): Promise<void> {
+  const what = args.find((arg) => arg === 'clone' || arg === 'fetch') ?? 'git';
   return new Promise((done, fail) => {
     execFile(
       'git',
       args,
       {
+        ...(cwd !== undefined && { cwd }),
         windowsHide: true,
         env: { ...io.env, GIT_TERMINAL_PROMPT: '0', GIT_ASKPASS: '' } as NodeJS.ProcessEnv,
         maxBuffer: 16 * 1024 * 1024,
@@ -267,7 +424,7 @@ function git(args: string[], io: CliIo, secret: string | undefined): Promise<voi
             .split('\n')
             .pop() ?? 'git clone failed';
         if (secret) message = message.replaceAll(secret, '***');
-        fail(new Error(`git clone failed: ${message}`));
+        fail(new Error(`git ${what} failed: ${message}`));
       },
     );
   });
