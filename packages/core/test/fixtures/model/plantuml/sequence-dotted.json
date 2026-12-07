@@ -1,0 +1,54 @@
+{
+  "supported": true,
+  "model": {
+    "elements": [
+      {
+        "key": "storage-endpoint",
+        "label": "Storage Endpoint",
+        "alias": "StorageService.Endpoint",
+        "kind": "element",
+        "line": 2
+      },
+      {
+        "key": "center-storageserviceclient",
+        "label": "Center.StorageServiceClient",
+        "kind": "element",
+        "line": 3
+      },
+      {
+        "key": "c1-d1",
+        "label": "c1.d1",
+        "kind": "element",
+        "line": 5
+      },
+      {
+        "key": "logic",
+        "label": "logic",
+        "kind": "element",
+        "line": 5
+      }
+    ],
+    "relations": [
+      {
+        "from": "center-storageserviceclient",
+        "to": "storage-endpoint",
+        "label": "upload(screenshot / attachment)",
+        "line": 3
+      },
+      {
+        "from": "storage-endpoint",
+        "to": "center-storageserviceclient",
+        "label": "uploaded file info",
+        "reply": true,
+        "line": 4
+      },
+      {
+        "from": "c1-d1",
+        "to": "logic",
+        "label": "发送消息",
+        "line": 5
+      }
+    ],
+    "skipped": []
+  }
+}

@@ -1,0 +1,5 @@
+@startuml
+(*) --> "Pod scheduled to the node"
+-->[ **Kubelet** picks up the pod ] "Pod references a claim"
+--> (*)
+@enduml

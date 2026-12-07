@@ -1,0 +1,6 @@
+@startuml
+participant "Storage Endpoint" as StorageService.Endpoint
+Center.StorageServiceClient -> StorageService.Endpoint: upload(screenshot / attachment)
+StorageService.Endpoint --> Center.StorageServiceClient: uploaded file info
+c1.d1 -> logic: 发送消息
+@enduml

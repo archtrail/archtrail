@@ -8,7 +8,7 @@ import { cleanLabel, type ElementKind, ModelBuilder, type ModelResult } from './
  * @param firstLine - Line of the source file where `code` starts.
  */
 export function extractMermaidModel(code: string, firstLine = 1): ModelResult {
-  const lines = code.split('\n');
+  const lines = blankDirectives(code).split('\n');
   let index = skipFrontmatter(lines);
   while (index < lines.length && isBlankOrComment(lines[index] ?? '')) index++;
 
@@ -47,6 +47,14 @@ function skipFrontmatter(lines: readonly string[]): number {
   if (lines[0]?.trim() !== '---') return 0;
   const end = lines.findIndex((line, i) => i > 0 && line.trim() === '---');
   return end === -1 ? 0 : end + 1;
+}
+
+/**
+ * Blanks `%%{ … }%%` directives, which may span several lines
+ * (`%%{init: {'theme': 'dark',` … `}}%%`), keeping the line count.
+ */
+export function blankDirectives(code: string): string {
+  return code.replace(/%%\{[\s\S]*?\}%%/g, (directive) => directive.replace(/[^\n]/g, ''));
 }
 
 function isBlankOrComment(text: string): boolean {
@@ -112,7 +120,7 @@ function flowchart(lines: readonly SourceLine[]) {
   const model = new ModelBuilder();
   const subgraphs: string[] = [];
 
-  for (const { text, line } of lines) {
+  for (const { text, line } of joinContinuations(lines)) {
     if (isBlankOrComment(text)) continue;
     for (const statement of splitStatements(text)) {
       const trimmed = statement.trim();
@@ -158,6 +166,39 @@ function flowchart(lines: readonly SourceLine[]) {
     }
   }
   return model.build();
+}
+
+/** A line that ends with a link, its target on the next line: `a -->`, `a -- text -->`. */
+const OPEN_LINK = /(?:-{2,}|={2,}|-\.+-|~{3,})(?:>|[ox])?\s*$/;
+
+/**
+ * Joins statements that span lines, keeping the line where they start: Markdown strings
+ * (``a("`**Title**`` … ``text`")``) and links whose target is on the next line.
+ */
+function joinContinuations(lines: readonly SourceLine[]): SourceLine[] {
+  const joined: SourceLine[] = [];
+  let open: SourceLine | undefined;
+  for (const current of lines) {
+    if (open) {
+      open = { text: `${open.text}\n${current.text}`, line: open.line };
+    } else if (isBlankOrComment(current.text)) {
+      joined.push(current);
+      continue;
+    } else {
+      open = current;
+    }
+    if (!openMarkdownString(open.text) && !OPEN_LINK.test(open.text)) {
+      joined.push(open);
+      open = undefined;
+    }
+  }
+  if (open) joined.push(open);
+  return joined;
+}
+
+/** More ``"` `` openers than `` `" `` closers: a Markdown string continues on the next line. */
+function openMarkdownString(text: string): boolean {
+  return (text.match(/"`/g)?.length ?? 0) > (text.match(/`"/g)?.length ?? 0);
 }
 
 /** Splits a line on `;` outside quotes and brackets. */

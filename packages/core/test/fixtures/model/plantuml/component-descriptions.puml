@@ -1,0 +1,17 @@
+@startuml
+cloud "Network" {
+  node miners [
+    Miner1
+    ===
+    Miner2
+    ===
+    ...
+  ]
+  database db [
+    PostgreSQL
+  ]
+  node "Load balancer" as lb [Nginx] #lightblue
+}
+lb --> miners
+miners --> db
+@enduml

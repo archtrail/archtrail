@@ -65,6 +65,10 @@ describe('looksAlike', () => {
     ['order-service', 'order-database'],
     ['payment-service', 'payment-provider'],
     ['notification-service', 'notification-sender'],
+    // A different word, even a short one, is a different element.
+    ['zwallet-lock', 'zwallet-unlock'],
+    ['zwallet-lock', 'zwallet-mn-lock'],
+    ['zwallet-mn-info', 'zwallet-vp-info'],
   ])('%s ≁ %s', (a, b) => expect(looksAlike(a, b)).toBe(false));
 });
 

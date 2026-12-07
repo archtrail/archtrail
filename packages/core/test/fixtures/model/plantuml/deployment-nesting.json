@@ -74,28 +74,34 @@
         "parent": "shared"
       },
       {
+        "key": "c",
+        "label": "C",
+        "kind": "component",
+        "line": 18
+      },
+      {
         "key": "a",
         "label": "A",
         "kind": "component",
-        "line": 18
+        "line": 21
       },
       {
         "key": "b",
         "label": "B",
         "kind": "component",
-        "line": 19
+        "line": 22
       }
     ],
     "relations": [
       {
         "from": "order-service",
         "to": "postgresql",
-        "line": 21
+        "line": 24
       },
       {
         "from": "web",
         "to": "order-service",
-        "line": 22
+        "line": 25
       }
     ],
     "skipped": []

@@ -97,6 +97,8 @@ export {
   type FileAccess,
   type IncludePolicy,
   plantUmlFileAccess,
+  standardLibraryTarget,
+  useStandardLibrary,
 } from './plantuml-includes.js';
 export {
   buildProjectModel,

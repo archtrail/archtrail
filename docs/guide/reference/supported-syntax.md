@@ -44,9 +44,9 @@ Consequences worth knowing:
 
 ## Mermaid
 
-The diagram type is the first line after optional frontmatter (`---` … `---`) and `%%` comments. `flowchart`, `graph` and `flowchart-elk` are flowcharts; `sequenceDiagram` is a sequence diagram. Every other type is outside the subset, and so is a diagram with no type at all.
+The diagram type is the first line after optional frontmatter (`---` … `---`), `%%` comments and `%%{ … }%%` directives, which may span several lines (`%%{init: {'theme': 'dark',` … `}}%%`). `flowchart`, `graph` and `flowchart-elk` are flowcharts; `sequenceDiagram` is a sequence diagram. Every other type is outside the subset, and so is a diagram with no type at all.
 
-Fixtures: [unsupported-gantt](https://github.com/archtrail/archtrail/blob/main/packages/core/test/fixtures/model/mermaid/unsupported-gantt.mmd), [unsupported-empty](https://github.com/archtrail/archtrail/blob/main/packages/core/test/fixtures/model/mermaid/unsupported-empty.mmd).
+Fixtures: [unsupported-gantt](https://github.com/archtrail/archtrail/blob/main/packages/core/test/fixtures/model/mermaid/unsupported-gantt.mmd), [unsupported-empty](https://github.com/archtrail/archtrail/blob/main/packages/core/test/fixtures/model/mermaid/unsupported-empty.mmd), [directive-multiline](https://github.com/archtrail/archtrail/blob/main/packages/core/test/fixtures/model/mermaid/directive-multiline.mmd).
 
 ### Flowchart
 
@@ -74,6 +74,10 @@ Fixture: [flowchart-chains](https://github.com/archtrail/archtrail/blob/main/pac
 **Several statements per line.** Statements can be separated by `;`, including on the header line (`graph LR; a --> b`).
 
 Fixture: [flowchart-header-statements](https://github.com/archtrail/archtrail/blob/main/packages/core/test/fixtures/model/mermaid/flowchart-header-statements.mmd).
+
+**Statements over several lines.** A Markdown string label can span lines (``run("`**Collector.Run**`` on one line, ``Starts the collector`")`` on the next), and a line that ends with a link (`a -->`, `a -- writes -->`) continues on the next one. The statement keeps the line where it starts.
+
+Fixture: [flowchart-multiline](https://github.com/archtrail/archtrail/blob/main/packages/core/test/fixtures/model/mermaid/flowchart-multiline.mmd).
 
 **Subgraphs.** A subgraph is a `boundary` element; the nodes declared inside it get it as their parent, and subgraphs nest. The label is read from `subgraph id [Label]`, or the whole title for `subgraph On Premises`. A subgraph can be the end of a link.
 
@@ -105,9 +109,9 @@ Fixture: [sequence-blocks](https://github.com/archtrail/archtrail/blob/main/pack
 
 A diagram between `@startuml` and `@enduml` is read with one grammar for component, deployment and sequence diagrams: declarations, nesting with `{ }`, and arrows. C4-PlantUML macros are read on top of it.
 
-**Outside the subset.** A different start tag (`@startgantt`, `@startmindmap`, …) or a statement that belongs to another diagram type makes the whole diagram unsupported: `class`, `enum` and friends (class diagram), `state` or `[*]` (state), `start`, `stop`, `if (…)` and `:action;` (activity), `object` and `map` (object), `robust` and `concise` (timing).
+**Outside the subset.** A different start tag (`@startgantt`, `@startmindmap`, …) or a statement that belongs to another diagram type makes the whole diagram unsupported: `class`, `enum` and friends (class diagram), `state` or `[*]` (state), `start`, `stop`, `if (…)` and `:action;`, and the legacy `(*) -->` (activity), `object` and `map` (object), `robust` and `concise` (timing).
 
-Fixtures: [unsupported-class](https://github.com/archtrail/archtrail/blob/main/packages/core/test/fixtures/model/plantuml/unsupported-class.puml), [unsupported-state](https://github.com/archtrail/archtrail/blob/main/packages/core/test/fixtures/model/plantuml/unsupported-state.puml), [unsupported-activity](https://github.com/archtrail/archtrail/blob/main/packages/core/test/fixtures/model/plantuml/unsupported-activity.puml), [unsupported-gantt](https://github.com/archtrail/archtrail/blob/main/packages/core/test/fixtures/model/plantuml/unsupported-gantt.puml).
+Fixtures: [unsupported-class](https://github.com/archtrail/archtrail/blob/main/packages/core/test/fixtures/model/plantuml/unsupported-class.puml), [unsupported-state](https://github.com/archtrail/archtrail/blob/main/packages/core/test/fixtures/model/plantuml/unsupported-state.puml), [unsupported-activity](https://github.com/archtrail/archtrail/blob/main/packages/core/test/fixtures/model/plantuml/unsupported-activity.puml), [unsupported-activity-legacy](https://github.com/archtrail/archtrail/blob/main/packages/core/test/fixtures/model/plantuml/unsupported-activity-legacy.puml), [unsupported-gantt](https://github.com/archtrail/archtrail/blob/main/packages/core/test/fixtures/model/plantuml/unsupported-gantt.puml).
 
 ### Component and deployment
 
@@ -124,11 +128,15 @@ Fixtures: [unsupported-class](https://github.com/archtrail/archtrail/blob/main/p
 | `rectangle`, `cloud`, `card`                                                                                                                                 | `boundary` when they enclose `{ }` other elements, `element` otherwise |
 | `participant`, `boundary`, `control`, `entity`, `collections`, `interface`, `() Name`, `artifact`, `file`, `agent`, `stack`, `usecase`, `hexagon`, `process` | `element`                                                              |
 
-The label is the quoted part: `component "Order Service" as Orders` and `component Orders as "Order Service"` both give the label `Order Service`. With two bare names, `component Gateway as GW`, the first is the label and the second the alias. Stereotypes (`<<edge>>`), colors (`#lightblue`), tags and links after the name are ignored.
+The label is the quoted part: `component "Order Service" as Orders` and `component Orders as "Order Service"` both give the label `Order Service`. With two bare names, `component Gateway as GW`, the first is the label and the second the alias. Stereotypes (`<<edge>>`, `<<$docker>>`), colors (`#lightblue`), tags and links are ignored, after the name or between the label and `as` (`frame "Test Center" <<$docker>> as center #Azure {`).
 
-Fixture: [component-declarations](https://github.com/archtrail/archtrail/blob/main/packages/core/test/fixtures/model/plantuml/component-declarations.puml).
+Fixtures: [component-declarations](https://github.com/archtrail/archtrail/blob/main/packages/core/test/fixtures/model/plantuml/component-declarations.puml), [component-stereotype-alias](https://github.com/archtrail/archtrail/blob/main/packages/core/test/fixtures/model/plantuml/component-stereotype-alias.puml).
 
-**Nesting.** Elements declared inside a `{ }` block get the enclosing element as their parent, at any depth. Anonymous groups (`together {`, `rectangle {`) do not become elements, and their content keeps the parent from outside.
+**Descriptions.** Text in brackets after the name is the element's description: `database db [PostgreSQL]`, or over several lines, from `node miners [` to a line `]`. Separator lines (`===`, `---`, `...`) are left out.
+
+Fixture: [component-descriptions](https://github.com/archtrail/archtrail/blob/main/packages/core/test/fixtures/model/plantuml/component-descriptions.puml).
+
+**Nesting.** Elements declared inside a `{ }` block get the enclosing element as their parent, at any depth. Anonymous groups (`together {`, `rectangle {`, `cloud #Azure {`) do not become elements, and their content keeps the parent from outside.
 
 Fixture: [deployment-nesting](https://github.com/archtrail/archtrail/blob/main/packages/core/test/fixtures/model/plantuml/deployment-nesting.puml).
 
@@ -140,7 +148,9 @@ Fixture: [component-relations](https://github.com/archtrail/archtrail/blob/main/
 
 **Participants and messages.** Participants use the same declarations as above (`actor`, `participant`, `database`, `queue`, …; `order 10` is ignored). Messages are arrows: `->`, `-->`, `->>`, `->x`, and arrows pointing left. Activation shortcuts after the target (`++`, `--`, `**`, `!!`) are ignored. A participant used in a message without being declared is declared implicitly. In a diagram with a sequence-only statement (`participant`, `boundary`, `control`, `entity`, `collections`, `autonumber`, `activate`, `deactivate`, `return`), dashed arrows (`-->`, `<--`) are marked as **replies**, as in Mermaid. In component and deployment diagrams a dashed arrow is only a style.
 
-Fixture: [sequence](https://github.com/archtrail/archtrail/blob/main/packages/core/test/fixtures/model/plantuml/sequence.puml).
+Aliases can contain dots: `Center.Client -> Storage.Endpoint: upload()`.
+
+Fixtures: [sequence](https://github.com/archtrail/archtrail/blob/main/packages/core/test/fixtures/model/plantuml/sequence.puml), [sequence-dotted](https://github.com/archtrail/archtrail/blob/main/packages/core/test/fixtures/model/plantuml/sequence-dotted.puml).
 
 **Blocks.** Messages inside `alt`/`else`, `opt`, `loop`, `par`, `break`, `critical`, `group` and `box` are read as if the block were not there. Separators (`== Phase ==`, `...`, `|||`), `activate`, `deactivate`, `destroy`, `return`, `autonumber`, `ref over` and notes (one-line and multi-line, `note`, `hnote`, `rnote`) are ignored. Messages from or to outside the diagram (`[-> A`, `A ->]`) have no second element and are ignored.
 
@@ -175,7 +185,7 @@ Fixtures: [c4-context](https://github.com/archtrail/archtrail/blob/main/packages
 
 ### Ignored and skipped
 
-**Ignored.** Other diagrams in the same file (`@startmindmap` … `@endmindmap` after the `@startuml` one), comments (`'` and `/' … '/`), preprocessor lines (`!include`, `!define`, `!pragma`), `skinparam` (including blocks), `<style>` blocks, `title`, `header`, `footer`, `legend` and `caption` (one-line and multi-line), notes, `hide`, `show`, `scale`, layout directions, and the C4 layout and style macros (`LAYOUT_*`, `SHOW_LEGEND`, `Lay_*`, `AddElementTag`, `UpdateRelStyle`, …) carry no model and are not reported.
+**Ignored.** Other diagrams in the same file (`@startmindmap` … `@endmindmap` after the `@startuml` one), comments (`'` and `/' … '/`), preprocessor lines (`!include`, `!define`, `!pragma`) and the bodies of `!procedure` and `!function` definitions, `skinparam` (including blocks), `<style>` blocks, `title`, `header`, `footer`, `legend` and `caption` (one-line and multi-line), notes, `hide`, `show`, `scale`, commands that list PlantUML's own resources (`listsprites`, `listfonts`, `colors`, …), layout directions, and the C4 layout and style macros (`LAYOUT_*`, `SHOW_LEGEND`, `Lay_*`, `AddElementTag`, `UpdateRelStyle`, …) carry no model and are not reported.
 
 Fixture: [ignored](https://github.com/archtrail/archtrail/blob/main/packages/core/test/fixtures/model/plantuml/ignored.puml).
 
@@ -186,7 +196,7 @@ Fixture: [skipped](https://github.com/archtrail/archtrail/blob/main/packages/cor
 ## Known limitations
 
 - **Mermaid labels with nested brackets must be quoted.** `a(Foo (bar))` is cut at the first `)`; write `a("Foo (bar)")`.
-- **One element per line in PlantUML.** Statements are read line by line; a declaration or an arrow split over several lines is reported as skipped.
+- **One element per line in PlantUML.** Statements are read line by line; a declaration or an arrow split over several lines is reported as skipped. Only `[ … ]` descriptions may span lines.
 - **No `!include` resolution.** Elements declared in an included file are not part of the model of the diagram that includes it. Relations to them still create the elements, with their alias as the label.
 - **No procedures or variables.** PlantUML `!procedure`, `!function` and `$variables` are not expanded.
 

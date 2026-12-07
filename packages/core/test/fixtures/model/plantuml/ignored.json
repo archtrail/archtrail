@@ -6,20 +6,20 @@
         "key": "a",
         "label": "A",
         "kind": "component",
-        "line": 32
+        "line": 38
       },
       {
         "key": "b",
         "label": "B",
         "kind": "component",
-        "line": 33
+        "line": 39
       }
     ],
     "relations": [
       {
         "from": "a",
         "to": "b",
-        "line": 34
+        "line": 40
       }
     ],
     "skipped": []

@@ -25,7 +25,7 @@ plantuml: # one renderer, either this...
 #   server: http://localhost:8000
 # allowPublicServer: true # needed for kroki.io or plantuml.com
 # allowIncludes: # URL or path prefixes PlantUML may !include
-#   - https://raw.githubusercontent.com/plantuml-stdlib/
+#   - https://raw.githubusercontent.com/my-org/plantuml-themes/
 cache: .archtrail-cache # render cache directory, or false
 metadata:
   required: [owner] # validate fails on diagrams without these fields

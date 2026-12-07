@@ -1,5 +1,6 @@
 import { extractModel } from './extract.js';
 import { checkElementNames, type ElementIdentity, EMPTY_IDENTITY } from './identity.js';
+import { blankDirectives } from './mermaid-model.js';
 import type { DiagramModel } from './model.js';
 import { describeFileAccess, plantUmlFileAccess } from './plantuml-includes.js';
 import type { DiagramMetadata, DiagramSource } from './types.js';
@@ -204,7 +205,7 @@ function checkPlantUmlMarkers(code: string, report: Report): void {
 }
 
 function checkMermaidType(code: string, report: Report): void {
-  const body = code.replace(/^---\n[\s\S]*?\n---(?:\n|$)/, '');
+  const body = blankDirectives(code.replace(/^---\n[\s\S]*?\n---(?:\n|$)/, ''));
   const firstLine = body
     .split('\n')
     .map((line) => line.trim())
