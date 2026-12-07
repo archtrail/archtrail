@@ -57,6 +57,14 @@ You keep writing diagrams the way you already do: PlantUML and Mermaid, in plain
 - **Ownership.** Say who owns each diagram, its domain and tags in an `architecture.yml` per folder or in Markdown front matter. Search finds diagrams by team, and `validate` can require an owner on every diagram.
 - **`architecture.json`**, a machine-readable manifest of every diagram, with its metadata, last change and the repository it comes from, plus the model: every element and relation, merged across diagrams. A [JSON Schema](packages/core/schema/architecture.schema.json) describes it, so any language can read it.
 
+**Review of architecture changes**, like code review:
+
+- **`archtrail diff`** shows what a branch changed in the architecture: elements and relations added, removed or changed, per diagram, with before/after images where only the changes stay at full strength.
+- **One pull request comment**, updated on every push, by the [archtrail Action](https://github.com/archtrail/action): the diff, the images, the owners of each changed diagram (from `architecture.yml` or `CODEOWNERS`) and links to the tickets it names. Safe on pull requests from forks.
+- **Strict mode** fails a pull request that changes code your diagrams describe without updating them.
+- **An audit trail**, `archtrail report`: every change to each diagram with its pull request, approvers, tickets and decisions, attached to every GitHub Release as evidence for ISO 27001, SOC 2, DORA or NIS2 audits.
+- **Webhooks**, `archtrail notify`: `architecture.changed`, `architecture.merged` and `report.published` events, signed, with a JSON Schema, for n8n, Zapier, Power Automate or your own scripts.
+
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/images/element-page-dark.png">
@@ -259,17 +267,17 @@ archtrail works in any project, whatever its language. It reads diagrams, not co
 
 - **Wikis and drawing tools** (Confluence, draw.io, Miro): diagrams live far from the code and changes to them go unreviewed, so they drift. With archtrail they live in the repository and change in the same pull request as the code.
 - **[Structurizr](https://structurizr.com)** models architecture in its own DSL. archtrail starts from the PlantUML and Mermaid diagrams teams already have, with nothing new to learn.
-- **[Kroki](https://kroki.io) and PlantUML servers** render one diagram to an image. archtrail builds the whole site around them: history, elements and decisions today, diffs and a catalog next. It can use Kroki as its renderer.
+- **[Kroki](https://kroki.io) and PlantUML servers** render one diagram to an image. archtrail builds the whole site around them: history, elements, decisions and reviewed diffs today, a catalog next. It can use Kroki as its renderer.
 
 ## Packages
 
-| Package                                | Status         | Purpose                                            |
-| -------------------------------------- | -------------- | -------------------------------------------------- |
-| [`@archtrail/core`](packages/core)     | 🚧 in progress | Discover, parse and model diagrams; read decisions |
-| [`@archtrail/cli`](packages/cli)       | 🚧 in progress | `archtrail init / serve / build / validate / diff` |
-| [`@archtrail/viewer`](packages/viewer) | 🚧 in progress | The static diagram site                            |
-| `archtrail/action`                     | planned        | GitHub Action: build, deploy, PR comments          |
-| `@archtrail/hub`                       | planned        | Multi-repository catalog                           |
+| Package                                                   | Status         | Purpose                                                                                   |
+| --------------------------------------------------------- | -------------- | ----------------------------------------------------------------------------------------- |
+| [`@archtrail/core`](packages/core)                        | 0.4.0          | Discover, parse and model diagrams; diff them; read decisions, CODEOWNERS and git history |
+| [`@archtrail/cli`](packages/cli)                          | 0.4.0          | `archtrail init / serve / build / validate / diff / report / notify`                      |
+| [`@archtrail/viewer`](packages/viewer)                    | 0.4.0          | The static diagram site and the marked diff images                                        |
+| [`archtrail/action`](https://github.com/archtrail/action) | v0.2.0         | GitHub Action: pull request comment, strict mode, release report, Pages, webhooks         |
+| `@archtrail/hub`                                          | planned (v0.5) | Multi-repository catalog                                                                  |
 
 ## Contributing
 
