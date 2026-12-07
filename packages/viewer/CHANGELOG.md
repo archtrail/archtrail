@@ -1,5 +1,21 @@
 # @archtrail/viewer
 
+## 0.5.0
+
+### Minor Changes
+
+- 0ad7cb3: `archtrail hub build` builds one static site for many repositories, listed in `archtrail.hub.yml`: repositories are cloned with a token (private ones included) or their published `architecture.json` is downloaded. The site draws the organization as a site plan (one lane per domain, arrows between systems), gives each system a page with who uses it, what it uses and the diagram and line behind each arrow, lists owners, and searches every system, element, diagram and decision. `hub.json` and each repository's manifest are written next to it.
+- 7b5a395: Repositories say which system they describe: `system:` in the root `architecture.yml`, or a Backstage `catalog-info.yaml` at the repository root, whose owner and domain also become defaults for every diagram. The system is written to `architecture.json`, where the hub will use it to link repositories.
+
+### Patch Changes
+
+- Updated dependencies [4b4ac1e]
+- Updated dependencies [b9fca44]
+- Updated dependencies [9620976]
+- Updated dependencies [7b5a395]
+  - @archtrail/core@0.5.0
+  - @archtrail/hub@0.5.0
+
 ## 0.4.0
 
 ### Minor Changes
