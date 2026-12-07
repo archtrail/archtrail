@@ -40,7 +40,7 @@ You keep writing diagrams the way you already do: PlantUML and Mermaid, in plain
   </a>
 </p>
 
-> **Status: early development.** Everything under [What you get today](#what-you-get-today) works and runs the [live demo](https://archtrail.github.io/archtrail/). The latest release, [v0.4.0](https://github.com/archtrail/archtrail/releases/latest), has everything above: the site, the CLI, the model, decisions and review (`diff`, the pull request comment, `report`, strict mode, webhooks). The rest is on the [roadmap](ROADMAP.md).
+> **Status: early development.** Everything under [What you get today](#what-you-get-today) works and runs the [live demo](https://archtrail.github.io/archtrail/). The latest release, [v0.5.0](https://github.com/archtrail/archtrail/releases/latest), has everything above: the site, the CLI, the model, decisions, review (`diff`, the pull request comment, `report`, strict mode, webhooks), the hub and the MCP server for AI coding agents. The rest is on the [roadmap](ROADMAP.md).
 
 ## What you get today
 
@@ -65,14 +65,14 @@ You keep writing diagrams the way you already do: PlantUML and Mermaid, in plain
 - **An audit trail**, `archtrail report`: every change to each diagram with its pull request, approvers, tickets and decisions, attached to every GitHub Release as evidence for ISO 27001, SOC 2, DORA or NIS2 audits.
 - **Webhooks**, `archtrail notify`: `architecture.changed`, `architecture.merged` and `report.published` events, signed, with a JSON Schema, for n8n, Zapier, Power Automate or your own scripts.
 
-**One hub for many repositories** (v0.5, unreleased), `archtrail hub build`:
+**One hub for many repositories**, `archtrail hub build`:
 
 - **A site plan of the organization:** every repository's system in its domain's lane, with arrows between systems drawn in any repository's diagrams or declared with `dependsOn`.
 - **A page per system** with the systems that use it, the ones it uses, and under each arrow the diagram and line that drew it.
 - **Owners and search** across every system, element, diagram and decision.
 - **Private repositories through a token:** the hub clones repositories itself, or downloads a published `architecture.json`. Backstage `catalog-info.yaml` files are read as they are.
 
-**Architecture for AI coding agents** (v0.5, unreleased), `archtrail mcp`: an MCP server that tells Claude Code, Cursor or Copilot which systems exist, who owns them, what depends on what, where an element is drawn (file and line) and which decisions shaped it, and checks the agent's diagram edits before it commits. On one repository or a whole hub. `archtrail init --agents` adds the rules to `AGENTS.md`, `CLAUDE.md`, Cursor and Copilot, and the pull request comment marks the diagrams an agent changed.
+**Architecture for AI coding agents**, `archtrail mcp`: an MCP server that tells Claude Code, Cursor or Copilot which systems exist, who owns them, what depends on what, where an element is drawn (file and line) and which decisions shaped it, and checks the agent's diagram edits before it commits. On one repository or a whole hub. `archtrail init --agents` adds the rules to `AGENTS.md`, `CLAUDE.md`, Cursor and Copilot, and the pull request comment marks the diagrams an agent changed.
 
 <p align="center">
   <picture>
@@ -280,13 +280,13 @@ archtrail works in any project, whatever its language. It reads diagrams, not co
 
 ## Packages
 
-| Package                                                   | Status           | Purpose                                                                                   |
-| --------------------------------------------------------- | ---------------- | ----------------------------------------------------------------------------------------- |
-| [`@archtrail/core`](packages/core)                        | 0.4.0            | Discover, parse and model diagrams; diff them; read decisions, CODEOWNERS and git history |
-| [`@archtrail/cli`](packages/cli)                          | 0.4.0            | `archtrail init / serve / build / validate / diff / report / notify`                      |
-| [`@archtrail/viewer`](packages/viewer)                    | 0.4.0            | The static diagram site and the marked diff images                                        |
-| [`archtrail/action`](https://github.com/archtrail/action) | v0.2.0           | GitHub Action: pull request comment, strict mode, release report, Pages, webhooks         |
-| [`@archtrail/hub`](packages/hub)                          | v0.5, unreleased | Collect manifests of many repositories; catalog, search, cross-system dependency graph    |
+| Package                                                   | Status | Purpose                                                                                         |
+| --------------------------------------------------------- | ------ | ----------------------------------------------------------------------------------------------- |
+| [`@archtrail/core`](packages/core)                        | 0.5.0  | Discover, parse and model diagrams; diff them; read decisions, CODEOWNERS and git history       |
+| [`@archtrail/cli`](packages/cli)                          | 0.5.0  | `archtrail init / serve / build / validate / diff / report / notify / hub / mcp`                |
+| [`@archtrail/viewer`](packages/viewer)                    | 0.5.0  | The static diagram site and the marked diff images                                              |
+| [`archtrail/action`](https://github.com/archtrail/action) | v0.3.0 | GitHub Action: pull request comment, strict mode, release report, Pages, webhooks, hub dispatch |
+| [`@archtrail/hub`](packages/hub)                          | 0.5.0  | Collect manifests of many repositories; catalog, search, cross-system dependency graph          |
 
 ## Contributing
 
