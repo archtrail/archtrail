@@ -90,6 +90,7 @@ export type {
   ModelResult,
   SkippedStatement,
 } from './model.js';
+export { type Page, parsePage, type ReadPagesOptions, readPages } from './pages.js';
 export { DEFAULT_CATEGORY, isDiagramFile, parseDiagramFile, toId } from './parse.js';
 export {
   describeFileAccess,

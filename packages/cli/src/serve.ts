@@ -8,6 +8,7 @@ import {
   discoverProject,
   readDecisions,
   readDiagramHistory,
+  readPages,
   readRepositoryInfo,
 } from '@archtrail/core';
 import { buildSite, type PlantUmlRenderer } from '@archtrail/viewer';
@@ -110,7 +111,10 @@ export async function serveCommand(
       const read = project.decisionsDir
         ? await readDecisions(project.decisionsDir, { sourceDir, diagrams })
         : { decisions: [], issues: [] };
-      warnAboutMetadata([...issues, ...read.issues], io);
+      const docs = project.pagesDir
+        ? await readPages(project.pagesDir, { sourceDir, diagrams, decisions: read.decisions })
+        : { pages: [], issues: [] };
+      warnAboutMetadata([...issues, ...read.issues, ...docs.issues], io);
       let history: DiagramHistory | undefined;
       if (withHistory) history = await readDiagramHistory(sourceDir, diagrams);
       const result = await buildSite({
@@ -119,6 +123,8 @@ export async function serveCommand(
         repository: await readRepositoryInfo(sourceDir),
         identity,
         decisions: read.decisions,
+        pages: docs.pages,
+        ...(config?.home && { home: config.home }),
         ...(system && { system }),
         ...(config?.title !== undefined && { title: config.title }),
         ...(config?.theme?.color !== undefined && { themeColor: config.theme.color }),
@@ -154,11 +160,11 @@ export async function serveCommand(
   let watcher: { close(): void } | undefined;
   if (values.watch) {
     const ignored = [outDir, ...(project.cacheDir ? [project.cacheDir] : [])];
-    // Decisions inside the diagrams directory are already watched with it.
-    const dirs =
-      project.decisionsDir && !isInside(project.decisionsDir, sourceDir)
-        ? [sourceDir, project.decisionsDir]
-        : [sourceDir];
+    // Decisions and pages inside the diagrams directory are already watched with it.
+    const dirs = [sourceDir];
+    for (const dir of [project.decisionsDir, project.pagesDir]) {
+      if (dir && !dirs.some((watched) => isInside(dir, watched) || dir === watched)) dirs.push(dir);
+    }
     watcher = watchForChanges(dirs, ignored, async () => {
       const errors = await build();
       for (const client of clients) client.write('event: reload\ndata: \n\n');

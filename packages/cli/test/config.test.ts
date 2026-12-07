@@ -1,6 +1,6 @@
 import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { type CliIo, loadConfig, main, validateConfig } from '../src/index.js';
 
@@ -118,6 +118,15 @@ describe('validateConfig', () => {
     expect(invalid({ ignore: [1] })).toThrow('"ignore" must be a list');
     expect(invalid({ history: 'yes' })).toThrow('"history" must be true or false');
     expect(invalid({ plantuml: { jar: 'a.jar', server: 'http://x' } })).toThrow('not both');
+    expect(invalid({ home: 'pages' })).toThrow('"home" must be diagrams or docs');
+    expect(invalid({ pages: '' })).toThrow('"pages" must be a non-empty string');
+  });
+
+  it('reads the pages directory and the home page', () => {
+    expect(validateConfig({ pages: 'docs', home: 'docs' }, join('/repo', 'c.yml'))).toMatchObject({
+      pages: resolve('/repo', 'docs'),
+      home: 'docs',
+    });
   });
 
   it('accepts an empty theme', () => {
@@ -141,6 +150,31 @@ describe('build with a config file', () => {
     expect(err).toEqual([`Using config ${join(cwd, 'archtrail.config.yml')}`]);
     expect(out).toEqual([`Built 1 diagram pages into ${join(cwd, 'public')}`]);
     expect(await readFile(join(cwd, 'public/index.html'), 'utf8')).toContain('From config');
+  });
+
+  it('builds the Docs pages from the config file, opening on them with home: docs', async () => {
+    await mkdir(join(cwd, 'docs'));
+    await writeFile(
+      join(cwd, 'docs/README.md'),
+      '# Welcome\n\nSee [the flow](../diagrams/flow.mmd).\n',
+    );
+    await writeFile(
+      join(cwd, 'archtrail.config.yml'),
+      'source: diagrams\nout: public\nhistory: false\npages: docs\nhome: docs\n',
+    );
+    expect(await main(['build'], io())).toBe(0);
+    const index = await readFile(join(cwd, 'public/index.html'), 'utf8');
+    expect(index).toContain('<h1>Welcome</h1>');
+    expect(index).toContain('<a href="d/flow.html">the flow</a>');
+    expect(await readFile(join(cwd, 'public/diagrams.html'), 'utf8')).toContain('d/flow.html');
+  });
+
+  it('takes the pages directory from --pages', async () => {
+    await mkdir(join(cwd, 'guide'));
+    await writeFile(join(cwd, 'guide/start.md'), '# Start\n');
+    expect(await main(['build', '--pages', 'guide'], io())).toBe(0);
+    expect(await readFile(join(cwd, 'public/p/start.html'), 'utf8')).toContain('<h1>Start</h1>');
+    expect(await main(['build', '--pages', 'nowhere'], io())).toBe(2);
   });
 
   it('lets command-line options win over the config file', async () => {

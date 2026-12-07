@@ -8,8 +8,10 @@ import {
   describeFileAccess,
   discoverProject,
   type ElementIdentity,
+  type Page,
   plantUmlFileAccess,
   readDecisions,
+  readPages,
   type SystemInfo,
   type ValidationIssue,
 } from '@archtrail/core';
@@ -40,6 +42,7 @@ export const SOURCE_OPTIONS = {
   cache: { type: 'boolean' },
   'cache-dir': { type: 'string' },
   decisions: { type: 'string' },
+  pages: { type: 'string' },
   config: { type: 'string', short: 'c' },
   help: { type: 'boolean', short: 'h' },
 } as const satisfies ParseArgsConfig['options'];
@@ -60,6 +63,8 @@ export const SOURCE_OPTIONS_HELP = `      --plantuml-jar <path>  Render PlantUML
       --decisions <dir>      Architecture Decision Records, MADR or adr-tools (default: the
                              directory in .adr-dir, else the first of docs/adr,
                              docs/decisions, doc/adr, adr, … that exists)
+      --pages <dir>          Markdown pages for the site's Docs tab (default: pages in the
+                             config file, else none)
   -c, --config <file>        Config file (default: archtrail.config.yml, .yaml or .json
                              in the current directory, if present)
   -h, --help                 Show this help`;
@@ -110,6 +115,10 @@ export interface Project {
   decisionsDir: string | undefined;
   /** Decision records read from it. */
   decisions: Decision[];
+  /** The pages directory, when there is one. */
+  pagesDir: string | undefined;
+  /** Pages read from it, for the Docs tab. */
+  pages: Page[];
 }
 
 export type SourceValues = {
@@ -122,6 +131,7 @@ export type SourceValues = {
   cache?: boolean | undefined;
   'cache-dir'?: string | undefined;
   decisions?: string | undefined;
+  pages?: string | undefined;
 };
 
 /**
@@ -177,6 +187,14 @@ export async function loadProject(
     metadataIssues.push(...read.issues);
   }
 
+  const pagesDir = await findPagesDir(values, config, io);
+  let pages: Page[] = [];
+  if (pagesDir) {
+    const read = await readPages(pagesDir, { sourceDir, diagrams, decisions });
+    pages = read.pages;
+    metadataIssues.push(...read.issues);
+  }
+
   return {
     config,
     sourceDir,
@@ -190,7 +208,29 @@ export async function loadProject(
     cacheDir,
     decisionsDir,
     decisions,
+    pagesDir,
+    pages,
   };
+}
+
+/**
+ * The pages directory: `--pages`, else `pages` in the config file. There is no default:
+ * a docs directory often holds files that are not meant for the site.
+ */
+export async function findPagesDir(
+  values: Pick<SourceValues, 'pages'>,
+  config: ArchtrailConfig | undefined,
+  io: CliIo,
+): Promise<string | undefined> {
+  if (values.pages !== undefined) {
+    const dir = resolve(io.cwd, values.pages);
+    if (!(await isDirectory(dir))) throw new UsageError(`Not a directory: ${dir}`);
+    return dir;
+  }
+  if (config?.pages === undefined) return undefined;
+  if (await isDirectory(config.pages)) return config.pages;
+  io.stderr(`warning: the pages directory ${config.pages} does not exist`);
+  return undefined;
 }
 
 export interface Renderers {

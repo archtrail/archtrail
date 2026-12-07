@@ -99,7 +99,7 @@ describe('buildSite with decisions', () => {
     const page = await read('adr/adr-0001.html');
     expect(page).toContain('<h1>Use PostgreSQL</h1>');
     expect(page).toContain('<span class="decision-number">ADR-0001</span>');
-    expect(page).toContain('<h2>Context</h2>');
+    expect(page).toContain('<h2 id="context">Context</h2>');
     expect(page).toContain('<a href="../d/checkout.html">a store</a>');
     expect(page).toContain('<a href="adr-0002.html#why">later</a>');
     // The linked diagram, and the element it names.
@@ -203,9 +203,9 @@ describe('decision pages', () => {
     });
     const record = async (id: string) =>
       /<article class="record">([\s\S]*?)<\/article>/.exec(await read(`adr/${id}.html`))?.[1] ?? '';
-    expect(await record('adr-0001')).toBe('<h2>Context</h2>\n<p>Why.</p>\n');
+    expect(await record('adr-0001')).toBe('<h2 id="context">Context</h2>\n<p>Why.</p>\n');
     expect(await record('adr-0002')).toBe(
-      '<h2>Status</h2>\n<p>Supersedes <span class="dead-link">1</span></p>\n',
+      '<h2 id="status">Status</h2>\n<p>Supersedes <span class="dead-link">1</span></p>\n',
     );
     expect(await record('adr-0003')).toBe('<p>Text.</p>\n');
   });

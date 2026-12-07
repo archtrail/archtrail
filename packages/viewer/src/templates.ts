@@ -3,6 +3,7 @@ import type {
   DiagramFormat,
   DiagramSource,
   ElementKind,
+  Page,
   ProjectElement,
   ProjectModel,
 } from '@archtrail/core';
@@ -153,19 +154,51 @@ export interface SiteCounts {
   diagrams: number;
   elements: number;
   decisions: number;
+  /** Docs pages. */
+  pages: number;
 }
 
 type Section = keyof SiteCounts;
 
-const SECTIONS: readonly (readonly [Section, string, string])[] = [
-  ['diagrams', 'Diagrams', 'index.html'],
-  ['elements', 'Elements', 'elements.html'],
-  ['decisions', 'Decisions', 'decisions.html'],
-];
+/** Where the site starts, and so where the diagrams list and the Docs home live. */
+export interface SiteNav {
+  /** `docs`: the Docs home page is `index.html`, the diagrams list `diagrams.html`. */
+  home: 'diagrams' | 'docs';
+  /** Id of the Docs home page, the first page; absent without pages. */
+  docsHome?: string;
+}
+
+const DEFAULT_NAV: SiteNav = { home: 'diagrams' };
+
+/** The diagrams list, from the site root. */
+export const diagramsHref = (nav: SiteNav) =>
+  nav.home === 'docs' ? 'diagrams.html' : 'index.html';
+
+/** A Docs page, from the site root: the home page is the site's index when it is home. */
+export const docHref = (nav: SiteNav, id: string) =>
+  nav.home === 'docs' && id === nav.docsHome ? 'index.html' : `p/${id}.html`;
+
+function sections(nav: SiteNav): (readonly [Section, string, string])[] {
+  const diagrams = ['diagrams', 'Diagrams', diagramsHref(nav)] as const;
+  const docs = ['pages', 'Docs', nav.docsHome ? docHref(nav, nav.docsHome) : 'index.html'] as const;
+  const rest = [
+    ['elements', 'Elements', 'elements.html'],
+    ['decisions', 'Decisions', 'decisions.html'],
+  ] as const;
+  return nav.home === 'docs' ? [docs, diagrams, ...rest] : [diagrams, ...rest, docs];
+}
 
 /** Divider tabs, as in a drawing binder: one per part of the site that has something in it. */
-function siteTabs(section: Section, base: string, counts: SiteCounts, current: boolean): Raw | '' {
-  const tabs = SECTIONS.filter(([id]) => id === 'diagrams' || counts[id] > 0);
+function siteTabs(
+  section: Section,
+  base: string,
+  counts: SiteCounts,
+  current: boolean,
+  nav: SiteNav,
+): Raw | '' {
+  const tabs = sections(nav).filter(
+    ([id]) => (id === 'diagrams' && nav.home === 'diagrams') || counts[id] > 0,
+  );
   if (tabs.length < 2) return '';
   return html`<nav class="site-tabs" aria-label="Sections">
   <div class="site-tabs-inner">
@@ -190,6 +223,7 @@ interface PageHeaderOptions {
   back?: { href: string; label: string };
   /** Detail pages: a search box that opens the list, filtered. */
   jump?: { href: string; placeholder: string };
+  nav?: SiteNav;
 }
 
 /** The header of every page but a diagram's: mark, title, tools, then the tabs. */
@@ -202,10 +236,11 @@ function pageHeader({
   subtitle,
   back,
   jump,
+  nav = DEFAULT_NAV,
 }: PageHeaderOptions): Raw {
   return html`<header class="site-header">
   <div class="site-brand">
-    <a class="home" href="${base}index.html" title="${siteTitle}" aria-label="${siteTitle}, all diagrams">${MARK}</a>
+    <a class="home" href="${base}index.html" title="${siteTitle}" aria-label="${siteTitle}, ${nav.home === 'docs' ? 'home' : 'all diagrams'}">${MARK}</a>
     <div>
       ${back ? html`<a class="back-link" href="${back.href}"><span aria-hidden="true">←</span> ${back.label}</a>` : ''}
       <h1>${heading}</h1>
@@ -224,7 +259,7 @@ function pageHeader({
     ${themeButton}
   </div>
 </header>
-${siteTabs(section, base, counts, !back)}`;
+${siteTabs(section, base, counts, !back, nav)}`;
 }
 
 /** A search box over the list below it, with the number of matches. */
@@ -245,6 +280,9 @@ export interface IndexPageOptions {
   /** Elements to search, and to add to each diagram's search text. */
   model?: ProjectModel;
   decisions?: readonly Decision[];
+  /** Counts the page does not know, such as the Docs pages. */
+  counts?: Partial<SiteCounts>;
+  nav?: SiteNav;
 }
 
 /** Counts for the tabs, from whatever a page knows. */
@@ -252,7 +290,7 @@ function siteCounts(
   counts: Partial<SiteCounts> | undefined,
   known: Partial<SiteCounts>,
 ): SiteCounts {
-  return { diagrams: 0, elements: 0, decisions: 0, ...known, ...counts };
+  return { diagrams: 0, elements: 0, decisions: 0, pages: 0, ...known, ...counts };
 }
 
 export function indexPage({
@@ -261,12 +299,14 @@ export function indexPage({
   diagrams,
   model,
   decisions = [],
+  counts: known,
+  nav,
 }: IndexPageOptions): string {
   const categories = groupByCategory(diagrams);
   const sheets = sheetNumbers(diagrams);
   const elements = model?.elements ?? [];
   const elementsOf = elementsByDiagram(elements);
-  const counts = siteCounts(undefined, {
+  const counts = siteCounts(known, {
     diagrams: diagrams.length,
     elements: elements.length,
     decisions: decisions.length,
@@ -324,6 +364,7 @@ ${pageHeader({
   counts,
   heading: title,
   subtitle: `${plural(diagrams.length, 'diagram')} · ${plural(categories.length, 'section')}`,
+  ...(nav && { nav }),
 })}
 <main id="main" class="container">${content}</main>
 ${titleBlock(title, [
@@ -466,6 +507,7 @@ export interface DiagramPageOptions {
   decisions?: readonly Decision[];
   /** Other decisions that name one of its elements. */
   mentions?: readonly Decision[];
+  nav?: SiteNav;
 }
 
 export function diagramPage({
@@ -477,6 +519,7 @@ export function diagramPage({
   elements = [],
   decisions = [],
   mentions = [],
+  nav = DEFAULT_NAV,
 }: DiagramPageOptions): string {
   const decisionCount = decisions.length + mentions.length;
   const showSource = render.kind === 'error';
@@ -497,7 +540,7 @@ export function diagramPage({
     bodyClass: 'page-diagram',
     body: html`
 <header class="topbar">
-  <a class="back" href="../index.html" title="All diagrams"><span aria-hidden="true">←</span> <span>${siteTitle}</span></a>
+  <a class="back" href="../${diagramsHref(nav)}" title="All diagrams"><span aria-hidden="true">←</span> <span>${siteTitle}</span></a>
   <div class="topbar-title">
     <h1>${diagram.title}</h1>
     <span class="badge">${FORMAT_LABELS[diagram.format]}</span>
@@ -641,6 +684,7 @@ export interface ElementPageOptions {
   decisions?: readonly Decision[];
   /** Tab counts; the decision count is unknown to this page otherwise. */
   counts?: Partial<SiteCounts>;
+  nav?: SiteNav;
 }
 
 /** An element's page: where it appears, what it is called there, and what it talks to. */
@@ -652,6 +696,7 @@ export function elementPage({
   diagrams,
   decisions = [],
   counts,
+  nav,
 }: ElementPageOptions): string {
   const byId = new Map(diagrams.map((d) => [d.id, d]));
   const sheets = sheetNumbers(diagrams);
@@ -722,6 +767,7 @@ ${pageHeader({
   subtitle,
   back: { href: '../elements.html', label: 'Elements' },
   jump: { href: '../elements.html', placeholder: 'Search elements…' },
+  ...(nav && { nav }),
 })}
 <main id="main" class="container">
   ${element.description ? html`<p class="element-description">${element.description}</p>` : ''}
@@ -783,10 +829,11 @@ export interface ElementsPageOptions {
   accent: string;
   model: ProjectModel;
   counts?: Partial<SiteCounts>;
+  nav?: SiteNav;
 }
 
 /** Every element of the site, grouped by kind, with a search and a kind filter. */
-export function elementsPage({ title, accent, model, counts }: ElementsPageOptions): string {
+export function elementsPage({ title, accent, model, counts, nav }: ElementsPageOptions): string {
   const groups = new Map<ElementKind, ProjectElement[]>();
   for (const kind of Object.keys(KIND_LABELS) as ElementKind[]) groups.set(kind, []);
   for (const element of model.elements) groups.get(element.kind)?.push(element);
@@ -810,6 +857,7 @@ ${pageHeader({
   counts: siteCounts(counts, { elements: model.elements.length }),
   heading: title,
   subtitle: `${plural(model.elements.length, 'element')} · ${plural(model.relations.length, 'relation')}`,
+  ...(nav && { nav }),
 })}
 <main id="main" class="container">
   ${
@@ -917,6 +965,7 @@ export interface DecisionPageOptions {
   /** Sheet number of every diagram, as on the index. */
   sheets: ReadonlyMap<string, string>;
   counts?: Partial<SiteCounts>;
+  nav?: SiteNav;
 }
 
 /** A decision record: its text, and the diagrams and elements it is about. */
@@ -928,6 +977,7 @@ export function decisionPage({
   elements,
   sheets,
   counts,
+  nav,
 }: DecisionPageOptions): string {
   const meta = [decision.date, decision.deciders?.join(', ')].filter(Boolean).join(' · ');
   let section = 0;
@@ -949,6 +999,7 @@ ${pageHeader({
   subtitle: html`<span class="decision-heading-meta"><span class="decision-number">${decisionNumber(decision)}</span>${statusBadge(decision.status, false)}${meta ? html`<span class="muted">${meta}</span>` : ''}</span>`,
   back: { href: '../decisions.html', label: 'Decisions' },
   jump: { href: '../decisions.html', placeholder: 'Search decisions…' },
+  ...(nav && { nav }),
 })}
 <main id="main" class="container">
   <article class="record">${raw(renderMarkdown(recordBody(decision), decision.links))}</article>
@@ -993,10 +1044,17 @@ export interface DecisionsPageOptions {
   accent: string;
   decisions: readonly Decision[];
   counts?: Partial<SiteCounts>;
+  nav?: SiteNav;
 }
 
 /** Every decision record, in order. */
-export function decisionsPage({ title, accent, decisions, counts }: DecisionsPageOptions): string {
+export function decisionsPage({
+  title,
+  accent,
+  decisions,
+  counts,
+  nav,
+}: DecisionsPageOptions): string {
   return layout({
     pageTitle: `Decisions · ${title}`,
     accent,
@@ -1010,6 +1068,7 @@ ${pageHeader({
   counts: siteCounts(counts, { decisions: decisions.length }),
   heading: title,
   subtitle: plural(decisions.length, 'decision'),
+  ...(nav && { nav }),
 })}
 <main id="main" class="container">
   ${
@@ -1022,4 +1081,103 @@ ${pageHeader({
 </main>
 ${titleBlock(title, [['Decisions', decisions.length]])}`,
   });
+}
+
+export interface DocPageOptions {
+  siteTitle: string;
+  accent: string;
+  page: Page;
+  /** Every page, in order, for the side navigation. */
+  pages: readonly Page[];
+  /** The page's Markdown, rendered for where the page is written. */
+  body: string;
+  /** Diagrams it links to. */
+  diagrams: readonly DiagramSource[];
+  /** Sheet number of every diagram, as on the index. */
+  sheets: ReadonlyMap<string, string>;
+  counts?: Partial<SiteCounts>;
+  nav?: SiteNav;
+}
+
+/** Path from a Docs page to the site root: the home page may be the site's index. */
+export const docBase = (nav: SiteNav, id: string) => (docHref(nav, id).includes('/') ? '../' : '');
+
+/** A Docs page: its text, the other pages beside it, and the diagrams it links to. */
+export function docPage({
+  siteTitle,
+  accent,
+  page,
+  pages,
+  body,
+  diagrams,
+  sheets,
+  counts,
+  nav = { home: 'diagrams', docsHome: pages[0]?.id ?? page.id },
+}: DocPageOptions): string {
+  const base = docBase(nav, page.id);
+  return layout({
+    pageTitle: page.id === nav.docsHome ? siteTitle : `${page.title} · ${siteTitle}`,
+    accent,
+    assets: `${base}assets/`,
+    bodyClass: 'page-index page-doc',
+    body: html`
+${pageHeader({
+  siteTitle,
+  base,
+  section: 'pages',
+  counts: siteCounts(counts, { pages: pages.length }),
+  heading: page.title,
+  ...(page.description && { subtitle: page.description }),
+  nav,
+})}
+<main id="main" class="container docs">
+  <nav class="docs-nav" aria-label="Docs">
+    ${docGroups(pages).map(
+      ([group, items]) => html`${group ? html`<p class="label docs-nav-group">${group}</p>` : ''}
+    <ul>
+      ${items.map((item) =>
+        item.id === page.id
+          ? html`<li><a class="docs-link" href="${base}${docHref(nav, item.id)}" aria-current="page">${item.title}</a></li>`
+          : html`<li><a class="docs-link" href="${base}${docHref(nav, item.id)}">${item.title}</a></li>`,
+      )}
+    </ul>`,
+    )}
+  </nav>
+  <div class="docs-body">
+    <article class="record doc">${raw(body)}</article>
+    ${
+      diagrams.length > 0
+        ? html`<section class="category">
+      <h2><span class="grid-bubble" aria-hidden="true">A</span><span class="category-name">Diagrams</span><span class="count">${diagrams.length}</span></h2>
+      <ul class="cards">
+        ${diagrams.map(
+          (d) => html`<li class="card">
+          <a href="${base}d/${d.id}.html">
+            <span class="card-sheet">${sheets.get(d.id) ?? ''}</span>
+            <span class="badge" data-format="${d.format}">${FORMAT_LABELS[d.format]}</span>
+            <span class="card-title">${d.title}</span>
+            <span class="card-path">${d.path}</span>
+          </a>
+        </li>`,
+        )}
+      </ul>
+    </section>`
+        : ''
+    }
+  </div>
+</main>
+${titleBlock(siteTitle, [['Pages', pages.length]])}`,
+  });
+}
+
+/** Pages by top directory, pages at the top first and unnamed: `guides/ci.md` is under Guides. */
+function docGroups(pages: readonly Page[]): [string, Page[]][] {
+  const groups = new Map<string, Page[]>();
+  for (const page of pages) {
+    const dir = page.path.includes('/') ? (page.path.split('/')[0] as string) : '';
+    const name = dir.replace(/^\d+[-_.]\s*/, '').replace(/[-_]+/g, ' ');
+    const label = name ? name.charAt(0).toUpperCase() + name.slice(1) : '';
+    groups.set(label, [...(groups.get(label) ?? []), page]);
+  }
+  return [...groups].sort(([a], [b]) => (a === '' ? -1 : b === '' ? 1 : 0));
 }

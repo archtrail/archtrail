@@ -221,7 +221,7 @@ export function mentionedElements(
     .map((element) => element.key);
 }
 
-function readFrontmatter(
+export function readFrontmatter(
   frontmatter: string,
   report: (message: string) => void,
 ): Record<string, unknown> {
@@ -237,7 +237,7 @@ function readFrontmatter(
 }
 
 /** The relative Markdown links in `text`: the target file, and the anchor if any. */
-function markdownLinks(text: string): { target: string; anchor?: string }[] {
+export function markdownLinks(text: string): { target: string; anchor?: string }[] {
   return [...text.matchAll(/\]\(\s*<?([^)\s>]+)>?(?:\s+"[^"]*")?\s*\)/g)]
     .map((match) => {
       const [target = '', anchor] = (match[1] as string).split('#', 2);
