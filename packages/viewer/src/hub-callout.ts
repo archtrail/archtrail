@@ -81,7 +81,7 @@ export function calloutSvg(index: HubIndex, key: string, base = '../'): Raw {
     `${counts.diagrams} diagram${counts.diagrams === 1 ? '' : 's'} · ${counts.decisions} decision${counts.decisions === 1 ? '' : 's'}`,
   ].filter((line): line is string => line !== undefined);
 
-  return html`<svg class="callout" viewBox="0 0 ${WIDTH} ${height}" width="${WIDTH}" height="${height}" role="img" aria-label="${system.name}: ${usedBy.length} systems depend on it, it depends on ${dependsOn.length}">
+  return html`<svg class="callout" viewBox="0 0 ${WIDTH} ${height}" width="${WIDTH}" height="${height}" role="group" aria-label="${system.name}: ${usedBy.length} systems depend on it, it depends on ${dependsOn.length}">
 <defs>
   <marker id="callout-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="plan-head" d="M0 0 10 5 0 10z"/></marker>
   <marker id="callout-arrow-now" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="plan-head is-now" d="M0 0 10 5 0 10z"/></marker>

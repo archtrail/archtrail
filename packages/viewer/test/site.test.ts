@@ -53,6 +53,28 @@ describe('buildSite', () => {
     }),
   ];
 
+  it('gives every page a skip link, a main landmark and named controls', async () => {
+    await buildSite({ diagrams, outDir, title: 'Acme', plantuml: fakePlantUml });
+    for (const path of ['index.html', 'elements.html', 'd/payments-flow.html', 'e/a.html']) {
+      const page = await read(path);
+      expect(page).toContain('<a class="skip-link" href="#main">Skip to content</a>');
+      expect(page).toMatch(/<main id="main" /);
+      expect(page).toContain(
+        'data-action="theme" title="Toggle dark mode" aria-label="Dark mode" aria-pressed="false"',
+      );
+    }
+    const diagramPage = await read('d/payments-flow.html');
+    expect(diagramPage).toContain(
+      'role="group" aria-label="Diagram" aria-describedby="canvas-help"',
+    );
+    expect(diagramPage).toContain('<span aria-hidden="true">←</span>');
+    // The accessible name starts with the button's visible text.
+    expect(diagramPage).toMatch(/aria-label="Elements \d+: in this diagram"/);
+    const element = await read('e/a.html');
+    expect(element).toContain('<span class="sr-only">Uses</span>');
+    expect(await read('index.html')).toContain('type="search" aria-keyshortcuts="/"');
+  });
+
   it('writes the index, one page per diagram, assets and a manifest', async () => {
     const result = await buildSite({ diagrams, outDir, title: 'Acme', plantuml: fakePlantUml });
 
@@ -475,7 +497,9 @@ describe('buildSite with a model', () => {
     expect(tabs(await read('elements.html'))).toEqual(['index.html', 'elements.html*']);
     const element = await read('e/payment-service.html');
     expect(tabs(element)).toEqual(['../index.html', '../elements.html*']);
-    expect(element).toContain('<a class="back-link" href="../elements.html">← Elements</a>');
+    expect(element).toContain(
+      '<a class="back-link" href="../elements.html"><span aria-hidden="true">←</span> Elements</a>',
+    );
     expect(element).toContain('data-jump="../elements.html"');
     expect(element).toContain('class="home" href="../index.html"');
   });

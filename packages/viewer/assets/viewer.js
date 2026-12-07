@@ -5,6 +5,15 @@ const THEME_KEY = 'archtrail-theme';
 const MERMAID_MODULE = new URL('mermaid/mermaid.esm.min.mjs', import.meta.url).href;
 const root = document.documentElement;
 
+const themeButtons = [...document.querySelectorAll('[data-action="theme"]')];
+
+/** The theme button is a toggle: pressed means dark. */
+function syncThemeButtons() {
+  for (const button of themeButtons) {
+    button.setAttribute('aria-pressed', String(root.dataset.theme === 'dark'));
+  }
+}
+
 function setTheme(theme) {
   root.dataset.theme = theme;
   try {
@@ -12,14 +21,16 @@ function setTheme(theme) {
   } catch {
     // Storage can be unavailable (private mode); the theme still applies to this page.
   }
+  syncThemeButtons();
   document.dispatchEvent(new CustomEvent('archtrail:theme', { detail: theme }));
 }
 
-for (const button of document.querySelectorAll('[data-action="theme"]')) {
+for (const button of themeButtons) {
   button.addEventListener('click', () =>
     setTheme(root.dataset.theme === 'dark' ? 'light' : 'dark'),
   );
 }
+syncThemeButtons();
 
 // "/" focuses the page's search box, wherever it is.
 document.addEventListener('keydown', (event) => {
@@ -202,6 +213,14 @@ function initDiagramPage(canvas, stage) {
   }
   document.addEventListener('fullscreenchange', () => requestAnimationFrame(() => view.fit()));
 
+  // Escape closes the side panel the focus is in, or else every open one.
+  document.addEventListener('keydown', (event) => {
+    if (event.key !== 'Escape' || event.defaultPrevented) return;
+    const panels = [history, elements, decisions].filter((panel) => panel?.isOpen());
+    const focused = panels.find((panel) => panel.contains(document.activeElement));
+    for (const panel of focused ? [focused] : panels) panel.toggle({ returnFocus: true });
+  });
+
   display.showInitial();
 }
 
@@ -210,11 +229,15 @@ function createPanel(id, view) {
   const panel = document.getElementById(id);
   if (!panel) return undefined;
   const button = document.querySelector(`[data-action="${id}"]`);
-  const toggle = () => {
+  const toggle = ({ returnFocus = false } = {}) => {
+    const hadFocus = panel.contains(document.activeElement);
     panel.hidden = !panel.hidden;
     button?.setAttribute('aria-pressed', String(!panel.hidden));
+    if (panel.hidden && (returnFocus || hadFocus)) button?.focus();
     requestAnimationFrame(() => view.fit());
   };
+  const isOpen = () => !panel.hidden;
+  const contains = (node) => panel.contains(node);
   document.addEventListener('keydown', (event) => {
     if (event.ctrlKey || event.metaKey || event.altKey) return;
     if (event.target.closest?.('input, textarea, select')) return;
@@ -223,7 +246,7 @@ function createPanel(id, view) {
       toggle();
     }
   });
-  return { toggle };
+  return { toggle, isOpen, contains };
 }
 
 /**
@@ -268,7 +291,11 @@ function createDisplay(stage, view) {
       const { svg } = await mermaid.render(`archtrail-mermaid-${++renderCount}`, code);
       if (mine !== token) return;
       mermaidTarget.innerHTML = svg;
-      fixSvgSize(mermaidTarget.querySelector('svg'));
+      const drawing = mermaidTarget.querySelector('svg');
+      fixSvgSize(drawing);
+      // One image to a screen reader, named like the PlantUML <img>; the source panel has the text.
+      drawing?.setAttribute('role', 'img');
+      drawing?.setAttribute('aria-label', altText);
       hideError();
       view.fit();
     } catch (error) {
@@ -394,12 +421,15 @@ function createHistory(display, view) {
     display.show({ code, image: item.dataset.image, error: item.dataset.error });
   };
 
-  const toggle = () => {
+  const toggle = ({ returnFocus = false } = {}) => {
+    const hadFocus = panel.contains(document.activeElement);
     panel.hidden = !panel.hidden;
     button?.setAttribute('aria-pressed', String(!panel.hidden));
     if (!panel.hidden) {
       prefetchAround(selected);
       list.focus();
+    } else if (returnFocus || hadFocus) {
+      button?.focus();
     }
     requestAnimationFrame(() => view.fit());
   };
@@ -440,7 +470,12 @@ function createHistory(display, view) {
     prefetchAround(0),
   );
 
-  return { select, toggle };
+  return {
+    select,
+    toggle,
+    isOpen: () => !panel.hidden,
+    contains: (node) => panel.contains(node),
+  };
 }
 
 /** Mermaid sizes SVGs relative to their container; give them their natural size instead. */

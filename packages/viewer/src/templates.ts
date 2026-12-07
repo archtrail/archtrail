@@ -139,13 +139,14 @@ ${scripts.map(
 `,
 )}</head>
 <body class="${bodyClass}">
+<a class="skip-link" href="#main">Skip to content</a>
 ${body}
 </body>
 </html>
 `.value;
 }
 
-export const themeButton = html`<button type="button" class="icon-btn" data-action="theme" title="Toggle dark mode" aria-label="Toggle dark mode">◐</button>`;
+export const themeButton = html`<button type="button" class="icon-btn" data-action="theme" title="Toggle dark mode" aria-label="Dark mode" aria-pressed="false">◐</button>`;
 
 /** How many of each the site has: the tab counts. */
 export interface SiteCounts {
@@ -206,7 +207,7 @@ function pageHeader({
   <div class="site-brand">
     <a class="home" href="${base}index.html" title="${siteTitle}" aria-label="${siteTitle}, all diagrams">${MARK}</a>
     <div>
-      ${back ? html`<a class="back-link" href="${back.href}">← ${back.label}</a>` : ''}
+      ${back ? html`<a class="back-link" href="${back.href}"><span aria-hidden="true">←</span> ${back.label}</a>` : ''}
       <h1>${heading}</h1>
       ${subtitle ? html`<p class="muted">${subtitle}</p>` : ''}
     </div>
@@ -215,7 +216,7 @@ function pageHeader({
     ${
       jump
         ? html`<div class="search search-jump"><div class="search-field">
-      <input id="jump" type="search" data-jump="${jump.href}" placeholder="${jump.placeholder}" aria-label="${jump.placeholder}" autocomplete="off">
+      <input id="jump" type="search" aria-keyshortcuts="/" data-jump="${jump.href}" placeholder="${jump.placeholder}" aria-label="${jump.placeholder}" autocomplete="off">
       <kbd class="search-kbd" aria-hidden="true">/</kbd>
     </div></div>`
         : ''
@@ -230,7 +231,7 @@ ${siteTabs(section, base, counts, !back)}`;
 function listSearch(placeholder: string): Raw {
   return html`<div class="search">
   <div class="search-field">
-    <input id="list-search" type="search" placeholder="${placeholder}" aria-label="${placeholder}" autocomplete="off">
+    <input id="list-search" type="search" aria-keyshortcuts="/" placeholder="${placeholder}" aria-label="${placeholder}" autocomplete="off">
     <kbd class="search-kbd" aria-hidden="true">/</kbd>
   </div>
   <span id="search-count" class="muted" aria-live="polite"></span>
@@ -277,7 +278,7 @@ export function indexPage({
       : html`
 <div class="search">
   <div class="search-field">
-    <input id="search" type="search" placeholder="Search diagrams…" aria-label="Search diagrams, by title, path, owner or the elements they draw" autocomplete="off">
+    <input id="search" type="search" aria-keyshortcuts="/" placeholder="Search diagrams…" aria-label="Search diagrams, by title, path, owner or the elements they draw" autocomplete="off">
     <kbd class="search-kbd" aria-hidden="true">/</kbd>
   </div>
   <span id="search-count" class="muted" aria-live="polite"></span>
@@ -324,7 +325,7 @@ ${pageHeader({
   heading: title,
   subtitle: `${plural(diagrams.length, 'diagram')} · ${plural(categories.length, 'section')}`,
 })}
-<main class="container">${content}</main>
+<main id="main" class="container">${content}</main>
 ${titleBlock(title, [
   ['Sheets', diagrams.length],
   ['Sections', categories.length],
@@ -496,7 +497,7 @@ export function diagramPage({
     bodyClass: 'page-diagram',
     body: html`
 <header class="topbar">
-  <a class="back" href="../index.html" title="All diagrams">← <span>${siteTitle}</span></a>
+  <a class="back" href="../index.html" title="All diagrams"><span aria-hidden="true">←</span> <span>${siteTitle}</span></a>
   <div class="topbar-title">
     <h1>${diagram.title}</h1>
     <span class="badge">${FORMAT_LABELS[diagram.format]}</span>
@@ -510,23 +511,23 @@ export function diagramPage({
     <button type="button" class="icon-btn" data-action="source" title="Show source" aria-label="Show source" aria-pressed="${showSource ? 'true' : 'false'}">&lt;/&gt;</button>
     ${
       history
-        ? html`<button type="button" class="icon-btn icon-btn-wide" data-action="history" title="Version history (h)" aria-label="Version history, ${history.length} ${history.length === 1 ? 'version' : 'versions'}" aria-pressed="false" aria-controls="history">Rev <span class="count">${history.length}</span></button>`
+        ? html`<button type="button" class="icon-btn icon-btn-wide" data-action="history" title="Version history (h)" aria-label="Rev ${history.length}: version history" aria-pressed="false" aria-controls="history">Rev <span class="count">${history.length}</span></button>`
         : ''
     }
     ${
       elements.length > 0
-        ? html`<button type="button" class="icon-btn icon-btn-wide" data-action="elements" title="Elements in this diagram (e)" aria-label="Elements in this diagram, ${elements.length}" aria-pressed="false" aria-controls="elements">Elements <span class="count">${elements.length}</span></button>`
+        ? html`<button type="button" class="icon-btn icon-btn-wide" data-action="elements" title="Elements in this diagram (e)" aria-label="Elements ${elements.length}: in this diagram" aria-pressed="false" aria-controls="elements">Elements <span class="count">${elements.length}</span></button>`
         : ''
     }
     ${
       decisionCount > 0
-        ? html`<button type="button" class="icon-btn icon-btn-wide" data-action="decisions" title="Decisions (d)" aria-label="Decisions, ${decisionCount}" aria-pressed="false" aria-controls="decisions">Decisions <span class="count">${decisionCount}</span></button>`
+        ? html`<button type="button" class="icon-btn icon-btn-wide" data-action="decisions" title="Decisions (d)" aria-label="Decisions ${decisionCount}: why it looks like this" aria-pressed="false" aria-controls="decisions">Decisions <span class="count">${decisionCount}</span></button>`
         : ''
     }
     ${themeButton}
   </div>
 </header>
-<main class="viewer">
+<main id="main" class="viewer">
   ${history ? historyPanel(history) : ''}
   ${
     elements.length > 0
@@ -560,7 +561,8 @@ export function diagramPage({
   </aside>`
       : ''
   }
-  <div id="canvas" class="canvas" tabindex="0" aria-label="Diagram canvas. Drag to pan, scroll to zoom.">
+  <p id="canvas-help" class="sr-only">Arrow keys pan, plus and minus zoom, 0 fits the diagram to the screen. With a mouse: drag to pan, scroll to zoom.</p>
+  <div id="canvas" class="canvas" tabindex="0" role="group" aria-label="Diagram" aria-describedby="canvas-help">
     <div id="version-banner" class="version-banner" hidden>
       <span id="version-banner-text"></span>
       <button type="button" class="link-btn" data-action="latest">Back to latest</button>
@@ -582,7 +584,7 @@ function historyPanel(entries: readonly HistoryEntry[]): Raw {
   return html`<aside id="history" class="history" hidden aria-label="Version history">
     <h2>Revisions <span class="count">${entries.length}</span></h2>
     <p class="muted history-hint">↑ ↓ to move, or <kbd>[</kbd> <kbd>]</kbd> anywhere</p>
-    <ol class="history-list" role="listbox" aria-label="Versions" tabindex="0">
+    <ol class="history-list" role="listbox" aria-label="Versions" tabindex="0" aria-activedescendant="version-0">
       ${entries.map(
         (
           entry,
@@ -685,7 +687,7 @@ export function elementPage({
       return d ? [d] : [];
     });
     return html`<li class="relation">
-      <span class="relation-dir" title="${direction === 'out' ? 'Uses' : 'Used by'}">${direction === 'out' ? '→' : '←'}</span>
+      <span class="relation-dir" title="${direction === 'out' ? 'Uses' : 'Used by'}"><span aria-hidden="true">${direction === 'out' ? '→' : '←'}</span><span class="sr-only">${direction === 'out' ? 'Uses' : 'Used by'}</span></span>
       <a class="relation-target" href="${other}.html">${target?.label ?? other}</a>
       <span class="relation-details">${details.join(' · ')}</span>
       <span class="relation-where muted">in ${where.map(
@@ -721,7 +723,7 @@ ${pageHeader({
   back: { href: '../elements.html', label: 'Elements' },
   jump: { href: '../elements.html', placeholder: 'Search elements…' },
 })}
-<main class="container">
+<main id="main" class="container">
   ${element.description ? html`<p class="element-description">${element.description}</p>` : ''}
   ${
     facts.some(([, values]) => values.length > 0)
@@ -809,7 +811,7 @@ ${pageHeader({
   heading: title,
   subtitle: `${plural(model.elements.length, 'element')} · ${plural(model.relations.length, 'relation')}`,
 })}
-<main class="container">
+<main id="main" class="container">
   ${
     sections.length === 0
       ? html`<p class="empty">No elements yet. They come from flowcharts, sequence, component, deployment and C4 diagrams.</p>`
@@ -948,7 +950,7 @@ ${pageHeader({
   back: { href: '../decisions.html', label: 'Decisions' },
   jump: { href: '../decisions.html', placeholder: 'Search decisions…' },
 })}
-<main class="container">
+<main id="main" class="container">
   <article class="record">${raw(renderMarkdown(recordBody(decision), decision.links))}</article>
   ${
     diagrams.length > 0
@@ -1009,7 +1011,7 @@ ${pageHeader({
   heading: title,
   subtitle: plural(decisions.length, 'decision'),
 })}
-<main class="container">
+<main id="main" class="container">
   ${
     decisions.length === 0
       ? html`<p class="empty">No decision records found. archtrail reads MADR and adr-tools records from docs/adr, docs/decisions or the directory set with <code>decisions</code> in the config file.</p>`
