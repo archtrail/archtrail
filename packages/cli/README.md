@@ -447,6 +447,54 @@ archtrail notify architecture.changed --from-json diff.json --pull-request 42 --
 
 The payload's [JSON Schema](schema/webhook-event.schema.json) ships as `@archtrail/cli/webhook.schema.json`. The [archtrail Action](https://github.com/archtrail/action) sends these events from its privileged jobs only, so a pull request from a fork never sees the secret.
 
+## `archtrail hub build`
+
+Builds the hub: one static site for the architecture of many repositories. List them in `archtrail.hub.yml`, in a repository of its own:
+
+```yaml
+title: Acme Architecture
+repositories:
+  - acme/payments # cloned; the hub reads its diagrams
+  - repository: acme/orders
+    ref: main # branch or tag (default: the default branch)
+    source: docs/architecture # default: its archtrail config, else docs/architecture
+    site: https://acme.github.io/orders/ # link diagrams to its published site
+  - url: https://acme.github.io/shop/architecture.json # a published manifest
+```
+
+```console
+$ archtrail hub build
+  read    acme/payments (4 diagrams)
+  read    acme/orders (2 diagrams)
+  read    https://acme.github.io/shop/architecture.json (6 diagrams)
+Built the hub: 3 systems and 2 dependencies from 3 of 3 repositories into _hub
+```
+
+A repository is read in one of two ways:
+
+- **`owner/name`**: the hub clones it (latest commit only) over HTTPS from `GITHUB_SERVER_URL` (default `https://github.com`), with the token in `ARCHTRAIL_HUB_TOKEN`, else `GITHUB_TOKEN`. It reads the repository's own `archtrail.config.yml` for `source`, `ignore`, `title` and `decisions`, and builds its manifest. Nothing is rendered: diagrams link to the repository's site when `site` is given, else to their files at the indexed commit. This works for private repositories, without GitHub Pages.
+- **`url`**: the hub downloads a published `architecture.json`, such as the one `archtrail build` writes next to a site on GitHub Pages. Diagrams link to that site.
+
+Each repository is one system: the one it declares (see [System](#system)), else one named after the repository. Two systems depend on each other when a diagram in either repository draws an arrow between an element of one and an element named like the other system, or when a system lists the other under `dependsOn`.
+
+The site has:
+
+- **Systems**: the plan, one lane per domain, systems placed left to right along their dependencies; then every system by domain, with a filter. Point at a system to see its arrows.
+- **A page per system**: who uses it and what it uses, drawn as a detail, then every dependency with its evidence (which diagram, at which line, with which label), its diagrams, decisions and the elements it shares with other systems.
+- **Owners**: systems by the owners of the systems and of their diagrams.
+- **Search**: every system, element, diagram and decision.
+- **`hub.json`**, the index (systems, dependencies with evidence, elements across repositories), and `m/<system>.json`, each repository's manifest, for tools and agents.
+
+A repository that cannot be read (not found, no access, no diagrams directory) is reported on the site, in the job summary and on stderr, and the hub is built from the others. `--fail-on-error` makes the command exit with 1 afterwards. A repository's config cannot point the hub at files outside the clone.
+
+| Option                | Default                                     |
+| --------------------- | ------------------------------------------- |
+| `-c, --config <file>` | `archtrail.hub.yml` or `archtrail.hub.yaml` |
+| `-o, --out <dir>`     | `_hub`                                      |
+| `-t, --title <text>`  | `title` of the hub file                     |
+| `--concurrency <n>`   | `4` repositories at a time                  |
+| `--fail-on-error`     | off                                         |
+
 ## Exit codes
 
 | Code | Meaning                                                                                                             |

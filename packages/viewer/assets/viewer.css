@@ -1523,3 +1523,282 @@ kbd {
     transition: none !important;
   }
 }
+
+/* ---------- Hub: the organization as a site plan, and each system as a detail ---------- */
+
+/* Drawings scroll sideways inside their frame, never the page. */
+.plan-scroll {
+  overflow-x: auto;
+  margin: 0 0 1rem;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+  background-color: var(--canvas);
+  background-image:
+    linear-gradient(var(--grid) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+  background-size: 24px 24px;
+}
+
+.plan-scroll svg {
+  display: block;
+  max-width: none;
+}
+
+.plan-lane-frame {
+  fill: none;
+  stroke: var(--border-strong);
+  stroke-width: 1;
+}
+
+.plan-lane-label {
+  fill: var(--surface-2);
+}
+
+.plan-domain {
+  fill: var(--text);
+  font-family: var(--sans);
+  font-size: 11px;
+  font-weight: 650;
+  font-stretch: var(--label-stretch);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.plan-note,
+.callout-note {
+  fill: var(--muted);
+  font-family: var(--mono);
+  font-size: 10.5px;
+}
+
+.plan-box,
+.callout-box {
+  fill: var(--surface);
+  stroke: var(--text);
+  stroke-width: 1.3;
+}
+
+.plan-name,
+.callout-name {
+  fill: var(--text);
+  font-family: var(--sans);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.plan-system {
+  cursor: pointer;
+}
+
+.plan-system:focus {
+  outline: none;
+}
+
+.plan-system:focus-visible .plan-box,
+.plan-system.is-now .plan-box,
+.callout-box.is-now {
+  fill: var(--accent-soft);
+  stroke: var(--accent);
+  stroke-width: 2;
+}
+
+.plan-system.is-now .plan-name {
+  fill: var(--accent-text);
+}
+
+.plan-edge,
+.callout-edge {
+  fill: none;
+  stroke: var(--text);
+  stroke-width: 1.2;
+  transition: opacity 0.15s var(--ease);
+}
+
+.plan-edge.is-declared,
+.callout-link.is-declared .callout-edge {
+  stroke-dasharray: 5 4;
+}
+
+.plan.has-selection .plan-edge:not(.is-now) {
+  opacity: 0.25;
+}
+
+.plan-edge.is-now,
+.callout-link.is-now .callout-edge {
+  stroke: var(--accent);
+  stroke-width: 1.6;
+  opacity: 1;
+}
+
+.plan-head {
+  fill: var(--text);
+}
+
+.plan-head.is-now {
+  fill: var(--accent);
+}
+
+.callout-title {
+  fill: var(--accent-text);
+  font-family: var(--sans);
+  font-size: 17px;
+  font-weight: 700;
+}
+
+.callout-rule {
+  stroke: var(--accent);
+  stroke-width: 1;
+}
+
+.callout-axis {
+  stroke: var(--muted);
+  stroke-width: 0.8;
+  stroke-dasharray: 10 3 2 3;
+}
+
+.callout-system:hover .callout-box,
+.callout-system:focus-visible .callout-box {
+  stroke-width: 2;
+}
+
+.plan-legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+  margin: -0.4rem 0 1.5rem;
+  font-size: 0.8rem;
+}
+
+.legend-solid,
+.legend-dashed {
+  display: inline-block;
+  width: 1.8rem;
+  border-top: 1.5px solid var(--text);
+}
+
+.legend-dashed {
+  margin-left: 0.6rem;
+  border-top-style: dashed;
+}
+
+.hub-card-counts {
+  grid-column: 1 / -1;
+  color: var(--muted);
+  font-size: 0.8rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.hub-group-note {
+  margin-left: 0.5rem;
+  font-weight: 400;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.card-static {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 0.3rem 0.75rem;
+  height: 100%;
+  padding: 0.85rem 1rem 0.95rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.hub-evidence {
+  grid-column: 2 / -1;
+  display: grid;
+  gap: 0.2rem;
+  margin: 0;
+  padding: 0;
+  font-size: 0.85rem;
+  list-style: none;
+}
+
+.hub-edge .relation-target {
+  grid-column: 2 / -1;
+}
+
+.hub-issues {
+  margin: 0 0 1.5rem;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--border-strong);
+  border-left: 3px solid var(--accent);
+  background: var(--surface);
+}
+
+.hub-issues h2 {
+  margin: 0 0 0.4rem;
+  font-size: 0.75rem;
+}
+
+.hub-issues ul {
+  display: grid;
+  gap: 0.3rem;
+  margin: 0;
+  padding: 0;
+  font-size: 0.85rem;
+  list-style: none;
+}
+
+.hub-severity {
+  font-family: var(--mono);
+  font-size: 0.72rem;
+  text-transform: uppercase;
+}
+
+.hub-severity[data-severity="error"] {
+  color: var(--danger);
+}
+
+.hub-results {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  border-top: 1px solid var(--text);
+  list-style: none;
+}
+
+.hub-result-link {
+  display: grid;
+  grid-template-columns: 6rem minmax(0, 1fr);
+  gap: 0.1rem 0.75rem;
+  padding: 0.55rem 0.75rem;
+  border-bottom: 1px solid var(--border);
+  color: inherit;
+  text-decoration: none;
+}
+
+a.hub-result-link:hover {
+  background: var(--surface);
+}
+
+a.hub-result-link:hover .hub-result-title {
+  color: var(--accent-text);
+}
+
+.hub-result-title {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.hub-result-where {
+  grid-column: 2;
+  font-size: 0.8rem;
+}
+
+@media (max-width: 560px) {
+  .hub-result-link {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .hub-result-where {
+    grid-column: 1;
+  }
+}
+
+.hub-callout {
+  margin-top: 1.25rem;
+}

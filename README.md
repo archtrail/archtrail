@@ -65,6 +65,13 @@ You keep writing diagrams the way you already do: PlantUML and Mermaid, in plain
 - **An audit trail**, `archtrail report`: every change to each diagram with its pull request, approvers, tickets and decisions, attached to every GitHub Release as evidence for ISO 27001, SOC 2, DORA or NIS2 audits.
 - **Webhooks**, `archtrail notify`: `architecture.changed`, `architecture.merged` and `report.published` events, signed, with a JSON Schema, for n8n, Zapier, Power Automate or your own scripts.
 
+**One hub for many repositories** (v0.5, unreleased), `archtrail hub build`:
+
+- **A site plan of the organization:** every repository's system in its domain's lane, with arrows between systems drawn in any repository's diagrams or declared with `dependsOn`.
+- **A page per system** with the systems that use it, the ones it uses, and under each arrow the diagram and line that drew it.
+- **Owners and search** across every system, element, diagram and decision.
+- **Private repositories through a token:** the hub clones repositories itself, or downloads a published `architecture.json`. Backstage `catalog-info.yaml` files are read as they are.
+
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/images/element-page-dark.png">

@@ -1,5 +1,11 @@
 export { escapeHtml } from './html.js';
 export {
+  type BuildHubSiteOptions,
+  type BuildHubSiteResult,
+  buildHubSite,
+  HUB_SCHEMA_VERSION,
+} from './hub-site.js';
+export {
   type BrowserMermaidOptions,
   browserMermaidRenderer,
   type ClosableRenderer,
