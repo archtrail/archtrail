@@ -54,6 +54,8 @@ allowIncludes:
 
 or `--allow-include <prefix>`, repeated for more. The jar also runs in PlantUML's own `ALLOWLIST` security profile, with the same directory and URLs, so even a computed path cannot read other files or environment variables. A PlantUML or Kroki server follows its own settings; Kroki's default refuses every include.
 
+If you bring your own jar, use PlantUML 1.2025.10, the version in the Docker image. From 1.2026.0, the `ALLOWLIST` profile lets `!include ../file` read files outside the allowed directory. archtrail still refuses written-out `..` paths before rendering, but a computed path would get through.
+
 ## Render cache
 
 Rendered diagrams are kept in `.archtrail-cache/`, keyed by the diagram code and the renderer (the jar's content, or the server's URL), so a build only renders what changed. With version history, that saves rendering every past version again on every build. `build` prints how many diagrams came from the cache, and removes entries unused for 30 days. Failed renders are never cached.
