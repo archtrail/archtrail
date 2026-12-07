@@ -28,6 +28,43 @@ describe('plantUmlFileAccess', () => {
     ).toEqual([3, 4]);
   });
 
+  it('checks themes read from a directory or URL', () => {
+    expect(
+      refused(
+        [
+          '!theme C4_united from https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/themes',
+          '!theme spacelab',
+          '!theme mine from <C4/themes>',
+          '!theme mine from ./themes',
+          '!theme evil from https://example.com/themes',
+          '!theme evil from ../outside',
+        ].join('\n'),
+      ),
+    ).toEqual([
+      {
+        line: 5,
+        directive: '!theme',
+        target: 'https://example.com/themes',
+        reason: 'url',
+      },
+      { line: 6, directive: '!theme', target: '../outside', reason: 'outside' },
+    ]);
+  });
+
+  it('refuses targets that use a !define macro, which hides the real target', () => {
+    expect(
+      refused(
+        [
+          '!define ICONS https://example.com/icons',
+          '!include ICONS/angular.puml',
+          '!include icons/local.puml',
+        ].join('\n'),
+      ),
+    ).toEqual([
+      { line: 2, directive: '!include', target: 'ICONS/angular.puml', reason: 'computed' },
+    ]);
+  });
+
   it('allows the standard library and relative paths inside the project', () => {
     expect(
       refused(
@@ -151,6 +188,7 @@ describe('useStandardLibrary', () => {
           '@startuml',
           '  !include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Container.puml',
           '!includeurl "https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/v2.10.0/C4_Dynamic.puml"',
+          '!theme C4_united from https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/themes',
           '!include https://example.com/x.puml',
           '!include common/style.puml',
           '@enduml',
@@ -161,6 +199,7 @@ describe('useStandardLibrary', () => {
         '@startuml',
         '  !include <C4/C4_Container>',
         '!include <C4/C4_Dynamic>',
+        '!theme C4_united from <C4/themes>',
         '!include https://example.com/x.puml',
         '!include common/style.puml',
         '@enduml',

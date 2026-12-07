@@ -26,6 +26,10 @@ export interface IncludePolicy {
 
 const DIRECTIVE =
   /^[ \t]*(!include(?:url|_many|_once|sub|def)?|!import)\b[ \t]*(.*?)[ \t]*(?:'.*)?$/i;
+/** `!theme name from <dir or URL>`: a theme read from a directory or URL. */
+const THEME = /^[ \t]*!theme[ \t]+\S+[ \t]+from[ \t]+(.*?)[ \t]*(?:'.*)?$/i;
+/** `!define NAME …`: NAME is replaced wherever it appears, include targets too. */
+const DEFINE = /^[ \t]*!define(?:long)?[ \t]+([A-Za-z_]\w*)/gim;
 const LOAD_JSON = /%load_json\(\s*"([^"]*)"/gi;
 const IMAGE = /<img(?::|\s+src\s*=\s*"?)([^>\s"]+)/gi;
 
@@ -36,7 +40,8 @@ const IMAGE = /<img(?::|\s+src\s*=\s*"?)([^>\s"]+)/gi;
  * standard library, see {@link useStandardLibrary}) and relative paths that stay inside
  * the project root. Refused unless {@link IncludePolicy.allow} names them: URLs and absolute paths.
  * Always refused: paths that climb out of the root with `..`, and targets built from
- * variables or functions, which cannot be checked without running the preprocessor.
+ * variables, functions or `!define` macros, which cannot be checked without running the
+ * preprocessor. Themes read `from` a directory or URL follow the same rules.
  *
  * A pull request from a fork can change any diagram, so a renderer that follows these
  * would let it read files on the CI machine or call any URL from it.
@@ -45,11 +50,12 @@ export function plantUmlFileAccess(code: string, policy: IncludePolicy = {}): Fi
   const allow = policy.allow ?? [];
   const found: FileAccess[] = [];
   const lines = code.split(/\r?\n/);
+  const macros = [...code.matchAll(DEFINE)].map((match) => match[1] as string);
   lines.forEach((text, index) => {
     const line = index + 1;
     const check = (directive: string, raw: string, url = false) => {
       const target = unquote(raw);
-      const reason = refuse(target, url, allow);
+      const reason = refuse(target, url, allow, macros);
       if (reason) found.push({ line, directive, target, reason });
     };
     const directive = DIRECTIVE.exec(text);
@@ -59,6 +65,8 @@ export function plantUmlFileAccess(code: string, policy: IncludePolicy = {}): Fi
       const raw = (directive[2] as string).replace(/!\w*$/, '');
       check(name, raw, name === '!includeurl');
     }
+    const theme = THEME.exec(text);
+    if (theme) check('!theme', theme[1] as string);
     for (const match of text.matchAll(LOAD_JSON)) check('%load_json', match[1] as string);
     for (const match of text.matchAll(IMAGE)) check('<img>', match[1] as string);
   });
@@ -73,8 +81,13 @@ export function plantUmlFileAccess(code: string, policy: IncludePolicy = {}): Fi
 const C4_URL =
   /^https:\/\/raw\.githubusercontent\.com\/plantuml-stdlib\/C4-PlantUML\/[\w.-]+\/([\w-]+(?:\/[\w-]+)*)\.puml$/;
 
+/** The themes directory: `!theme C4_united from https://…/C4-PlantUML/master/themes`. */
+const C4_THEMES_URL =
+  /^https:\/\/raw\.githubusercontent\.com\/plantuml-stdlib\/C4-PlantUML\/[\w.-]+\/themes\/?$/;
+
 /** `<C4/C4_Container>` for an official C4-PlantUML URL, else undefined. */
 export function standardLibraryTarget(target: string): string | undefined {
+  if (C4_THEMES_URL.test(target)) return '<C4/themes>';
   const file = C4_URL.exec(target)?.[1];
   return file === undefined ? undefined : `<C4/${file}>`;
 }
@@ -84,13 +97,16 @@ export function standardLibraryTarget(target: string): string | undefined {
  * these diagrams render without reading any URL.
  */
 export function useStandardLibrary(code: string): string {
-  return code.replace(
-    /^([ \t]*)!include(?:url)?[ \t]+(\S+)[ \t]*$/gim,
-    (line, indent: string, raw: string) => {
-      const library = standardLibraryTarget(unquote(raw));
-      return library ? `${indent}!include ${library}` : line;
-    },
-  );
+  const toLibrary = (line: string, start: string, raw: string) => {
+    const library = standardLibraryTarget(unquote(raw));
+    return library ? `${start}${library}` : line;
+  };
+  return code
+    .replace(
+      /^([ \t]*)!include(?:url)?[ \t]+(\S+)[ \t]*$/gim,
+      (line, indent: string, raw: string) => toLibrary(line, `${indent}!include `, raw),
+    )
+    .replace(/^([ \t]*!theme[ \t]+\S+[ \t]+from[ \t]+)(\S+)[ \t]*$/gim, toLibrary);
 }
 
 /** A sentence about a refused access, for error messages and validation issues. */
@@ -104,7 +120,7 @@ export function describeFileAccess(access: FileAccess): string {
     case 'outside':
       return `${what}: the path leaves the project directory.`;
     case 'computed':
-      return `${what}: a target built from variables or functions cannot be checked, so it is refused. Write the path or URL out.`;
+      return `${what}: a target built from variables, functions or !define macros cannot be checked, so it is refused. Write the path or URL out.`;
   }
 }
 
@@ -112,8 +128,11 @@ function refuse(
   target: string,
   url: boolean,
   allow: readonly string[],
+  macros: readonly string[],
 ): FileAccess['reason'] | undefined {
   if (target === '') return undefined;
+  // `!define ICONS https://…` then `!include ICONS/x.puml`: the macro hides the real target.
+  if (macros.some((macro) => new RegExp(`\\b${macro}\\b`).test(target))) return 'computed';
   // The standard library ships inside PlantUML: `<C4/C4_Container>`.
   if (/^<[^<>]+>$/.test(target)) return undefined;
   // Rendered from the standard library instead, see useStandardLibrary.
