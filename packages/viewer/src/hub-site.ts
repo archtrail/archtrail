@@ -120,7 +120,7 @@ function hubHeader(
   <div class="site-brand">
     <a class="home" href="${base}index.html" title="${index.title}" aria-label="${index.title}, all systems">${MARK}</a>
     <div>
-      ${back ? html`<a class="back-link" href="${back.href}">← ${back.label}</a>` : ''}
+      ${back ? html`<a class="back-link" href="${back.href}"><span aria-hidden="true">←</span> ${back.label}</a>` : ''}
       <h1>${heading}</h1>
       ${subtitle ? html`<p class="muted">${subtitle}</p>` : ''}
     </div>
@@ -202,7 +202,7 @@ function hubIndexPage(index: HubIndex, accent: string): string {
   const repositories = new Set(index.systems.map((s) => s.source)).size;
   const body = html`
 ${hubHeader(index, 'systems', '', index.title, `${plural(index.systems.length, 'system')} · ${index.edges.length} ${index.edges.length === 1 ? 'dependency' : 'dependencies'} · ${plural(domains.length, 'domain')}`)}
-<main class="container">
+<main id="main" class="container">
   ${issuesPanel(index)}
   ${
     index.systems.length === 0
@@ -213,7 +213,7 @@ ${hubHeader(index, 'systems', '', index.title, `${plural(index.systems.length, '
   </section>
   <div class="search">
     <div class="search-field">
-      <input id="list-search" type="search" placeholder="Filter systems…" aria-label="Filter systems by name, owner, domain, diagram or element" autocomplete="off">
+      <input id="list-search" type="search" aria-keyshortcuts="/" placeholder="Filter systems…" aria-label="Filter systems by name, owner, domain, diagram or element" autocomplete="off">
       <kbd class="search-kbd" aria-hidden="true">/</kbd>
     </div>
     <span id="search-count" class="muted" aria-live="polite"></span>
@@ -246,13 +246,13 @@ function ownersPage(index: HubIndex, accent: string): string {
       : groups;
   const body = html`
 ${hubHeader(index, 'owners', '', index.title, `${plural(groups.length, 'owner')} · from systems and their diagrams`)}
-<main class="container">
+<main id="main" class="container">
   ${
     all.length === 0
       ? html`<p class="empty">No owners yet. Set <code>owner</code> in architecture.yml, CODEOWNERS or catalog-info.yaml.</p>`
       : html`<div class="search">
     <div class="search-field">
-      <input id="list-search" type="search" placeholder="Filter owners and systems…" aria-label="Filter owners and systems" autocomplete="off">
+      <input id="list-search" type="search" aria-keyshortcuts="/" placeholder="Filter owners and systems…" aria-label="Filter owners and systems" autocomplete="off">
       <kbd class="search-kbd" aria-hidden="true">/</kbd>
     </div>
     <span id="search-count" class="muted" aria-live="polite"></span>
@@ -315,10 +315,10 @@ function searchPage(index: HubIndex, accent: string, records: readonly SearchRec
   const json = JSON.stringify(data).replaceAll('<', '\\u003c');
   const body = html`
 ${hubHeader(index, 'search', '', index.title, `Systems, elements, diagrams and decisions of ${plural(index.systems.length, 'system')}`)}
-<main class="container">
+<main id="main" class="container">
   <div class="search">
     <div class="search-field">
-      <input id="hub-search" type="search" placeholder="Search everything…" aria-label="Search systems, elements, diagrams and decisions" autocomplete="off">
+      <input id="hub-search" type="search" aria-keyshortcuts="/" placeholder="Search everything…" aria-label="Search systems, elements, diagrams and decisions" autocomplete="off">
       <kbd class="search-kbd" aria-hidden="true">/</kbd>
     </div>
     <span id="hub-search-count" class="muted" aria-live="polite"></span>
@@ -363,7 +363,7 @@ function evidenceItem(index: HubIndex, evidence: EdgeEvidence): Raw {
 function edgeRow(index: HubIndex, edge: HubEdge, direction: 'out' | 'in'): Raw {
   const other = index.systems.find((s) => s.key === (direction === 'out' ? edge.to : edge.from));
   return html`<li class="relation hub-edge">
-  <span class="relation-dir" title="${direction === 'out' ? 'Depends on' : 'Used by'}">${direction === 'out' ? '→' : '←'}</span>
+  <span class="relation-dir" title="${direction === 'out' ? 'Depends on' : 'Used by'}"><span aria-hidden="true">${direction === 'out' ? '→' : '←'}</span><span class="sr-only">${direction === 'out' ? 'Depends on' : 'Used by'}</span></span>
   <a class="relation-target" href="${other?.key ?? ''}.html">${other?.name ?? ''}</a>
   <ul class="hub-evidence">${edge.evidence.map((e) => evidenceItem(index, e))}</ul>
 </li>`;
@@ -406,7 +406,7 @@ function systemPage(index: HubIndex, system: HubSystem, accent: string): string 
 
   const body = html`
 ${hubHeader(index, 'systems', '../', system.name, system.description ?? `${plural(manifest.diagrams.length, 'diagram')} in ${system.source}`, { href: '../index.html', label: 'All systems' })}
-<main class="container">
+<main id="main" class="container">
   <dl class="facts">${facts.map(([label, value]) => html`<div><dt class="label">${label}</dt><dd>${value}</dd></div>`)}</dl>
   <div class="plan-scroll hub-callout">${calloutSvg(index, system.key, '../')}</div>
   <section class="category">

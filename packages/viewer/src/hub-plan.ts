@@ -154,7 +154,7 @@ export function planSvg(index: HubIndex, base = ''): Raw {
   };
   const names = new Map(index.systems.map((s) => [s.key, s.name]));
 
-  return html`<svg class="plan" viewBox="0 0 ${plan.width} ${plan.height}" width="${plan.width}" height="${plan.height}" role="img" aria-label="Systems by domain, with the dependencies between them">
+  return html`<svg class="plan" viewBox="0 0 ${plan.width} ${plan.height}" width="${plan.width}" height="${plan.height}" role="group" aria-label="Systems by domain, with the dependencies between them">
 <defs>
   <marker id="plan-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="plan-head" d="M0 0 10 5 0 10z"/></marker>
   <marker id="plan-arrow-now" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="plan-head is-now" d="M0 0 10 5 0 10z"/></marker>

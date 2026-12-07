@@ -123,6 +123,13 @@ describe('plan layout', () => {
     expect(svg).toContain('class="plan-edge is-declared" data-from="payments" data-to="risk"');
     expect(svg).not.toContain('<Hub>');
   });
+
+  it('keeps its links reachable by screen readers', () => {
+    // role="img" would hide the links inside the drawing.
+    expect(planSvg(index).value).toContain('<svg class="plan"');
+    expect(planSvg(index).value).not.toContain('role="img"');
+    expect(calloutSvg(index, 'payments').value).toContain('role="group"');
+  });
 });
 
 describe('callout', () => {
