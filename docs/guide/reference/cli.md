@@ -99,7 +99,7 @@ It takes the same renderer, cache, `--decisions`, `--pages` and `--config` optio
 archtrail validate [dir] [options]
 ```
 
-Checks diagrams without building a site. Run it in CI or a pre-commit hook. The checks are listed in [validation rules](validation-rules.md).
+Checks diagrams without building a site. Run it in CI or a [pre-commit hook](../guides/ci.md#before-a-commit). The checks are listed in [validation rules](validation-rules.md).
 
 ```console
 $ archtrail validate
