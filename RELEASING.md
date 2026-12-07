@@ -1,6 +1,6 @@
 # Releasing
 
-One version, every channel: the npm packages `@archtrail/core`, `@archtrail/viewer` and `@archtrail/cli`, the standalone archives on GitHub Releases, and the Docker image `ghcr.io/archtrail/archtrail`. The three npm packages always share that version ([Changesets](https://github.com/changesets/changesets) `fixed` group).
+One version, every channel: the npm packages `@archtrail/core`, `@archtrail/hub`, `@archtrail/viewer` and `@archtrail/cli`, the standalone archives on GitHub Releases, and the Docker image `ghcr.io/archtrail/archtrail`. The four npm packages always share that version ([Changesets](https://github.com/changesets/changesets) `fixed` group).
 
 ## Every pull request
 
@@ -25,9 +25,16 @@ The workflow is manual on purpose: nothing is published until someone decides to
 
 ## Setup
 
-Already done for `@archtrail/core`, `@archtrail/viewer` and `@archtrail/cli`; needed again only for a new package.
+Already done for `@archtrail/core`, `@archtrail/viewer` and `@archtrail/cli`; needed again for `@archtrail/hub` (new in 0.5) and any other new package.
 
-- **npm trusted publishing**, no token: on npmjs.com, each package's Settings → Trusted Publisher → GitHub Actions, with organization `archtrail`, repository `archtrail` and workflow `release.yml`. A package must exist before it can trust a workflow, so a new package's first version is published by hand (`npm publish` with 2FA).
+- **npm trusted publishing**, no token: on npmjs.com, each package's Settings → Trusted Publisher → GitHub Actions, with organization `archtrail`, repository `archtrail` and workflow `release.yml`. A package must exist before it can trust a workflow, so a new package's first version is published by hand, between merging the release pull request and running the workflow again:
+
+  ```sh
+  git pull && pnpm install && pnpm build
+  cd packages/hub && pnpm publish --access public   # pnpm, so workspace:* becomes the version; asks for the 2FA code
+  ```
+
+  Then add its trusted publisher. The workflow skips versions already on npm, so it publishes the other packages as usual.
 - **GitHub Actions** may create pull requests (organization and repository settings → Actions → Workflow permissions), so Changesets can open the release pull request.
 - **GHCR**: the organization allows public packages, and the `archtrail` image is public.
 
