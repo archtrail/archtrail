@@ -82,13 +82,14 @@ export {
   METADATA_FILES,
   type MetadataField,
 } from './metadata.js';
-export type {
-  DiagramModel,
-  ElementKind,
-  ModelElement,
-  ModelRelation,
-  ModelResult,
-  SkippedStatement,
+export {
+  type DiagramModel,
+  ELEMENT_KINDS,
+  type ElementKind,
+  type ModelElement,
+  type ModelRelation,
+  type ModelResult,
+  type SkippedStatement,
 } from './model.js';
 export { type Page, parsePage, type ReadPagesOptions, readPages } from './pages.js';
 export { DEFAULT_CATEGORY, isDiagramFile, parseDiagramFile, toId } from './parse.js';
@@ -117,7 +118,12 @@ export {
   type SystemInfo,
 } from './system.js';
 export { findTicketKeys, isTicketKey, type TicketOptions, ticketUrl } from './tickets.js';
-export type { DiagramFormat, DiagramMetadata, DiagramSource } from './types.js';
+export {
+  DIAGRAM_FORMATS,
+  type DiagramFormat,
+  type DiagramMetadata,
+  type DiagramSource,
+} from './types.js';
 export {
   type IssueSeverity,
   type ValidateOptions,

@@ -30,7 +30,7 @@ The [JSON Schema](https://raw.githubusercontent.com/archtrail/archtrail/main/pac
 | ------------------------- | --------------------------------------------------------------------------------------------------------- |
 | `id`                      | Stable id, from the path: `payments/checkout.md` → `payments-checkout`                                    |
 | `title`                   | The diagram's title                                                                                       |
-| `format`                  | `plantuml` or `mermaid`                                                                                   |
+| `format`                  | `plantuml` or `mermaid`; an open list, see [compatibility](#compatibility)                                |
 | `path`                    | Source file, relative to the diagrams directory                                                           |
 | `category`                | First directory under the diagrams directory, or `general`                                                |
 | `page`                    | The diagram's page, relative to the manifest                                                              |
@@ -48,4 +48,21 @@ An element has a `key` (its normalized name, see [how diagrams link up](../guide
 
 ## Compatibility
 
-Fields may be added in any release; readers should ignore fields they do not know. Anything that would break a reader raises `schemaVersion`.
+`architecture.json` and the [webhook events](webhook-events.md) are frozen at `schemaVersion` 1. A reader written today keeps working with every archtrail release that writes version 1.
+
+**What a release may change without raising `schemaVersion`:**
+
+- add an optional field, anywhere;
+- add a value to an open list: `format` (draw.io, D2 and Structurizr are planned), element `kind`, and the webhook `event` name.
+
+**What it never does within version 1:** remove or rename a field, change its type or meaning, make an optional field required, add a value to a closed list (a model's `supported`, a diagram's change `status` in events), or refuse fields it does not know.
+
+**What a reader should do:**
+
+- ignore fields it does not know;
+- accept values it does not know in open lists: show an unknown `format` as written, and treat an unknown `kind` as `element`;
+- reject a `schemaVersion` it does not know, with a message, instead of guessing.
+
+**When version 2 comes:** only with a major release of archtrail, announced in the release before it. The version 1 schema stays published at its URL. The hub reads both versions for at least one major release, so repositories can upgrade one at a time.
+
+The published JSON Schemas say the same: open lists accept any string, and `additionalProperties` is never `false`. A test compares them with a copy frozen at version 1 and fails on any change that would break a reader.

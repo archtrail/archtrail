@@ -102,11 +102,11 @@ archtrail grows in small, usable releases. Each milestone has a clear "done when
 
 ## v1.0: Stable
 
-- Frozen manifest schema with semver guarantees
-- Action on the GitHub Marketplace
-- Package managers: Homebrew, Scoop, winget
-- Complete documentation, with the project site built by archtrail itself, including a "compared to Structurizr, Backstage and Kroki" page
-- Accessibility pass on the viewer (keyboard navigation, contrast, screen-reader labels)
+- [x] Frozen manifest schema with semver guarantees: `architecture.json` and the webhook events stay at `schemaVersion` 1, which only grows ([compatibility](docs/guide/reference/manifest.md#compatibility))
+- [ ] Action on the GitHub Marketplace
+- [ ] Package managers: Homebrew, Scoop, winget
+- [x] Complete documentation, with the project site built by archtrail itself, including a "compared to Structurizr, Backstage and Kroki" page
+- [x] Accessibility pass on the viewer (keyboard navigation, contrast, screen-reader labels)
 
 ## Later
 

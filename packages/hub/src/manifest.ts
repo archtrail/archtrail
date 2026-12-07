@@ -1,4 +1,9 @@
-import { MANIFEST_SCHEMA_VERSION, type Manifest } from '@archtrail/core';
+import {
+  ELEMENT_KINDS,
+  type ElementKind,
+  MANIFEST_SCHEMA_VERSION,
+  type Manifest,
+} from '@archtrail/core';
 
 /** Thrown when data is not an `architecture.json` this version can read. */
 export class ManifestError extends Error {
@@ -8,7 +13,8 @@ export class ManifestError extends Error {
 /**
  * Checks that `data` is an `architecture.json` of a schema version this package reads.
  * Checks the shape the hub relies on, not every field: unknown fields are kept, since
- * newer writers may add optional ones.
+ * newer writers may add optional ones. An element kind this version does not know, from a
+ * newer writer, becomes `element`; a diagram format it does not know is kept as written.
  *
  * @throws {ManifestError} Explaining what is wrong.
  */
@@ -34,8 +40,19 @@ export function readManifest(data: unknown): Manifest {
       throw new ManifestError('"system" must have a name and a key.');
     }
   }
-  return data as unknown as Manifest;
+  const manifest = data as unknown as Manifest;
+  if (manifest.elements?.some((element) => !KNOWN_KINDS.has(element.kind))) {
+    return {
+      ...manifest,
+      elements: manifest.elements.map((element) =>
+        KNOWN_KINDS.has(element.kind) ? element : { ...element, kind: 'element' },
+      ),
+    };
+  }
+  return manifest;
 }
+
+const KNOWN_KINDS: ReadonlySet<ElementKind> = new Set(ELEMENT_KINDS);
 
 export interface FetchManifestOptions {
   /** Extra request headers, such as `Authorization` for a protected site. */

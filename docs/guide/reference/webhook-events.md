@@ -60,4 +60,4 @@ Every event is a JSON `POST`. The [JSON Schema](https://raw.githubusercontent.co
 | `X-Archtrail-Delivery`      | The event's `id`                                         |
 | `X-Archtrail-Signature-256` | `sha256=<HMAC-SHA256 of the raw body, hex>`, when signed |
 
-Fields may be added in any release; anything that would break a reader raises `schemaVersion`.
+Events are frozen at `schemaVersion` 1, under the same rules as `architecture.json`: fields and new event names may be added, nothing a reader relies on changes. Ignore fields and events you do not know. See [compatibility](manifest.md#compatibility).
