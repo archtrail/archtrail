@@ -185,3 +185,74 @@ describe('init --hub', () => {
     expect(step.run).not.toContain('${{');
   });
 });
+
+describe('init --agents', () => {
+  it('writes the rules for every agent and registers the MCP server', async () => {
+    await writeFile(join(cwd, 'archtrail.config.yml'), 'source: docs/arch\ndecisions: docs/adr\n');
+    await import('node:fs/promises').then((fs) =>
+      fs.mkdir(join(cwd, 'docs/adr'), { recursive: true }),
+    );
+    expect(await main(['init', '--agents'], io())).toBe(0);
+    expect(out.slice(0, 5)).toEqual([
+      '  create  AGENTS.md',
+      '  create  CLAUDE.md',
+      '  create  .github/copilot-instructions.md',
+      '  create  .cursor/rules/archtrail.mdc',
+      '  create  .mcp.json',
+    ]);
+    const agents = await read('AGENTS.md');
+    expect(agents).toMatch(/^<!-- archtrail:begin -->\n## Architecture diagrams\n/);
+    expect(agents).toContain('diagrams in `docs/arch`');
+    expect(agents).toContain('add or update a record in `docs/adr`');
+    expect(agents.trimEnd().endsWith('<!-- archtrail:end -->')).toBe(true);
+    expect(await read('.cursor/rules/archtrail.mdc')).toMatch(
+      /^---\ndescription: .*\nglobs:\nalwaysApply: true\n---\n/,
+    );
+    expect(JSON.parse(await read('.mcp.json'))).toEqual({
+      mcpServers: { archtrail: { command: 'archtrail', args: ['mcp'] } },
+    });
+  });
+
+  it('updates its own section and leaves the rest of each file alone', async () => {
+    await writeFile(join(cwd, 'CLAUDE.md'), '# Project\n\nUse pnpm.\n');
+    await writeFile(
+      join(cwd, 'AGENTS.md'),
+      '# Agents\n\n<!-- archtrail:begin -->\nold rules\n<!-- archtrail:end -->\n\n## Tests\n\nRun them.\n',
+    );
+    await writeFile(join(cwd, '.mcp.json'), '{"mcpServers":{"other":{"command":"x"}}}');
+    expect(await main(['init', '--agents', '--source', 'diagrams'], io())).toBe(0);
+
+    const claude = await read('CLAUDE.md');
+    expect(claude.startsWith('# Project\n\nUse pnpm.\n\n<!-- archtrail:begin -->\n')).toBe(true);
+    const agents = await read('AGENTS.md');
+    expect(agents).not.toContain('old rules');
+    expect(agents).toMatch(/^# Agents\n\n<!-- archtrail:begin -->\n## Architecture/);
+    expect(agents).toMatch(/<!-- archtrail:end -->\n\n## Tests\n\nRun them\.\n$/);
+    expect(agents).toContain('diagrams in `diagrams`');
+    expect(agents).not.toContain('docs/adr');
+    expect(Object.keys(JSON.parse(await read('.mcp.json')).mcpServers)).toEqual([
+      'other',
+      'archtrail',
+    ]);
+
+    out = [];
+    expect(await main(['init', '--agents', '--source', 'diagrams'], io())).toBe(0);
+    expect(out.slice(0, 5)).toEqual([
+      '  keep    AGENTS.md (up to date)',
+      '  keep    CLAUDE.md (up to date)',
+      '  keep    .github/copilot-instructions.md (up to date)',
+      '  skip    .cursor/rules/archtrail.mdc (exists; --force overwrites it)',
+      '  keep    .mcp.json (has an archtrail server)',
+    ]);
+  });
+
+  it('leaves a broken .mcp.json alone, and refuses --hub with --agents', async () => {
+    await writeFile(join(cwd, '.mcp.json'), '{ nope');
+    expect(await main(['init', '--agents'], io())).toBe(0);
+    expect(err).toContain(
+      'warning: .mcp.json is not valid JSON: add the archtrail server to it by hand.',
+    );
+    expect(await read('.mcp.json')).toBe('{ nope');
+    expect(await main(['init', '--agents', '--hub'], io())).toBe(2);
+  });
+});

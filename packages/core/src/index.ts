@@ -1,3 +1,4 @@
+export { agentsOf, type CommitPeople, KNOWN_AGENTS, type KnownAgent } from './agents.js';
 export {
   CODEOWNERS_FILES,
   type CodeOwners,

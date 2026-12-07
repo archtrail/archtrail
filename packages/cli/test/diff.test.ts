@@ -341,3 +341,63 @@ describe('diff --strict', () => {
     expect(err.join('\n')).toContain('the config file has no strict rules');
   });
 });
+
+describe('diff and AI agents', () => {
+  it('marks diagrams that an agent changed, in every format', async () => {
+    await write('new.mmd', 'flowchart LR\n  x[Billing] --> y[Ledger]\n  y --> z[Audit Log]\n');
+    git('add', '-A');
+    git(
+      'commit',
+      '-q',
+      '-m',
+      'Log ledger entries\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>',
+    );
+
+    expect(await main(['diff', 'main..feature', '--format', 'json'], io())).toBe(0);
+    const saved = JSON.parse(out.join('\n'));
+    expect(
+      saved.diagrams.map((d: { path: string; agents?: string[] }) => [d.path, d.agents]),
+    ).toEqual([
+      ['new.mmd', ['Claude']],
+      ['old.mmd', undefined],
+      ['shop.mmd', undefined],
+    ]);
+    await writeFile(join(cwd, 'diff.json'), out.join('\n'));
+
+    out = [];
+    expect(await main(['diff', '--from-json', 'diff.json', '--format', 'markdown'], io())).toBe(0);
+    const comment = out.join('\n');
+    expect(comment).toContain(
+      '> [!NOTE]\n> 1 of 3 diagrams changed by an AI coding agent (Claude). Check that it matches what the code now does.',
+    );
+    expect(comment).toContain('`new.mmd` · added · changed by an AI agent (Claude)');
+
+    out = [];
+    expect(await main(['diff', 'main..feature'], io())).toBe(0);
+    expect(out.join('\n')).toContain('new.mmd  (AI agent: Claude)');
+  });
+
+  it('recognizes agents named in the config', async () => {
+    await writeFile(join(cwd, 'archtrail.config.yml'), 'agents: [archbot@acme.internal]\n');
+    await write('shop.mmd', 'flowchart LR\n  web[Web App] --> api[Orders API]\n');
+    git('add', '-A');
+    execFileSync('git', ['commit', '-q', '-m', 'bot'], {
+      cwd,
+      env: { ...GIT_ENV, GIT_AUTHOR_NAME: 'ArchBot', GIT_AUTHOR_EMAIL: 'archbot@acme.internal' },
+    });
+    expect(await main(['diff', 'main..feature', '--json'], io())).toBe(0);
+    const saved = JSON.parse(out.join('\n'));
+    expect(saved.diagrams.find((d: { path: string }) => d.path === 'shop.mmd').agents).toEqual([
+      'archbot@acme.internal',
+    ]);
+  });
+
+  it('refuses agents that are not names in a saved diff', async () => {
+    expect(await main(['diff', 'main..feature', '--json'], io())).toBe(0);
+    const saved = JSON.parse(out.join('\n'));
+    saved.diagrams[0].agents = [{ name: 'x' }];
+    await writeFile(join(cwd, 'bad.json'), JSON.stringify(saved));
+    expect(await main(['diff', '--from-json', 'bad.json'], io())).toBe(2);
+    expect(err.at(-1)).toContain('diagrams[0].agents[0]');
+  });
+});

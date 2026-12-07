@@ -1,5 +1,6 @@
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { basename, dirname, join, resolve } from 'node:path';
+import { initAgents } from './init-agents.js';
 import type { CliIo } from './io.js';
 import { DEFAULT_CACHE_DIR, DEFAULT_SOURCE_DIR, parseCommandArgs } from './options.js';
 
@@ -28,6 +29,10 @@ Options:
       --no-review            Only the validate-and-publish workflow, without the pull
                              request comment and the release report
       --hub                  Set up a hub repository (see above)
+      --agents               Tell AI coding agents to keep the diagrams current: adds
+                             the rules to AGENTS.md, CLAUDE.md, Cursor rules and Copilot
+                             instructions, and the archtrail MCP server to .mcp.json.
+                             Run again to update them; the rest of each file stays
   -f, --force                Overwrite files that already exist
   -h, --help                 Show this help`;
 
@@ -38,6 +43,7 @@ const INIT_OPTIONS = {
   review: { type: 'boolean', default: true },
   force: { type: 'boolean', short: 'f' },
   hub: { type: 'boolean' },
+  agents: { type: 'boolean' },
   help: { type: 'boolean', short: 'h' },
 } as const;
 
@@ -55,7 +61,12 @@ export async function initCommand(args: string[], io: CliIo): Promise<number> {
     return 2;
   }
 
+  if (values.hub && values.agents) {
+    io.stderr('Pass --hub or --agents, not both: run init once for each.');
+    return 2;
+  }
   if (values.hub) return initHub(io, values);
+  if (values.agents) return initAgents(io, values);
 
   const source = toPosix(values.source ?? DEFAULT_SOURCE_DIR).replace(/\/+$/, '');
   const title = values.title ?? `${basename(io.cwd)} Architecture`;

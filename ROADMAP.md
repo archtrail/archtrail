@@ -92,7 +92,7 @@ archtrail grows in small, usable releases. Each milestone has a clear "done when
 - [x] Backstage metadata: owner, domain and system read from the `catalog-info.yaml` files teams already keep, so a Backstage organization does not need a second `architecture.yml`
 - [x] The hub sends the same webhook events as the Action, for the whole organization
 - [x] MCP server (`archtrail mcp`): AI coding agents can ask which systems exist, who owns them, what depends on what and which decisions shaped them; works on one repository or on the hub
-- [ ] Agents keep diagrams current:
+- [x] Agents keep diagrams current:
   - `archtrail init --agents` writes instructions for AI coding agents (`AGENTS.md`, `CLAUDE.md`, Cursor rules, Copilot instructions): when a change adds, removes or rewires a service, a database or a dependency, update the diagrams in the same pull request
   - MCP tools for that loop: which diagrams draw this element, and does my edited diagram still parse and link up (the checks of `validate`, before the commit)
   - the pull request comment says when a diagram was updated by an agent, so reviewers know what to look at

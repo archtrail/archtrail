@@ -81,6 +81,13 @@ export function parseSavedDiff(source: string, name: string): SavedDiff {
     if (d.model !== undefined) diagram.model = modelDiff(d.model, `${path}.model`, fail);
     const unsupported = optionalText(d.unsupported, `${path}.unsupported`, fail);
     if (unsupported !== undefined) diagram.unsupported = unsupported;
+    if (d.agents !== undefined) {
+      const agents = list(d.agents, `${path}.agents`, fail).map((value, j) =>
+        text(value, `${path}.agents[${j}]`, fail),
+      );
+      if (agents.length > 20) fail(`${path}.agents`, 'has more than 20 names');
+      diagram.agents = agents;
+    }
     if (d.images !== undefined) {
       const images = object(d.images, `${path}.images`, fail);
       diagram.images = {};
