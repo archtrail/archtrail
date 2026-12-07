@@ -1,0 +1,30 @@
+# Hooks for https://pre-commit.com. In a project's .pre-commit-config.yaml:
+#
+#   repos:
+#     - repo: https://github.com/archtrail/archtrail
+#       rev: vX.Y.Z                         # a release tag, newer than v0.5.0
+#       hooks:
+#         - id: archtrail-validate          # archtrail installed on the machine
+#         # - id: archtrail-validate-docker # or: the Docker image, nothing to install
+#
+# Both run `archtrail validate` once per commit, with the project's archtrail.config.yml.
+# Add `args: [--strict]` to fail on warnings too.
+
+- id: archtrail-validate
+  name: archtrail validate
+  description: Check architecture diagrams with the archtrail command on the PATH.
+  entry: archtrail validate
+  language: system
+  pass_filenames: false
+  require_serial: true
+  files: &diagrams '\.(puml|plantuml|pu|mmd|mermaid|md)$|(^|/)(architecture|archtrail\.config)\.(ya?ml|json)$'
+
+- id: archtrail-validate-docker
+  name: archtrail validate (Docker)
+  description: Check architecture diagrams with the archtrail Docker image, renderers included.
+  # The tag follows the release (scripts/sync-hook-version.mjs), so `rev: vX.Y.Z` runs X.Y.Z.
+  entry: ghcr.io/archtrail/archtrail:0.5.0 validate
+  language: docker_image
+  pass_filenames: false
+  require_serial: true
+  files: *diagrams

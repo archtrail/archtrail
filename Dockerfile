@@ -32,7 +32,11 @@ RUN apt-get update \
  && git config --system safe.directory '*'
 
 COPY --from=build /app /opt/archtrail
+# Any user may run the image (pre-commit runs it as the caller's uid, with no home):
+# Chromium needs a writable home and, without user namespaces, no sandbox.
 ENV PLANTUML_JAR=/opt/plantuml.jar \
-    ARCHTRAIL_BROWSER=/usr/bin/chromium
+    ARCHTRAIL_BROWSER=/usr/bin/chromium \
+    ARCHTRAIL_BROWSER_NO_SANDBOX=1 \
+    HOME=/tmp
 ENTRYPOINT ["node", "/opt/archtrail/node_modules/@archtrail/cli/dist/bin.js"]
 CMD ["--help"]

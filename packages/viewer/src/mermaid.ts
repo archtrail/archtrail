@@ -49,8 +49,13 @@ export function browserMermaidRenderer(options: BrowserMermaidOptions = {}): Clo
     const browser = await launch({
       executablePath,
       headless: true,
-      // Chrome refuses to run as root, which is the default user in containers, with its sandbox.
-      args: process.getuid?.() === 0 ? ['--no-sandbox'] : [],
+      // Chrome's sandbox needs user namespaces: it refuses to run as root, the default user
+      // in containers, and Docker's seccomp profile blocks it for other users. The image
+      // sets ARCHTRAIL_BROWSER_NO_SANDBOX, so it also runs as any user (`docker run -u`).
+      args:
+        process.getuid?.() === 0 || process.env.ARCHTRAIL_BROWSER_NO_SANDBOX === '1'
+          ? ['--no-sandbox']
+          : [],
     });
     const page = await browser.newPage();
     await page.setContent('<!doctype html><html><body></body></html>');

@@ -107,11 +107,12 @@ archtrail grows in small, usable releases. Each milestone has a clear "done when
 - [ ] Package managers: Homebrew, Scoop, winget
 - [x] Complete documentation, with the project site built by archtrail itself, including a "compared to Structurizr, Backstage and Kroki" page
 - [x] Accessibility pass on the viewer (keyboard navigation, contrast, screen-reader labels)
+- [x] pre-commit hooks: `archtrail-validate` (the command on the PATH) and `archtrail-validate-docker`
 
 ## Later
 
 - Self-hosted hub server: webhooks, incremental updates
-- Native wrappers that run the binary: Maven and Gradle plugins, pip, `dotnet tool`, pre-commit hook
+- Native wrappers that run the binary: Maven and Gradle plugins, pip, `dotnet tool`
 - Backstage plugin that reads `architecture.json`
 - Native connectors built on the webhook events (to be decided):
   - Slack and Microsoft Teams: notify the owners of the affected elements, not a whole channel

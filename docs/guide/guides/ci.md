@@ -85,4 +85,21 @@ The site is static files with relative links: it works under any path, on GitHub
 
 ## Before a commit
 
-`archtrail validate` is fast enough for a pre-commit hook: it shares the render cache with `build`, so diagrams that rendered once are not rendered again. `--strict` fails on warnings too.
+`archtrail validate` is fast enough for a pre-commit hook: it shares the render cache with `build`, so diagrams that rendered once are not rendered again.
+
+With [pre-commit](https://pre-commit.com), add the archtrail repository to `.pre-commit-config.yaml`:
+
+```yaml
+repos:
+  - repo: https://github.com/archtrail/archtrail
+    rev: vX.Y.Z # a release tag, newer than v0.5.0
+    hooks:
+      - id: archtrail-validate
+```
+
+| Hook                        | Runs                                                                                                     |
+| --------------------------- | -------------------------------------------------------------------------------------------------------- |
+| `archtrail-validate`        | The `archtrail` command on the PATH, from npm, the install script or an archive                          |
+| `archtrail-validate-docker` | The Docker image of the release in `rev`, with Java, PlantUML and a browser included: nothing to install |
+
+Both run `archtrail validate` once, from the repository root, when a commit changes a diagram, a Markdown file, an `architecture.yml` or the config file. Add `args: [--strict]` to fail on warnings too. Without pre-commit, call `archtrail validate` from the Git hook directly (`.git/hooks/pre-commit`, Husky, Lefthook).

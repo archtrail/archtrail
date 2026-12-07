@@ -86,16 +86,17 @@ The config file is YAML or JSON on purpose: any project can use it, whatever its
 
 ## Environment variables
 
-| Variable                   | Used by                      | What                                                 |
-| -------------------------- | ---------------------------- | ---------------------------------------------------- |
-| `PLANTUML_JAR`             | build, serve, validate, diff | PlantUML jar                                         |
-| `PLANTUML_SERVER`          | build, serve, validate, diff | PlantUML server                                      |
-| `KROKI_URL`                | build, serve, validate, diff | Kroki server                                         |
-| `ARCHTRAIL_BROWSER`        | validate, diff               | Browser that renders Mermaid at build time           |
-| `ARCHTRAIL_WEBHOOK_URL`    | notify, hub build            | Where to send webhook events                         |
-| `ARCHTRAIL_WEBHOOK_SECRET` | notify, hub build            | Signs webhook events                                 |
-| `ARCHTRAIL_HUB_TOKEN`      | hub build                    | Token that can read the hub's repositories           |
-| `GITHUB_TOKEN`             | report, hub build            | Pull requests and approvals; clone when no hub token |
-| `GITHUB_REPOSITORY`        | report                       | The repository, as `owner/name`                      |
-| `GITHUB_SERVER_URL`        | hub build                    | GitHub server to clone from                          |
-| `GITHUB_STEP_SUMMARY`      | build, validate, diff        | Job summary in GitHub Actions                        |
+| Variable                       | Used by                      | What                                                                                    |
+| ------------------------------ | ---------------------------- | --------------------------------------------------------------------------------------- |
+| `PLANTUML_JAR`                 | build, serve, validate, diff | PlantUML jar                                                                            |
+| `PLANTUML_SERVER`              | build, serve, validate, diff | PlantUML server                                                                         |
+| `KROKI_URL`                    | build, serve, validate, diff | Kroki server                                                                            |
+| `ARCHTRAIL_BROWSER`            | validate, diff               | Browser that renders Mermaid at build time                                              |
+| `ARCHTRAIL_BROWSER_NO_SANDBOX` | validate, diff               | `1` runs that browser without its sandbox, as containers need (set in the Docker image) |
+| `ARCHTRAIL_WEBHOOK_URL`        | notify, hub build            | Where to send webhook events                                                            |
+| `ARCHTRAIL_WEBHOOK_SECRET`     | notify, hub build            | Signs webhook events                                                                    |
+| `ARCHTRAIL_HUB_TOKEN`          | hub build                    | Token that can read the hub's repositories                                              |
+| `GITHUB_TOKEN`                 | report, hub build            | Pull requests and approvals; clone when no hub token                                    |
+| `GITHUB_REPOSITORY`            | report                       | The repository, as `owner/name`                                                         |
+| `GITHUB_SERVER_URL`            | hub build                    | GitHub server to clone from                                                             |
+| `GITHUB_STEP_SUMMARY`          | build, validate, diff        | Job summary in GitHub Actions                                                           |

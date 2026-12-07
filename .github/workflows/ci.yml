@@ -87,3 +87,19 @@ jobs:
           test -f _site-docker/p/getting-started.html
           test -f _site-docker/demo/d/platform-context.svg
           test -d _site-docker/assets/mermaid
+
+      - name: Run the pre-commit hooks, with the installed archive and with the image
+        run: |
+          version=$(node -p "require('./packages/cli/package.json').version")
+          # The Docker hook names the release image; this tag makes it run the one just built.
+          docker tag archtrail:test "ghcr.io/archtrail/archtrail:$version"
+          pipx install pre-commit
+          cp -r examples "$RUNNER_TEMP/hooks" && cd "$RUNNER_TEMP/hooks"
+          git init -q && git add -A && git -c user.name=ci -c user.email=ci@localhost commit -qm init
+          export PATH="$RUNNER_TEMP/bin:$PATH"
+          pre-commit try-repo "$GITHUB_WORKSPACE" archtrail-validate --all-files
+          pre-commit try-repo "$GITHUB_WORKSPACE" archtrail-validate-docker --all-files
+          # A broken diagram must stop the commit.
+          : > diagrams/empty.mmd && git add -A
+          ! pre-commit try-repo "$GITHUB_WORKSPACE" archtrail-validate --all-files
+          ! pre-commit try-repo "$GITHUB_WORKSPACE" archtrail-validate-docker --all-files
