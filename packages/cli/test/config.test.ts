@@ -209,7 +209,8 @@ describe('build with a config file', () => {
     // Java fails on the missing jar, or is not installed: either way the jar renderer ran.
     const failure = err.find((line) => line.startsWith('error: seq.puml:')) ?? '';
     expect(failure).toMatch(/PlantUML failed|spawn java/);
-  });
+    // Starting Java can take longer than the default 5 seconds on a busy CI runner.
+  }, 30_000);
 
   it('fails with exit code 1 on an invalid config file', async () => {
     await writeFile(join(cwd, 'archtrail.config.yml'), 'titel: typo\n');

@@ -16,8 +16,10 @@ RUN pnpm install --frozen-lockfile \
  && npm install --omit=dev --no-audit --no-fund --no-save /packs/*.tgz
 
 FROM node:24-bookworm-slim
-ARG PLANTUML_VERSION=1.2024.8
-ARG PLANTUML_SHA256=b88519d2f37c089a470ee7044ec011a72d130e70a61f7fcaa424179f1c1f4641
+# 1.2025.10, not 1.2026.x: from 1.2026.0 the ALLOWLIST security profile lets `!include ../x`
+# read files outside plantuml.allowlist.path (packages/viewer/test/plantuml.test.ts checks it).
+ARG PLANTUML_VERSION=1.2025.10
+ARG PLANTUML_SHA256=4a01ea09b317180fb8e7eef712dfdca725409d2ee1919e4b5adfe9d8362b6fe5
 RUN apt-get update \
  && apt-get install -y --no-install-recommends \
       default-jre-headless graphviz chromium fonts-dejavu-core git ca-certificates curl \

@@ -14,7 +14,9 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  PLANTUML_VERSION: "1.2024.8"
+  # Same version as the Dockerfile; see there why not 1.2026.x.
+  PLANTUML_VERSION: "1.2025.10"
+  PLANTUML_SHA256: 4a01ea09b317180fb8e7eef712dfdca725409d2ee1919e4b5adfe9d8362b6fe5
 
 jobs:
   diff:
@@ -43,6 +45,7 @@ jobs:
           sudo apt-get install -y -qq graphviz
           curl -sSfL -o "$RUNNER_TEMP/plantuml.jar" \
             "https://github.com/plantuml/plantuml/releases/download/v${PLANTUML_VERSION}/plantuml-${PLANTUML_VERSION}.jar"
+          echo "$PLANTUML_SHA256  $RUNNER_TEMP/plantuml.jar" | sha256sum -c -
           echo "PLANTUML_JAR=$RUNNER_TEMP/plantuml.jar" >> "$GITHUB_ENV"
 
       - run: pnpm install --frozen-lockfile && pnpm build
