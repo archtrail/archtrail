@@ -1,11 +1,17 @@
-# Builds the demo site: `pnpm demo`, or `archtrail build` from the repository root.
-source: examples/diagrams
+# archtrail's own site, built by archtrail: `pnpm site`, or `archtrail build` from the
+# repository root. The demo from examples/ is built into _site/demo by `pnpm demo`.
+source: docs/architecture
 out: _site
-title: archtrail demo
+title: archtrail
 
-# Every diagram must name its owner; `archtrail validate` fails otherwise.
+# Guides and reference under the Docs tab; the site opens on docs/guide/index.md.
+pages: docs/guide
+home: docs
+
+# Why archtrail is built the way it is.
+decisions: docs/decisions
+
 metadata:
   required: [owner]
 
-# Architecture Decision Records shown in the site and linked to the diagrams.
-decisions: examples/decisions
+# PlantUML renders with $PLANTUML_JAR; the diagrams use the Smetana layout, so no Graphviz.

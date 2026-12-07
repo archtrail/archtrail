@@ -42,7 +42,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
-          fetch-depth: 0 # the image builds the demo with its version history
+          fetch-depth: 0 # the image builds the sites with their version history
 
       - uses: pnpm/action-setup@v6
 
@@ -77,9 +77,13 @@ jobs:
           load: true
           tags: archtrail:test
 
-      - name: Build the demo with the image, as a workflow in any language would
+      - name: Build the sites with the image, as a workflow in any language would
         run: |
           docker run --rm -v "$PWD:/work" -w /work archtrail:test validate --strict
+          docker run --rm -v "$PWD:/work" -w /work archtrail:test validate --strict -c examples/archtrail.config.yml
           docker run --rm -v "$PWD:/work" -w /work archtrail:test build -o _site-docker
-          test -f _site-docker/d/platform-context.svg
+          docker run --rm -v "$PWD:/work" -w /work archtrail:test build -c examples/archtrail.config.yml -o _site-docker/demo
+          test -f _site-docker/d/overview-context.svg
+          test -f _site-docker/p/getting-started.html
+          test -f _site-docker/demo/d/platform-context.svg
           test -d _site-docker/assets/mermaid

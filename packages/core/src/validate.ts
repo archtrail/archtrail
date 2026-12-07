@@ -26,7 +26,7 @@ export interface ValidationIssue {
 }
 
 const SUPPORTED_SYNTAX_URL =
-  'https://github.com/archtrail/archtrail/blob/main/docs/supported-syntax.md';
+  'https://archtrail.github.io/archtrail/p/reference-supported-syntax.html';
 
 /**
  * Mermaid diagram types, lower-cased, as the first keyword of a diagram.

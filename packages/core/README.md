@@ -41,7 +41,7 @@ const model = buildProjectModel(diagrams, identity);
 // model.diagrams.get(id) → { supported: true, elements, skipped } | { supported: false, reason }
 ```
 
-- Extracts each diagram's elements and relations ([supported syntax](../../docs/supported-syntax.md)) and merges them: the same name in two diagrams is one element, and so are names declared synonyms under `elements.synonyms` in `architecture.yml`.
+- Extracts each diagram's elements and relations ([supported syntax](https://archtrail.github.io/archtrail/p/reference-supported-syntax.html)) and merges them: the same name in two diagrams is one element, and so are names declared synonyms under `elements.synonyms` in `architecture.yml`.
 - An element's `label` is the name declared in `architecture.yml`, otherwise the one most diagrams use. `names` lists the other spellings.
 
 ## Diff

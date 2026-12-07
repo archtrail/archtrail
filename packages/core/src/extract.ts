@@ -5,7 +5,7 @@ import type { DiagramSource } from './types.js';
 
 /**
  * Extracts elements and relations from a diagram written in the supported syntax
- * subset (docs/supported-syntax.md). Diagrams outside the subset still render; they
+ * subset (docs/guide/reference/supported-syntax.md). Diagrams outside the subset still render; they
  * just have no model, and the result says why.
  */
 export function extractModel(

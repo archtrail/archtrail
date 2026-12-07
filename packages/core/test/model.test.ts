@@ -6,7 +6,7 @@ import { extractModel } from '../src/index.js';
 import { cleanLabel, ModelBuilder } from '../src/model.js';
 
 /**
- * Every rule of docs/supported-syntax.md has a fixture: `<rule>.<ext>` holds the
+ * Every rule of docs/guide/reference/supported-syntax.md has a fixture: `<rule>.<ext>` holds the
  * diagram, `<rule>.json` the expected model. Run with `UPDATE_FIXTURES=1` to rewrite
  * the expected files, then review the diff.
  */
@@ -34,15 +34,17 @@ for (const [format, extensions] of Object.entries(FORMATS)) {
   });
 }
 
-describe('docs/supported-syntax.md', () => {
+describe('docs/guide/reference/supported-syntax.md', () => {
   const doc = readFileSync(
-    fileURLToPath(new URL('../../../docs/supported-syntax.md', import.meta.url)),
+    fileURLToPath(new URL('../../../docs/guide/reference/supported-syntax.md', import.meta.url)),
     'utf8',
   );
   const linked = new Set(
-    [...doc.matchAll(/\]\(\.\.\/packages\/core\/test\/fixtures\/model\/([\w/.-]+)\)/g)].map(
-      (match) => match[1],
-    ),
+    [
+      ...doc.matchAll(
+        /\]\(https:\/\/github\.com\/archtrail\/archtrail\/blob\/main\/packages\/core\/test\/fixtures\/model\/([\w/.-]+)\)/g,
+      ),
+    ].map((match) => match[1]),
   );
   const fixtures = Object.entries(FORMATS).flatMap(([format, extensions]) =>
     readdirSync(join(FIXTURES, format))

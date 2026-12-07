@@ -1,0 +1,12 @@
+# The demo site: `pnpm demo` builds it into _site/demo, next to archtrail's own site.
+# Paths are relative to this file.
+source: diagrams
+out: ../_site/demo
+title: archtrail demo
+
+# Every diagram must name its owner; `archtrail validate` fails otherwise.
+metadata:
+  required: [owner]
+
+# Architecture Decision Records shown in the site and linked to the diagrams.
+decisions: decisions

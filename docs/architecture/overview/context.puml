@@ -1,0 +1,40 @@
+@startuml
+' Smetana is PlantUML's built-in layout engine, so this renders without Graphviz.
+!pragma layout smetana
+title System Context
+left to right direction
+
+actor Developer
+actor Reviewer
+actor "AI Coding Agent" as Agent
+actor Auditor
+
+rectangle "archtrail tools" {
+  component "archtrail CLI" as CLI
+  component "archtrail Action" as Action
+  component "Hub" as Hub
+  component "MCP Server" as MCP
+}
+
+database "Git Repository" as Repo
+cloud "GitHub" as GitHub
+cloud "GitHub Pages" as Pages
+cloud "PlantUML Renderer" as Renderer
+cloud "Webhook Receiver" as Webhook
+
+Developer --> CLI : build, serve, validate
+Developer --> Repo : diagrams, decisions, pages
+Agent --> MCP : asks about the architecture
+Agent --> Repo : updates diagrams with the code
+CLI --> Repo : reads diagrams and git history
+CLI --> Renderer : renders PlantUML
+MCP --> Repo : reads diagrams on every question
+Action --> CLI : runs in Docker
+Action --> GitHub : pull request comment, release report
+Action --> Pages : publishes the site
+Action --> Webhook : architecture events
+Hub --> Repo : clones many repositories
+Hub --> Pages : publishes the catalog
+Reviewer --> GitHub : reviews the comment
+Auditor --> GitHub : reads the release report
+@enduml
