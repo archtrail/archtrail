@@ -48,14 +48,14 @@ const COMMITS: readonly (readonly [number, number, number, number])[] = [
 ];
 
 /** The archtrail mark: commits growing along an arch toward the current version. */
-const MARK = raw(
+export const MARK = raw(
   `<svg class="mark" viewBox="0 0 64 64" fill="none" aria-hidden="true"><path class="mark-track" d="${ARCH_PATH}" stroke-width="2.5"/>` +
     `<g class="mark-commits">${COMMITS.map(([x, y, r, o]) => `<circle cx="${x}" cy="${y}" r="${r}" opacity="${o}"/>`).join('')}</g>` +
     '<circle class="mark-node" cx="55" cy="56" r="7.5"/></svg>',
 );
 
 /** Simplified mark for 24 px and below, where single commits are no longer visible. */
-const MARK_SMALL = raw(
+export const MARK_SMALL = raw(
   '<svg class="mark" viewBox="0 0 64 64" fill="none" aria-hidden="true">' +
     '<path class="mark-arch" d="M9 56V33a23 23 0 0 1 46 0v14" stroke-width="8" stroke-linecap="round"/>' +
     '<circle class="mark-node" cx="55" cy="56" r="7.5"/></svg>',
@@ -84,10 +84,10 @@ const KIND_LABELS: Readonly<Record<ElementKind, string>> = {
   element: 'Element',
 };
 
-const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
+export const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
 /** Grid-line letters for sections, as on a drawing set: A, B, …, Z, AA, AB, … */
-function gridLetter(index: number): string {
+export function gridLetter(index: number): string {
   let n = index;
   let out = '';
   do {
@@ -102,15 +102,24 @@ function revisionMark(label: string): Raw {
   return html`<svg class="rev" viewBox="0 0 20 18" aria-hidden="true"><path d="M10 1.6 18.6 16.4H1.4Z"/><text x="10" y="14.2">${label}</text></svg>`;
 }
 
-interface LayoutOptions {
+export interface LayoutOptions {
   pageTitle: string;
   accent: string;
   assets: string;
   bodyClass: string;
   body: Raw;
+  /** More module scripts, relative to `assets`. */
+  scripts?: readonly string[];
 }
 
-function layout({ pageTitle, accent, assets, bodyClass, body }: LayoutOptions): string {
+export function layout({
+  pageTitle,
+  accent,
+  assets,
+  bodyClass,
+  body,
+  scripts = [],
+}: LayoutOptions): string {
   return html`<!doctype html>
 <html lang="en" style="--accent: ${accent}">
 <head>
@@ -125,7 +134,10 @@ function layout({ pageTitle, accent, assets, bodyClass, body }: LayoutOptions): 
 <script src="${assets}theme.js"></script>
 <link rel="stylesheet" href="${assets}viewer.css">
 <script type="module" src="${assets}viewer.js"></script>
-</head>
+${scripts.map(
+  (script) => html`<script type="module" src="${assets}${script}"></script>
+`,
+)}</head>
 <body class="${bodyClass}">
 ${body}
 </body>
@@ -133,7 +145,7 @@ ${body}
 `.value;
 }
 
-const themeButton = html`<button type="button" class="icon-btn" data-action="theme" title="Toggle dark mode" aria-label="Toggle dark mode">◐</button>`;
+export const themeButton = html`<button type="button" class="icon-btn" data-action="theme" title="Toggle dark mode" aria-label="Toggle dark mode">◐</button>`;
 
 /** How many of each the site has: the tab counts. */
 export interface SiteCounts {
@@ -321,7 +333,7 @@ ${titleBlock(title, [
 }
 
 /** Title block: the box in the corner of every drawing sheet. */
-function titleBlock(project: string, cells: readonly [string, number][]): Raw {
+export function titleBlock(project: string, cells: readonly [string, number][]): Raw {
   return html`<footer class="site-footer">
   <dl class="title-block">
     <div class="tb-project"><dt>Project</dt><dd>${project}</dd></div>

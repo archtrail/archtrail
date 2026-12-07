@@ -3,6 +3,7 @@
   "compilerOptions": {
     "paths": {
       "@archtrail/core": ["../core/src/index.ts"],
+      "@archtrail/hub": ["../hub/src/index.ts"],
       "@archtrail/viewer": ["../viewer/src/index.ts"]
     }
   },

@@ -71,6 +71,7 @@ export {
   MANIFEST_SCHEMA_URL,
   MANIFEST_SCHEMA_VERSION,
   type Manifest,
+  type ManifestDecision,
   type ManifestDiagram,
   type ManifestElement,
   type ManifestRelation,

@@ -97,8 +97,8 @@ export interface BuildSiteResult {
 const VIEWER_VERSION: string = JSON.parse(
   readFileSync(new URL('../package.json', import.meta.url), 'utf8'),
 ).version;
-const ASSETS_DIR = fileURLToPath(new URL('../assets/', import.meta.url));
-const ASSET_FILES = [
+export const ASSETS_DIR = fileURLToPath(new URL('../assets/', import.meta.url));
+export const ASSET_FILES = [
   'theme.js',
   'viewer.css',
   'viewer.js',

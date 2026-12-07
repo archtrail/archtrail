@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { BUILD_HELP, buildCommand } from './build.js';
 import { DIFF_HELP, diffCommand } from './diff.js';
+import { HUB_HELP, hubCommand } from './hub.js';
 import { INIT_HELP, initCommand } from './init.js';
 import { type CliIo, UsageError } from './io.js';
 import { NOTIFY_HELP, notifyCommand } from './notify.js';
@@ -18,6 +19,7 @@ Commands:
   diff <base>    Show architecture changes since <base> (e.g. main, v1.0..v2.0)
   report [range] Audit trail: every change per diagram, with pull requests and approvals
   notify <event> Send a webhook event (architecture.changed, …) to any automation tool
+  hub build      Build one site for many repositories: systems, dependencies, owners
 
 Options:
   -h, --help     Show help (also: archtrail <command> --help)
@@ -35,6 +37,7 @@ const COMMANDS: Record<string, { run: Command; help: string }> = {
   diff: { run: diffCommand, help: DIFF_HELP },
   report: { run: reportCommand, help: REPORT_HELP },
   notify: { run: (args, io) => notifyCommand(args, io, version()), help: NOTIFY_HELP },
+  hub: { run: (args, io) => hubCommand(args, io, version()), help: HUB_HELP },
 };
 
 /** Runs the CLI with `argv` (without the node and script paths) and returns the exit code. */

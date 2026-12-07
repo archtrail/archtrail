@@ -38,6 +38,9 @@ importers:
       '@archtrail/core':
         specifier: workspace:*
         version: link:../core
+      '@archtrail/hub':
+        specifier: workspace:*
+        version: link:../hub
       '@archtrail/viewer':
         specifier: workspace:*
         version: link:../viewer
@@ -65,6 +68,9 @@ importers:
       '@archtrail/core':
         specifier: workspace:*
         version: link:../core
+      '@archtrail/hub':
+        specifier: workspace:*
+        version: link:../hub
       '@puppeteer/browsers':
         specifier: 3.2.7
         version: 3.2.7
