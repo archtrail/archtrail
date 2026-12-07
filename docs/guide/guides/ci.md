@@ -102,4 +102,4 @@ repos:
 | `archtrail-validate`        | The `archtrail` command on the PATH, from npm, the install script or an archive                          |
 | `archtrail-validate-docker` | The Docker image of the release in `rev`, with Java, PlantUML and a browser included: nothing to install |
 
-Both run `archtrail validate` once, from the repository root, when a commit changes a diagram, a Markdown file, an `architecture.yml` or the config file. Add `args: [--strict]` to fail on warnings too. Without pre-commit, call `archtrail validate` from the Git hook directly (`.git/hooks/pre-commit`, Husky, Lefthook).
+Both run `archtrail validate` once, from the repository root, when a commit changes a diagram (draw.io included), a Markdown file, an `architecture.yml` or the config file. Add `args: [--strict]` to fail on warnings too. Without pre-commit, call `archtrail validate` from the Git hook directly (`.git/hooks/pre-commit`, Husky, Lefthook).
