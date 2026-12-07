@@ -34,6 +34,7 @@
         "from": "alice",
         "to": "bob",
         "label": "dotted",
+        "reply": true,
         "line": 5
       },
       {
@@ -46,6 +47,7 @@
         "from": "alice",
         "to": "bob",
         "label": "dotted arrow",
+        "reply": true,
         "line": 7
       },
       {
@@ -70,6 +72,7 @@
         "from": "alice",
         "to": "bob",
         "label": "dotted cross",
+        "reply": true,
         "line": 11
       },
       {
@@ -82,6 +85,7 @@
         "from": "alice",
         "to": "bob",
         "label": "dotted async",
+        "reply": true,
         "line": 13
       },
       {
@@ -94,6 +98,7 @@
         "from": "bob",
         "to": "alice",
         "label": "deactivates",
+        "reply": true,
         "line": 15
       },
       {

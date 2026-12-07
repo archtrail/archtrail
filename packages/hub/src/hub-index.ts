@@ -107,7 +107,8 @@ export interface BuildHubOptions {
  * of all of them, and the dependencies between systems.
  *
  * A dependency is either declared (`dependsOn` of a system) or drawn: an arrow in any
- * repository's diagram whose two ends belong to different systems. An end belongs to the
+ * repository's diagram whose two ends belong to different systems. Replies in sequence
+ * diagrams are not dependencies. An end belongs to the
  * system it is named like (its key or another name equals a system's key); any other
  * element belongs to the repository that draws it.
  */
@@ -185,6 +186,8 @@ export function buildHubIndex(
       const to = owner(relation.to);
       if (from === to) continue;
       for (const drawn of relation.diagrams) {
+        // A reply goes back to the caller: the caller depends on the replier, not the reverse.
+        if (drawn.reply) continue;
         addEdge(from, to, {
           kind: 'drawn',
           system: system.key,

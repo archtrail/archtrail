@@ -84,8 +84,13 @@ const IGNORED = new RegExp(
   'i',
 );
 
+/** Statements only sequence diagrams have. */
+const SEQUENCE_ONLY =
+  /^(?:participant|boundary|control|entity|collections|autonumber|activate|deactivate|return)\b/i;
+
 function extract(lines: readonly SourceLine[]) {
   const model = new ModelBuilder();
+  const sequence = lines.some(({ text }) => SEQUENCE_ONLY.test(text.trim()));
   /** Open `{` scopes: the local id of a container, or undefined for an anonymous group. */
   const scopes: (string | undefined)[] = [];
   let block: RegExp | undefined;
@@ -144,7 +149,12 @@ function extract(lines: readonly SourceLine[]) {
           model.declare(end.id, { label: end.label, kind: end.kind, line });
         }
       }
-      model.relate(relation.from.id, relation.to.id, { label: relation.label, line });
+      model.relate(relation.from.id, relation.to.id, {
+        label: relation.label,
+        // In a sequence diagram a dashed arrow is a reply; elsewhere it is only a style.
+        reply: sequence && relation.dashed,
+        line,
+      });
       continue;
     }
 
@@ -311,7 +321,7 @@ interface Endpoint {
 
 function parseRelation(
   text: string,
-): { from: Endpoint; to: Endpoint; label: string | undefined } | undefined {
+): { from: Endpoint; to: Endpoint; label: string | undefined; dashed: boolean } | undefined {
   const match = RELATION.exec(text);
   if (!match?.[1] || !match[2] || !match[3]) return undefined;
   const left = endpoint(match[1]);
@@ -319,7 +329,10 @@ function parseRelation(
   const arrow = match[2];
   const reversed = arrow.startsWith('<') && !arrow.endsWith('>');
   const label = cleanLabel(match[4] ?? '') || undefined;
-  return reversed ? { from: right, to: left, label } : { from: left, to: right, label };
+  const dashed = arrow.includes('--') || arrow.includes('..');
+  return reversed
+    ? { from: right, to: left, label, dashed }
+    : { from: left, to: right, label, dashed };
 }
 
 function endpoint(text: string): Endpoint {

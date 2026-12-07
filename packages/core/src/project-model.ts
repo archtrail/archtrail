@@ -38,6 +38,8 @@ export interface RelationOccurrence {
   line: number;
   label?: string;
   technology?: string;
+  /** A reply in a sequence diagram, not a dependency. */
+  reply?: true;
 }
 
 /** Every arrow from one element to another, across diagrams. */
@@ -127,6 +129,7 @@ export function buildProjectModel(
         line: relation.line,
         ...(relation.label !== undefined && { label: relation.label }),
         ...(relation.technology !== undefined && { technology: relation.technology }),
+        ...(relation.reply && { reply: true as const }),
       });
     }
 

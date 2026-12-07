@@ -303,6 +303,24 @@ describe('buildHubIndex', () => {
     expect(index.elements.find((e) => e.key === 'orders')?.system).toBe('order-service');
   });
 
+  it('does not count replies in sequence diagrams as dependencies', () => {
+    const withReply = manifest({
+      title: 'Shop',
+      system: { name: 'Shop', key: 'shop' },
+      elements: [element('Web'), element('Payments')],
+      relations: [
+        { from: 'web', to: 'payments', diagrams: [{ id: 'seq', line: 2 }] },
+        { from: 'payments', to: 'web', diagrams: [{ id: 'seq', line: 3, reply: true }] },
+      ],
+    });
+    const payments = manifest({ title: 'Payments', system: { name: 'Payments', key: 'payments' } });
+    const replies = buildHubIndex([
+      { source: 'a/shop', manifest: withReply },
+      { source: 'a/payments', manifest: payments },
+    ]);
+    expect(replies.edges.map((e) => `${e.from}→${e.to}`)).toEqual(['shop→payments']);
+  });
+
   it('keeps two repositories declaring the same system apart, with a warning', () => {
     const twice = buildHubIndex([
       { source: 'a/one', manifest: orders },

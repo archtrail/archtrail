@@ -80,8 +80,11 @@ export interface ManifestRelation {
   from: string;
   /** Element key. */
   to: string;
-  /** Diagrams that draw it, with the label and technology each gives it. */
-  diagrams: { id: string; line: number; label?: string; technology?: string }[];
+  /**
+   * Diagrams that draw it, with the label and technology each gives it. `reply` marks a
+   * reply in a sequence diagram: an answer, not a dependency.
+   */
+  diagrams: { id: string; line: number; label?: string; technology?: string; reply?: true }[];
 }
 
 export interface ManifestDiagram {

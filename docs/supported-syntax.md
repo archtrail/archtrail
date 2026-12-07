@@ -88,7 +88,7 @@ Fixture: [flowchart-skipped](../packages/core/test/fixtures/model/mermaid/flowch
 
 Fixture: [sequence-participants](../packages/core/test/fixtures/model/mermaid/sequence-participants.mmd).
 
-**Messages.** Every arrow is a relation, with the message text as its label: `->`, `-->`, `->>`, `-->>`, `<<->>`, `<<-->>`, `-x`, `--x`, `-)`, `--)`. Activation markers (`->>+`, `-->>-`) are ignored. A participant used in a message without being declared is declared implicitly, with its id as the label.
+**Messages.** Every arrow is a relation, with the message text as its label: `->`, `-->`, `->>`, `-->>`, `<<->>`, `<<-->>`, `-x`, `--x`, `-)`, `--)`. Activation markers (`->>+`, `-->>-`) are ignored. A participant used in a message without being declared is declared implicitly, with its id as the label. Dotted arrows (`-->`, `-->>`, `--x`, `--)`) are marked as **replies**: they stay in the model, but the hub does not count a reply as a dependency of the replier on the caller.
 
 Fixture: [sequence-messages](../packages/core/test/fixtures/model/mermaid/sequence-messages.mmd).
 
@@ -133,7 +133,7 @@ Fixture: [component-relations](../packages/core/test/fixtures/model/plantuml/com
 
 ### Sequence
 
-**Participants and messages.** Participants use the same declarations as above (`actor`, `participant`, `database`, `queue`, …; `order 10` is ignored). Messages are arrows: `->`, `-->`, `->>`, `->x`, and arrows pointing left. Activation shortcuts after the target (`++`, `--`, `**`, `!!`) are ignored. A participant used in a message without being declared is declared implicitly.
+**Participants and messages.** Participants use the same declarations as above (`actor`, `participant`, `database`, `queue`, …; `order 10` is ignored). Messages are arrows: `->`, `-->`, `->>`, `->x`, and arrows pointing left. Activation shortcuts after the target (`++`, `--`, `**`, `!!`) are ignored. A participant used in a message without being declared is declared implicitly. In a diagram with a sequence-only statement (`participant`, `boundary`, `control`, `entity`, `collections`, `autonumber`, `activate`, `deactivate`, `return`), dashed arrows (`-->`, `<--`) are marked as **replies**, as in Mermaid. In component and deployment diagrams a dashed arrow is only a style.
 
 Fixture: [sequence](../packages/core/test/fixtures/model/plantuml/sequence.puml).
 
