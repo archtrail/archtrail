@@ -1,19 +1,26 @@
 import { toId } from './parse.js';
 
 /**
+ * The element kinds this version writes. The list may grow in a minor release: readers
+ * of `architecture.json` treat a kind they do not know as `element`.
+ */
+export const ELEMENT_KINDS = [
+  'person',
+  'system',
+  'container',
+  'component',
+  'database',
+  'queue',
+  'node',
+  'boundary',
+  'element',
+] as const;
+
+/**
  * What an element is. Extractors map each diagram language's shapes and keywords onto
  * this small set; `element` is used when the source says nothing more specific.
  */
-export type ElementKind =
-  | 'person'
-  | 'system'
-  | 'container'
-  | 'component'
-  | 'database'
-  | 'queue'
-  | 'node'
-  | 'boundary'
-  | 'element';
+export type ElementKind = (typeof ELEMENT_KINDS)[number];
 
 /** A box, participant or actor in a diagram. */
 export interface ModelElement {

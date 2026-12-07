@@ -1,0 +1,217 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/archtrail/archtrail/main/packages/cli/schema/webhook-event.schema.json",
+  "title": "archtrail webhook event",
+  "description": "The JSON body archtrail POSTs to a webhook (archtrail notify). Headers: X-Archtrail-Event (the event name), X-Archtrail-Delivery (the event id) and, when a secret is set, X-Archtrail-Signature-256: sha256=<HMAC-SHA256 of the raw body, hex>. Frozen at schemaVersion 1: later versions only add optional fields and new events. Ignore fields and events you do not know. See https://archtrail.github.io/archtrail/p/reference-manifest.html#compatibility",
+  "type": "object",
+  "required": ["schemaVersion", "event", "id", "createdAt", "generator", "repository"],
+  "properties": {
+    "$schema": {
+      "type": "string"
+    },
+    "schemaVersion": {
+      "const": 1,
+      "description": "Raised only for changes that break readers."
+    },
+    "event": {
+      "description": "architecture.changed: a pull request changes the model. architecture.merged: such a pull request was merged. report.published: an audit report was attached to a release. Known values are listed; later versions may add events, so readers must accept other strings.",
+      "anyOf": [
+        {
+          "enum": ["architecture.changed", "architecture.merged", "report.published"]
+        },
+        {
+          "type": "string"
+        }
+      ]
+    },
+    "id": {
+      "type": "string",
+      "description": "Unique per event, to drop duplicate deliveries."
+    },
+    "createdAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "generator": {
+      "type": "object",
+      "required": ["name", "version"],
+      "properties": {
+        "name": {
+          "const": "archtrail"
+        },
+        "version": {
+          "type": "string"
+        }
+      }
+    },
+    "repository": {
+      "type": ["string", "null"],
+      "description": "owner/name on GitHub, when known."
+    },
+    "pullRequest": {
+      "type": "object",
+      "required": ["number"],
+      "properties": {
+        "number": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "title": {
+          "type": "string"
+        },
+        "url": {
+          "type": "string"
+        }
+      }
+    },
+    "release": {
+      "type": "object",
+      "required": ["tag"],
+      "properties": {
+        "tag": {
+          "type": "string"
+        },
+        "url": {
+          "type": "string"
+        }
+      }
+    },
+    "owners": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Everyone the change concerns: owners of the changed diagrams (owner metadata, else CODEOWNERS) and of the other diagrams that show a changed element."
+    },
+    "diagrams": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "title", "path", "status", "owners"],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "path": {
+            "type": "string"
+          },
+          "status": {
+            "enum": ["added", "removed", "modified"]
+          },
+          "owners": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    "diff": {
+      "type": "object",
+      "description": "The architecture diff, as `archtrail diff --format json` writes it.",
+      "required": ["range", "base", "head", "diagrams", "elements", "relations"],
+      "properties": {
+        "range": {
+          "type": "string"
+        },
+        "base": {
+          "type": "string"
+        },
+        "head": {
+          "type": ["string", "null"]
+        },
+        "diagrams": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          }
+        },
+        "elements": {
+          "type": "object"
+        },
+        "relations": {
+          "type": "object"
+        },
+        "tickets": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "strict": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          }
+        }
+      }
+    },
+    "report": {
+      "type": "object",
+      "description": "The audit report, as `archtrail report --format json` writes it.",
+      "required": ["range", "head", "generatedAt", "diagrams"],
+      "properties": {
+        "range": {
+          "type": ["string", "null"]
+        },
+        "head": {
+          "type": "string"
+        },
+        "generatedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "repository": {
+          "type": ["string", "null"]
+        },
+        "commits": {
+          "type": "integer"
+        },
+        "diagrams": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          }
+        }
+      }
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "event": {
+            "const": "report.published"
+          }
+        },
+        "required": ["event"]
+      },
+      "then": {
+        "required": ["report"],
+        "properties": {
+          "report": {
+            "type": "object"
+          }
+        }
+      },
+      "else": {
+        "required": ["diff", "diagrams", "owners"],
+        "properties": {
+          "diff": {
+            "type": "object"
+          },
+          "diagrams": {
+            "type": "array"
+          },
+          "owners": {
+            "type": "array"
+          }
+        }
+      }
+    }
+  ]
+}

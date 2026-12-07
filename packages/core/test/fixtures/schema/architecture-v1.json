@@ -1,0 +1,404 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/archtrail/archtrail/main/packages/core/schema/architecture.schema.json",
+  "title": "archtrail architecture.json",
+  "description": "A machine-readable description of a repository's architecture diagrams and the elements and relations they show, written by archtrail next to the site it builds. Frozen at schemaVersion 1: later versions only add optional fields and values to the open lists (format, kind). Readers should ignore fields they do not know, accept unknown values in open lists, and reject schema versions they do not know. See https://archtrail.github.io/archtrail/p/reference-manifest.html#compatibility",
+  "type": "object",
+  "required": ["schemaVersion", "generator", "generatedAt", "title", "diagrams"],
+  "properties": {
+    "$schema": {
+      "type": "string"
+    },
+    "schemaVersion": {
+      "const": 1,
+      "description": "Raised only for changes that break readers."
+    },
+    "generator": {
+      "type": "object",
+      "required": ["name", "version"],
+      "properties": {
+        "name": {
+          "const": "archtrail"
+        },
+        "version": {
+          "type": "string"
+        }
+      }
+    },
+    "generatedAt": {
+      "type": "string",
+      "format": "date-time",
+      "description": "When the file was written, in ISO 8601."
+    },
+    "title": {
+      "type": "string"
+    },
+    "repository": {
+      "type": "object",
+      "description": "Where the diagrams come from. Fields git cannot tell are left out.",
+      "properties": {
+        "url": {
+          "type": "string",
+          "description": "Web URL of the origin remote, never with credentials."
+        },
+        "commit": {
+          "type": "string",
+          "description": "Full hash of the checked-out commit."
+        },
+        "branch": {
+          "type": "string",
+          "description": "Absent on a detached HEAD."
+        },
+        "directory": {
+          "type": "string",
+          "description": "The diagrams directory relative to the repository root, absent when it is the root. Diagram paths are relative to it."
+        }
+      }
+    },
+    "system": {
+      "type": "object",
+      "description": "The system the repository describes, from system: in the root architecture.yml or a Backstage catalog-info.yaml. The hub links repositories through its key.",
+      "required": ["name", "key"],
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "key": {
+          "type": "string",
+          "description": "Normalized name: the identity of the system across repositories."
+        },
+        "description": {
+          "type": "string"
+        },
+        "owner": {
+          "type": "string"
+        },
+        "domain": {
+          "type": "string"
+        },
+        "tags": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "dependsOn": {
+          "type": "array",
+          "description": "Names of systems it depends on, declared rather than drawn.",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "diagrams": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/diagram"
+      }
+    },
+    "elements": {
+      "type": "array",
+      "description": "Every element of the model, merged across diagrams by key. Sorted by label.",
+      "items": {
+        "$ref": "#/$defs/element"
+      }
+    },
+    "relations": {
+      "type": "array",
+      "description": "Every arrow between two elements, merged across diagrams.",
+      "items": {
+        "$ref": "#/$defs/relation"
+      }
+    },
+    "decisions": {
+      "type": "array",
+      "description": "Architecture Decision Records (MADR or adr-tools), sorted by number.",
+      "items": {
+        "$ref": "#/$defs/decision"
+      }
+    }
+  },
+  "$defs": {
+    "key": {
+      "type": "string",
+      "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+      "description": "An element's identity: its canonical name, lower-cased, accents removed, every run of other characters replaced by a dash."
+    },
+    "line": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Line in the source file."
+    },
+    "diagram": {
+      "type": "object",
+      "required": ["id", "title", "format", "path", "category", "page"],
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Stable id, derived from the path."
+        },
+        "title": {
+          "type": "string"
+        },
+        "format": {
+          "description": "Known values are listed; later versions may add formats (draw.io, D2, Structurizr…), so readers must accept other strings.",
+          "anyOf": [
+            {
+              "enum": ["mermaid", "plantuml"]
+            },
+            {
+              "type": "string"
+            }
+          ]
+        },
+        "path": {
+          "type": "string",
+          "description": "Source file, relative to the diagrams directory, with forward slashes."
+        },
+        "category": {
+          "type": "string",
+          "description": "First directory under the diagrams directory, or general."
+        },
+        "page": {
+          "type": "string",
+          "description": "The diagram's page, relative to this file."
+        },
+        "owner": {
+          "type": "string"
+        },
+        "domain": {
+          "type": "string"
+        },
+        "tags": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "history": {
+          "type": "object",
+          "description": "Present when the git history was read.",
+          "required": ["revisions"],
+          "properties": {
+            "revisions": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "lastChanged": {
+              "type": "object",
+              "required": ["commit", "date", "author", "subject"],
+              "properties": {
+                "commit": {
+                  "type": "string"
+                },
+                "date": {
+                  "type": "string"
+                },
+                "author": {
+                  "type": "string"
+                },
+                "subject": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "model": {
+          "description": "Present when the model was built.",
+          "oneOf": [
+            {
+              "type": "object",
+              "required": ["supported", "elements", "skipped"],
+              "properties": {
+                "supported": {
+                  "const": true
+                },
+                "elements": {
+                  "type": "array",
+                  "description": "Keys of the diagram's elements, in order of appearance.",
+                  "items": {
+                    "$ref": "#/$defs/key"
+                  }
+                },
+                "skipped": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "description": "Statements left out of the model."
+                }
+              }
+            },
+            {
+              "type": "object",
+              "required": ["supported", "reason"],
+              "properties": {
+                "supported": {
+                  "const": false
+                },
+                "reason": {
+                  "type": "string",
+                  "description": "Why the diagram has no model, such as a diagram type outside the supported syntax."
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
+    "element": {
+      "type": "object",
+      "required": ["key", "label", "kind", "diagrams"],
+      "properties": {
+        "key": {
+          "$ref": "#/$defs/key"
+        },
+        "label": {
+          "type": "string",
+          "description": "Canonical name: as declared in architecture.yml, otherwise the one most diagrams use."
+        },
+        "kind": {
+          "description": "Known values are listed; later versions may add kinds, so readers must accept other strings and treat a kind they do not know as \"element\".",
+          "anyOf": [
+            {
+              "enum": [
+                "person",
+                "system",
+                "container",
+                "component",
+                "database",
+                "queue",
+                "node",
+                "boundary",
+                "element"
+              ]
+            },
+            {
+              "type": "string"
+            }
+          ]
+        },
+        "technology": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        },
+        "names": {
+          "type": "array",
+          "description": "Other names diagrams write it as: synonyms and other spellings.",
+          "items": {
+            "type": "string"
+          }
+        },
+        "diagrams": {
+          "type": "array",
+          "description": "Diagrams it appears in, at its first line there.",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "required": ["id", "line"],
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "line": {
+                "$ref": "#/$defs/line"
+              }
+            }
+          }
+        }
+      }
+    },
+    "relation": {
+      "type": "object",
+      "required": ["from", "to", "diagrams"],
+      "properties": {
+        "from": {
+          "$ref": "#/$defs/key"
+        },
+        "to": {
+          "$ref": "#/$defs/key"
+        },
+        "diagrams": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "required": ["id", "line"],
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "line": {
+                "$ref": "#/$defs/line"
+              },
+              "label": {
+                "type": "string"
+              },
+              "technology": {
+                "type": "string"
+              },
+              "reply": {
+                "const": true,
+                "description": "A reply in a sequence diagram (a dashed arrow back): an answer, not a dependency."
+              }
+            }
+          }
+        }
+      }
+    },
+    "decision": {
+      "type": "object",
+      "required": ["id", "title", "path", "page", "diagrams"],
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "adr-0001 for numbered records, otherwise from the file name."
+        },
+        "number": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "title": {
+          "type": "string"
+        },
+        "status": {
+          "type": "string",
+          "description": "As written, such as Accepted or Superseded by 3. Use Kafka."
+        },
+        "date": {
+          "type": "string"
+        },
+        "deciders": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "path": {
+          "type": "string",
+          "description": "File, relative to the decisions directory."
+        },
+        "page": {
+          "type": "string",
+          "description": "The decision's page, relative to this file."
+        },
+        "diagrams": {
+          "type": "array",
+          "description": "Ids of the diagrams it links to.",
+          "items": {
+            "type": "string"
+          }
+        },
+        "elements": {
+          "type": "array",
+          "description": "Keys of the elements it names.",
+          "items": {
+            "$ref": "#/$defs/key"
+          }
+        }
+      }
+    }
+  }
+}

@@ -369,9 +369,14 @@ function edgeRow(index: HubIndex, edge: HubEdge, direction: 'out' | 'in'): Raw {
 </li>`;
 }
 
+/** A newer repository may use a format this hub does not know yet: show it as written. */
+function formatLabel(format: string): string {
+  return format === 'plantuml' ? 'PlantUML' : format === 'mermaid' ? 'Mermaid' : format;
+}
+
 function diagramCard(system: HubSystem, diagram: ManifestDiagram): Raw {
   const link = diagramLink(system, diagram);
-  const inner = html`<span class="badge" data-format="${diagram.format}">${diagram.format === 'plantuml' ? 'PlantUML' : 'Mermaid'}</span>
+  const inner = html`<span class="badge" data-format="${diagram.format}">${formatLabel(diagram.format)}</span>
     <span class="card-title">${diagram.title}</span>
     <span class="card-path">${diagram.path}</span>`;
   return html`<li class="card">${link ? html`<a href="${link}">${inner}</a>` : html`<div class="card-static">${inner}</div>`}</li>`;

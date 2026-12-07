@@ -184,6 +184,20 @@ describe('readManifest and fetchManifest', () => {
     expect(() => readManifest({ ...payments, title: 3 })).toThrow(/"title"/);
   });
 
+  it('reads what a newer archtrail may write: new fields, formats and kinds', () => {
+    const newer = readManifest({
+      ...JSON.parse(JSON.stringify(payments)),
+      futureField: { anything: true },
+      diagrams: [{ id: 'd', title: 'D', path: 'd.drawio', page: 'd/d.html', format: 'drawio' }],
+      elements: [
+        { key: 'api', label: 'API', kind: 'service', diagrams: [{ id: 'd', line: 1 }] },
+        { key: 'db', label: 'DB', kind: 'database', diagrams: [{ id: 'd', line: 2 }] },
+      ],
+    });
+    expect(newer.diagrams[0]?.format).toBe('drawio');
+    expect(newer.elements?.map((element) => element.kind)).toEqual(['element', 'database']);
+  });
+
   it('downloads a manifest, with headers, and explains failures', async () => {
     const seen: [string, RequestInit | undefined][] = [];
     const fake = (body: string, status = 200) =>
