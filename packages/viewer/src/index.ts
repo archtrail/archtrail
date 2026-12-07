@@ -1,3 +1,4 @@
+export { drawioRenderer, renderDrawio } from './drawio.js';
 export { escapeHtml } from './html.js';
 export {
   type BuildHubSiteOptions,

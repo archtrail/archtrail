@@ -1,4 +1,5 @@
 import { posix } from 'node:path';
+import { drawioPages } from './drawio.js';
 import { splitFrontmatter } from './metadata.js';
 import type { DiagramFormat, DiagramSource } from './types.js';
 
@@ -11,6 +12,8 @@ const EXTENSION_KINDS: Readonly<Record<string, SourceKind>> = {
   '.plantuml': 'plantuml',
   '.pu': 'plantuml',
   '.md': 'markdown',
+  '.drawio': 'drawio',
+  '.drawio.svg': 'drawio',
 };
 
 const FENCE_LANGUAGES: Readonly<Record<string, DiagramFormat>> = {
@@ -54,8 +57,12 @@ export function parseDiagramFile(path: string, content: string): DiagramSource[]
 
   const text = content.replace(/\r\n?/g, '\n');
   const baseId = toId(relPath.slice(0, relPath.length - ext.length));
-  const fileTitle = posix.basename(relPath, posix.extname(relPath));
+  const fileTitle = posix.basename(relPath).slice(0, -ext.length);
   const category = categoryOf(relPath);
+
+  if (kind === 'drawio') {
+    return drawioDiagrams(text, ext, { id: baseId, title: fileTitle, path: relPath, category });
+  }
 
   if (kind !== 'markdown') {
     const code = text.trim();
@@ -85,6 +92,40 @@ export function parseDiagramFile(path: string, content: string): DiagramSource[]
     category,
     code: block.code,
     line: block.line,
+  }));
+}
+
+/**
+ * A `.drawio.svg` is one diagram: the picture shows one page. A `.drawio` file gives one
+ * diagram per page, titled with the page name unless it is draw.io's default (`Page-1`),
+ * then with the file name. A file that cannot
+ * be read is kept whole, so validation can say what is wrong with it.
+ */
+function drawioDiagrams(
+  text: string,
+  ext: string,
+  file: { id: string; title: string; path: string; category: string },
+): DiagramSource[] {
+  const base = { path: file.path, category: file.category, format: 'drawio' as const };
+  const whole = [{ ...base, id: file.id, title: file.title, code: text.trim(), line: 1 }];
+  if (ext !== '.drawio') return whole;
+  let pages: ReturnType<typeof drawioPages>;
+  try {
+    pages = drawioPages(text);
+  } catch {
+    return whole;
+  }
+  return pages.map((page, index) => ({
+    ...base,
+    id: index === 0 ? file.id : `${file.id}-${index + 1}`,
+    title:
+      page.name !== undefined && !/^Page-\d+$/.test(page.name)
+        ? page.name
+        : pages.length === 1
+          ? file.title
+          : `${file.title} (${index + 1})`,
+    code: page.xml,
+    line: page.line ?? 1,
   }));
 }
 
@@ -182,6 +223,7 @@ function uniqueHeading(heading: string | undefined, uses: Map<string, number>): 
 }
 
 function titleFromCode(format: DiagramFormat, code: string): string | undefined {
+  if (format === 'drawio') return undefined;
   return format === 'mermaid' ? mermaidTitle(code) : plantumlTitle(code);
 }
 
@@ -230,7 +272,8 @@ function kindOf(ext: string): SourceKind | undefined {
 }
 
 function extensionOf(path: string): string {
-  return posix.extname(path.replaceAll('\\', '/')).toLowerCase();
+  const lower = path.replaceAll('\\', '/').toLowerCase();
+  return lower.endsWith('.drawio.svg') ? '.drawio.svg' : posix.extname(lower);
 }
 
 function categoryOf(relPath: string): string {

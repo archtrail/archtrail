@@ -1,3 +1,4 @@
+import { drawioPages } from './drawio.js';
 import { extractModel } from './extract.js';
 import { checkElementNames, type ElementIdentity, EMPTY_IDENTITY } from './identity.js';
 import { blankDirectives } from './mermaid-model.js';
@@ -127,7 +128,8 @@ export function validateDiagrams(
           message: describeFileAccess(access),
         });
       }
-    } else checkMermaidType(diagram.code, report);
+    } else if (diagram.format === 'mermaid') checkMermaidType(diagram.code, report);
+    else checkDrawio(diagram.code, report);
     // A diagram with a structural error already has an issue that says more.
     if (issues.slice(before).some((issue) => issue.severity === 'error')) continue;
 
@@ -164,6 +166,19 @@ export interface ValidateOptions {
 }
 
 type Report = (severity: IssueSeverity, rule: string, message: string) => void;
+
+/**
+ * A `.drawio` file that cannot be read is an error. A `.drawio.svg` without the diagram
+ * inside still shows its picture, so it is only a warning.
+ */
+function checkDrawio(code: string, report: Report): void {
+  try {
+    drawioPages(code);
+  } catch (error) {
+    const picture = /^(?:<\?xml[^>]*>\s*)?(?:<!DOCTYPE[^>]*>\s*)?<svg\b/i.test(code);
+    report(picture ? 'warning' : 'error', 'drawio', (error as Error).message);
+  }
+}
 
 function checkPlantUmlMarkers(code: string, report: Report): void {
   const markers = [...code.matchAll(/^[ \t]*@(start|end)([a-z]+)\b/gim)].map((match) => ({

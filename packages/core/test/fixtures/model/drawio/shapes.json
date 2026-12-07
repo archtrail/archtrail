@@ -1,0 +1,58 @@
+{
+  "supported": true,
+  "model": {
+    "elements": [
+      {
+        "key": "web-app",
+        "label": "Web App",
+        "alias": "web",
+        "kind": "element",
+        "line": 7
+      },
+      {
+        "key": "orders-database",
+        "label": "Orders Database",
+        "alias": "db",
+        "kind": "database",
+        "line": 10
+      },
+      {
+        "key": "customer",
+        "label": "Customer",
+        "alias": "customer",
+        "kind": "person",
+        "line": 13
+      },
+      {
+        "key": "order-events",
+        "label": "Order Events",
+        "alias": "events",
+        "kind": "queue",
+        "line": 16
+      },
+      {
+        "key": "app-server",
+        "label": "App Server",
+        "alias": "server",
+        "kind": "node",
+        "line": 19
+      },
+      {
+        "key": "session-cache",
+        "label": "Session Cache",
+        "alias": "cache",
+        "kind": "element",
+        "line": 22
+      },
+      {
+        "key": "payment-service",
+        "label": "Payment Service",
+        "alias": "payments",
+        "kind": "element",
+        "line": 25
+      }
+    ],
+    "relations": [],
+    "skipped": []
+  }
+}

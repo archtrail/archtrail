@@ -30,7 +30,7 @@ The [JSON Schema](https://raw.githubusercontent.com/archtrail/archtrail/main/pac
 | ------------------------- | --------------------------------------------------------------------------------------------------------- |
 | `id`                      | Stable id, from the path: `payments/checkout.md` → `payments-checkout`                                    |
 | `title`                   | The diagram's title                                                                                       |
-| `format`                  | `plantuml` or `mermaid`; an open list, see [compatibility](#compatibility)                                |
+| `format`                  | `plantuml`, `mermaid` or `drawio`; an open list, see [compatibility](#compatibility)                      |
 | `path`                    | Source file, relative to the diagrams directory                                                           |
 | `category`                | First directory under the diagrams directory, or `general`                                                |
 | `page`                    | The diagram's page, relative to the manifest                                                              |

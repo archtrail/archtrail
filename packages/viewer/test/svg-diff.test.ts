@@ -23,6 +23,14 @@ describe('parseSvg and boundingBox', () => {
     expect(node && boundingBox(node)).toEqual({ x: 13, y: 23, width: 4, height: 4 });
   });
 
+  it('bounds text laid out as positioned tspans line by line', () => {
+    const root = parseSvg(
+      '<svg><text id="t" font-size="10" text-anchor="middle"><tspan x="100" y="50">Orders</tspan><tspan x="100" y="62">DB</tspan></text></svg>',
+    );
+    const node = [...walk(root)].find((n) => n.attrs.id === 't');
+    expect(node && boundingBox(node)).toEqual({ x: 83.5, y: 42, width: 33, height: 22 });
+  });
+
   it('bounds relative paths and arcs', () => {
     const points = pathPoints('M0,10 a5,5 0,0,0 20,0 l0,30 h-20 z');
     const xs = points.map(([x]) => x);

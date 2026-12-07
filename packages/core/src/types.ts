@@ -1,9 +1,9 @@
 /** Diagram languages archtrail understands. */
 /**
- * The diagram formats this version reads. The list may grow in a minor release (draw.io,
- * D2, Structurizr): readers of `architecture.json` must accept formats they do not know.
+ * The diagram formats this version reads. The list may grow in a minor release (D2,
+ * Structurizr): readers of `architecture.json` must accept formats they do not know.
  */
-export const DIAGRAM_FORMATS = ['mermaid', 'plantuml'] as const;
+export const DIAGRAM_FORMATS = ['mermaid', 'plantuml', 'drawio'] as const;
 
 export type DiagramFormat = (typeof DIAGRAM_FORMATS)[number];
 

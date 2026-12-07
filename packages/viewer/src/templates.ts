@@ -13,6 +13,7 @@ import { renderMarkdown } from './markdown.js';
 const FORMAT_LABELS: Readonly<Record<DiagramFormat, string>> = {
   mermaid: 'Mermaid',
   plantuml: 'PlantUML',
+  drawio: 'draw.io',
 };
 
 /**

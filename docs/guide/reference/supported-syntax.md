@@ -1,11 +1,11 @@
 ---
 
 title: Supported syntax
-description: What archtrail reads from PlantUML and Mermaid to build its model
+description: What archtrail reads from PlantUML, Mermaid and draw.io to build its model
 order: 33
 ---
 
-archtrail renders any diagram that Mermaid or PlantUML can render. On top of that, it reads a **subset** of each language to build a model: the elements in a diagram (services, databases, people) and the relations between them. The model is what lets archtrail answer "where does `Payment Service` appear?" across all your diagrams.
+archtrail renders any diagram that Mermaid or PlantUML can render, and draw.io diagrams. On top of that, it reads a **subset** of each language to build a model: the elements in a diagram (services, databases, people) and the relations between them. The model is what lets archtrail answer "where does `Payment Service` appear?" across all your diagrams.
 
 This page is the specification of that subset. Every rule links to a fixture: a diagram and the model archtrail extracts from it, checked by the test suite. If the code and this page disagree, the fixture is right and this page is a bug.
 
@@ -13,6 +13,7 @@ This page is the specification of that subset. Every rule links to a fixture: a 
 - [Identity: how diagrams link up](#identity-how-diagrams-link-up)
 - [Mermaid](#mermaid): [flowchart](#flowchart), [sequence diagram](#sequence-diagram)
 - [PlantUML](#plantuml): [component and deployment](#component-and-deployment), [sequence](#sequence), [C4-PlantUML](#c4-plantuml)
+- [draw.io](#drawio): [files](#files), [shapes](#shapes), [arrows](#arrows), [containers](#containers)
 - [Known limitations](#known-limitations)
 
 ## What the model contains
@@ -193,11 +194,62 @@ Fixture: [ignored](https://github.com/archtrail/archtrail/blob/main/packages/cor
 
 Fixture: [skipped](https://github.com/archtrail/archtrail/blob/main/packages/core/test/fixtures/model/plantuml/skipped.puml).
 
+## draw.io
+
+draw.io (diagrams.net) diagrams are drawings, not code: archtrail reads the shapes and arrows on the page, and where they are.
+
+### Files
+
+| File          | Diagrams                                                                                   | Picture on the site                                                                                                                                                                                 |
+| ------------- | ------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `.drawio.svg` | One                                                                                        | The SVG itself, as draw.io drew it                                                                                                                                                                  |
+| `.drawio`     | One per page, titled with the page name (or the file name, for draw.io's default `Page-1`) | A schematic drawn by archtrail from the positions in the file: boxes, ellipses, cylinders, actors, labels, colours and straight arrows through their waypoints. Icons and fine styling are left out |
+
+Pages may be compressed (the draw.io default) or plain XML. A `.drawio.svg` holds the diagram only when it was exported with "Include a copy of my diagram", which draw.io and the VS Code extension do by default; without it the picture still shows, with a warning and no model. The model of a `.drawio.svg` comes from its first page. To get the exact picture on the site, save diagrams as `.drawio.svg`.
+
+`.drawio.png` files are not read: they are binary, and archtrail reads diagrams as text.
+
+Fixtures: [compressed](https://github.com/archtrail/archtrail/blob/main/packages/core/test/fixtures/model/drawio/compressed.drawio), [picture](https://github.com/archtrail/archtrail/blob/main/packages/core/test/fixtures/model/drawio/picture.drawio.svg), [unsupported-plain-svg](https://github.com/archtrail/archtrail/blob/main/packages/core/test/fixtures/model/drawio/unsupported-plain-svg.drawio.svg).
+
+### Shapes
+
+Every shape with a label is an element, with the label as text (HTML labels lose their markup; line breaks become spaces) and the draw.io cell id as its alias. Labels on custom properties (`Edit Data`) are read too. The kind comes from the shape:
+
+| Shape                                                                                         | Kind                                    |
+| --------------------------------------------------------------------------------------------- | --------------------------------------- |
+| Cylinder, data store, or a shape named for a database (`mxgraph.aws4.rds`, `dynamodb`, `sql`) | `database`                              |
+| UML actor, or a shape named `user`, `users`, `person` or `actor`                              | `person`                                |
+| A shape named for a queue or a topic (`queue`, `sqs`, `sns`)                                  | `queue`                                 |
+| Cube, or a shape named `server` or `node`                                                     | `node`                                  |
+| UML lifeline                                                                                  | `element` (`person` with an actor head) |
+| A shape with other labelled shapes inside it                                                  | `boundary`                              |
+| Any other shape                                                                               | `element`                               |
+
+Text (`text` style), labels on arrows, and shapes without a label (icons, decorations) are drawing only: they are not part of the model and are not reported.
+
+Fixture: [shapes](https://github.com/archtrail/archtrail/blob/main/packages/core/test/fixtures/model/drawio/shapes.drawio).
+
+### Arrows
+
+An arrow between two labelled shapes is a relation, labelled with the arrow's text (its own label, or the labels placed on it). An arrow end is on a shape when the arrow is connected to it in draw.io, or, for an arrow drawn loose, when its end lies on or within 8 px of the shape (the smallest one, when several). An end connected to a shape without a label, such as an icon, belongs to the labelled shape around it.
+
+An arrow with one end on a shape and the other on none, or with a label but on no shape at all, is reported as skipped: archtrail cannot tell what it connects. Connect it in draw.io, or label the shape it points to. A loose line without a label is a drawing and is not reported, and so is an arrow from a shape back to itself.
+
+Fixture: [arrows](https://github.com/archtrail/archtrail/blob/main/packages/core/test/fixtures/model/drawio/arrows.drawio).
+
+### Containers
+
+A shape inside another labelled shape is part of it: inside it in draw.io (a container, a swimlane, or a group within one), or simply drawn within its bounds. The smallest enclosing shape wins. The outer shape becomes a `boundary`.
+
+Fixture: [containers](https://github.com/archtrail/archtrail/blob/main/packages/core/test/fixtures/model/drawio/containers.drawio).
+
 ## Known limitations
 
 - **Mermaid labels with nested brackets must be quoted.** `a(Foo (bar))` is cut at the first `)`; write `a("Foo (bar)")`.
 - **One element per line in PlantUML.** Statements are read line by line; a declaration or an arrow split over several lines is reported as skipped. Only `[ … ]` descriptions may span lines.
 - **No `!include` resolution.** Elements declared in an included file are not part of the model of the diagram that includes it. Relations to them still create the elements, with their alias as the label.
 - **No procedures or variables.** PlantUML `!procedure`, `!function` and `$variables` are not expanded.
+- **Visual diffs of `.drawio.svg` files frame shapes, not arrows.** The SVG draw.io writes does not say which shapes an arrow joins; changed arrows are listed in the diff and drawn in the `.drawio` schematic.
+- **draw.io lines have no line numbers.** Compressed pages and `.drawio.svg` files hold the diagram in one line, so validation points at the start of the page.
 
 The subset grows over time. If a diagram you rely on is reported as skipped or unsupported, open an issue with the snippet.

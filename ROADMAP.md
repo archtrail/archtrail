@@ -108,6 +108,7 @@ archtrail grows in small, usable releases. Each milestone has a clear "done when
 - [x] Complete documentation, with the project site built by archtrail itself, including a "compared to Structurizr, Backstage and Kroki" page
 - [x] Accessibility pass on the viewer (keyboard navigation, contrast, screen-reader labels)
 - [x] pre-commit hooks: `archtrail-validate` (the command on the PATH) and `archtrail-validate-docker`
+- [x] draw.io as a diagram source: `.drawio` and `.drawio.svg`, with a model of their shapes and arrows
 
 ## Later
 
@@ -118,7 +119,7 @@ archtrail grows in small, usable releases. Each milestone has a clear "done when
   - Slack and Microsoft Teams: notify the owners of the affected elements, not a whole channel
   - Jira and Linear: comment on the linked ticket when the architecture it touches changes
   - Confluence: export diagram and decision pages, kept in sync on merge
-- More sources: Structurizr DSL, D2, draw.io
+- More sources: Structurizr DSL, D2
 - More CI platforms: GitLab merge requests, Bitbucket
 - VS Code extension: preview and diff in the editor
 - Drift checks: compare diagrams with code dependencies or infrastructure definitions
