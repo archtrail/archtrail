@@ -31,10 +31,10 @@ Already done for `@archtrail/core`, `@archtrail/viewer` and `@archtrail/cli`; ne
 
   ```sh
   git pull && pnpm install && pnpm build
-  cd packages/hub && pnpm publish --access public   # pnpm, so workspace:* becomes the version; asks for the 2FA code
+  cd packages/hub && pnpm publish --access public --provenance=false   # pnpm: workspace:* becomes the version; asks for the 2FA code
   ```
 
-  Then add its trusted publisher. The workflow skips versions already on npm, so it publishes the other packages as usual.
+  Provenance needs CI, so it is turned off for this one publish; check first that `package.json` has the new version. Then add its trusted publisher. The workflow skips versions already on npm, so it publishes the other packages as usual.
 - **GitHub Actions** may create pull requests (organization and repository settings → Actions → Workflow permissions), so Changesets can open the release pull request.
 - **GHCR**: the organization allows public packages, and the `archtrail` image is public.
 
