@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { copyFile, cp, mkdir, writeFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
-import { dirname, join } from 'node:path';
+import { basename, dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
   buildProjectModel,
@@ -13,20 +13,27 @@ import {
   type DiagramVersion,
   type ElementIdentity,
   mentionedElements,
+  type Page,
   type ProjectElement,
   type RepositoryInfo,
   type SystemInfo,
 } from '@archtrail/core';
+import { renderMarkdown } from './markdown.js';
 import type { PlantUmlRenderer } from './plantuml.js';
 import {
   type DiagramRender,
   decisionPage,
   decisionsPage,
   diagramPage,
+  diagramsHref,
+  docBase,
+  docHref,
+  docPage,
   elementPage,
   elementsPage,
   type HistoryEntry,
   indexPage,
+  type SiteNav,
   sheetNumbers,
 } from './templates.js';
 
@@ -68,6 +75,16 @@ export interface BuildSiteOptions {
    * a page, linked from the diagrams it links to and the elements it names.
    */
   decisions?: readonly Decision[];
+  /**
+   * Markdown pages, as from `readPages` in `@archtrail/core`, shown under a Docs tab,
+   * with the images they show copied into the site.
+   */
+  pages?: readonly Page[];
+  /**
+   * What `index.html` is: the diagrams list (default), or the first page with the
+   * diagrams list in `diagrams.html`. Without pages, always the diagrams list.
+   */
+  home?: 'diagrams' | 'docs';
   /** Tool version recorded in `architecture.json`. @defaultValue this package's version */
   generatorVersion?: string;
 }
@@ -92,6 +109,8 @@ export interface BuildSiteResult {
   elements: number;
   /** Decision pages written. */
   decisions: number;
+  /** Docs pages written. */
+  docs: number;
 }
 
 const VIEWER_VERSION: string = JSON.parse(
@@ -147,6 +166,17 @@ export async function buildSite(options: BuildSiteOptions): Promise<BuildSiteRes
     decisions.filter((decision) => decision.diagrams.includes(diagramId));
   const decisionsNaming = (keys: readonly string[]) =>
     decisions.filter((decision) => mentions.get(decision.id)?.some((key) => keys.includes(key)));
+  const pages = options.pages ?? [];
+  const nav: SiteNav =
+    pages[0] === undefined
+      ? { home: 'diagrams' }
+      : { home: options.home ?? 'diagrams', docsHome: pages[0].id };
+  const counts = {
+    diagrams: diagrams.length,
+    elements: model.elements.length,
+    decisions: decisions.length,
+    pages: pages.length,
+  };
   await mkdir(join(outDir, 'assets', 'fonts'), { recursive: true });
   await Promise.all(
     ASSET_FILES.map((file) => copyFile(join(ASSETS_DIR, file), join(outDir, 'assets', file))),
@@ -198,6 +228,7 @@ export async function buildSite(options: BuildSiteOptions): Promise<BuildSiteRes
       mentions: decisionsNaming(elements.map((element) => element.key)).filter(
         (decision) => !linked.includes(decision),
       ),
+      nav,
     });
     await writeFile(join(pagesDir, `${diagram.id}.html`), page);
   }
@@ -211,18 +242,13 @@ export async function buildSite(options: BuildSiteOptions): Promise<BuildSiteRes
     );
   }
 
-  const counts = {
-    diagrams: diagrams.length,
-    elements: model.elements.length,
-    decisions: decisions.length,
-  };
   await writeFile(
-    join(outDir, 'index.html'),
-    indexPage({ title, accent: themeColor, diagrams, model, decisions }),
+    join(outDir, diagramsHref(nav)),
+    indexPage({ title, accent: themeColor, diagrams, model, decisions, counts, nav }),
   );
   await writeFile(
     join(outDir, 'elements.html'),
-    elementsPage({ title, accent: themeColor, model, counts }),
+    elementsPage({ title, accent: themeColor, model, counts, nav }),
   );
   if (model.elements.length > 0) {
     const elementsDir = join(outDir, 'e');
@@ -239,6 +265,7 @@ export async function buildSite(options: BuildSiteOptions): Promise<BuildSiteRes
             diagrams,
             decisions: decisionsNaming([element.key]),
             counts,
+            nav,
           }),
         ),
       ),
@@ -247,7 +274,7 @@ export async function buildSite(options: BuildSiteOptions): Promise<BuildSiteRes
   if (decisions.length > 0) {
     await writeFile(
       join(outDir, 'decisions.html'),
-      decisionsPage({ title, accent: themeColor, decisions, counts }),
+      decisionsPage({ title, accent: themeColor, decisions, counts, nav }),
     );
     const decisionsDir = join(outDir, 'adr');
     await mkdir(decisionsDir, { recursive: true });
@@ -267,11 +294,14 @@ export async function buildSite(options: BuildSiteOptions): Promise<BuildSiteRes
             }),
             sheets,
             counts,
+            nav,
           }),
         ),
       ),
     );
   }
+  if (pages.length > 0)
+    await writeDocs(outDir, pages, diagrams, { title, themeColor, counts, nav });
   const manifest = createManifest({
     diagrams,
     title,
@@ -292,9 +322,62 @@ export async function buildSite(options: BuildSiteOptions): Promise<BuildSiteRes
     pages: diagrams.length,
     elements: model.elements.length,
     decisions: decisions.length,
+    docs: pages.length,
     errors,
     versions: [...versionFiles.keys()].filter((file) => file.endsWith('.txt')).length,
   };
+}
+
+/** Docs pages, and the images they show in `p/files/`, each file once. */
+async function writeDocs(
+  outDir: string,
+  pages: readonly Page[],
+  diagrams: readonly DiagramSource[],
+  site: { title: string; themeColor: string; counts: Record<string, number>; nav: SiteNav },
+): Promise<void> {
+  const { nav } = site;
+  await mkdir(join(outDir, 'p', 'files'), { recursive: true });
+  const copied = new Map<string, string>();
+  for (const page of pages) {
+    for (const file of Object.values(page.images)) {
+      if (copied.has(file)) continue;
+      const name = `${hashCode(file).slice(0, 8)}-${basename(file)}`;
+      await copyFile(file, join(outDir, 'p', 'files', name));
+      copied.set(file, `p/files/${name}`);
+    }
+  }
+  const sheets = sheetNumbers(diagrams);
+  const home = nav.docsHome ? docHref(nav, nav.docsHome) : undefined;
+  await Promise.all(
+    pages.map((page) => {
+      const base = docBase(nav, page.id);
+      // Links point to p/<id>.html; the home page may live at the site root.
+      const fromRoot = (path: string) =>
+        home && nav.docsHome && path.startsWith(`p/${nav.docsHome}.html`)
+          ? path.replace(`p/${nav.docsHome}.html`, home)
+          : path;
+      const links = Object.fromEntries(
+        Object.entries(page.links).map(([target, path]) => [target, base + fromRoot(path)]),
+      );
+      const images = Object.fromEntries(
+        Object.entries(page.images).map(([target, file]) => [target, base + copied.get(file)]),
+      );
+      return writeFile(
+        join(outDir, docHref(nav, page.id)),
+        docPage({
+          siteTitle: site.title,
+          accent: site.themeColor,
+          page,
+          pages,
+          body: renderMarkdown(page.body, links, { images }),
+          diagrams: diagrams.filter((d) => page.diagrams.includes(d.id)),
+          sheets,
+          counts: site.counts,
+          nav,
+        }),
+      );
+    }),
+  );
 }
 
 /** The diagram's elements, in the order they appear in it. */

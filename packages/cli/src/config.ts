@@ -34,6 +34,10 @@ export interface ArchtrailConfig {
   metadata?: { required?: MetadataField[] };
   /** Directory of Architecture Decision Records, or `false` to leave them out. */
   decisions?: string | false;
+  /** Directory of Markdown pages, shown under the site's Docs tab. */
+  pages?: string;
+  /** What the site opens on: the diagrams (default) or the Docs home page. */
+  home?: 'diagrams' | 'docs';
   /** Issue keys in commit messages and pull request titles, linked in diffs and reports. */
   tickets?: { url: string; projects?: string[] };
   /**
@@ -127,6 +131,8 @@ export function validateConfig(data: unknown, file: string): ArchtrailConfig {
       'cache',
       'metadata',
       'decisions',
+      'pages',
+      'home',
       'tickets',
       'strict',
       'agents',
@@ -286,6 +292,13 @@ export function validateConfig(data: unknown, file: string): ArchtrailConfig {
     else if (typeof root.decisions === 'string' && root.decisions.trim() !== '') {
       config.decisions = resolve(base, root.decisions);
     } else fail('"decisions" must be a directory or false');
+  }
+
+  const pages = string(root.pages, 'pages', fail);
+  if (pages !== undefined) config.pages = resolve(base, pages);
+  if (root.home !== undefined) {
+    if (root.home === 'diagrams' || root.home === 'docs') config.home = root.home;
+    else fail('"home" must be diagrams or docs');
   }
 
   return config;

@@ -167,6 +167,8 @@ cache: .archtrail-cache # render cache directory, or false
 metadata:
   required: [owner] # validate fails on diagrams without these fields
 decisions: docs/adr # Architecture Decision Records, or false
+pages: docs/guide # Markdown pages for the Docs tab
+home: docs # open the site on the Docs home page instead of the diagrams
 tickets: # link issue keys in diffs
   url: https://acme.atlassian.net/browse/{key}
 strict: # code that must not change without its diagrams (diff --strict)
@@ -260,6 +262,17 @@ Records are the `.md` files in the decisions directory and below, except `README
 
 Number, title, status, date and deciders come from the file name, the title (`# 2. Use Kafka`), front matter, `* Status:` lines or a `## Status` section. Raw HTML in a record is shown as text, and links to files that are not on the site become plain text.
 
+## Docs pages
+
+A site can carry its own documentation: guides, an arc42 or runbook, a getting-started page. Point `pages` in the config file (or `--pages <dir>`) at a directory of Markdown files, and every `.md` file in it and below becomes a page under a Docs tab, with the other pages beside it. There is no default directory: a `docs` directory often holds files that are not meant for the site.
+
+- **Title** from `title` in the front matter, else the first `#` heading, else the file name. `description` shows under the title.
+- **Order**: `README.md` or `index.md` at the top is the Docs home page and comes first; then by `order` in the front matter, else a number prefix of the file name (`01-install.md`), else by path. Pages in a subdirectory are grouped under its name.
+- **Links** to other pages, to diagram files and to decision records go to their pages on the site, `#anchors` included: headings get the same ids as on GitHub. A page lists the diagrams it links to under its text.
+- **Images** inside the pages directory are copied into the site. Raw HTML is shown as text, and links to files that are not on the site become plain text, as in decisions.
+
+With `home: docs`, the site opens on the Docs home page and the diagrams list moves to `diagrams.html`: a project site whose first page explains the project. archtrail's own site is built this way.
+
 ## `archtrail serve [dir]`
 
 Builds the site, serves it on <http://127.0.0.1:4000> and rebuilds it whenever a diagram changes. Open pages reload by themselves, so you can keep the browser next to your editor while you draw.
@@ -292,24 +305,25 @@ payments/refund.puml:1: error [plantuml-markers] @startuml has no @enduml.
 ✗ 1 error, 1 warning in 6 diagrams
 ```
 
-| Rule                | Severity | Finds                                                                                                                              |
-| ------------------- | -------- | ---------------------------------------------------------------------------------------------------------------------------------- |
-| `metadata`          | error    | An invalid `architecture.yml` or front matter, see [Metadata](#metadata)                                                           |
-| `backstage`         | warning  | A `catalog-info.yaml` that cannot be read, or whose entity has no name, see [System](#system)                                      |
-| `missing-metadata`  | error    | A diagram without a field listed in `metadata.required`                                                                            |
-| `empty`             | error    | A diagram with no content, or only front matter and comments                                                                       |
-| `plantuml-markers`  | error    | `@startuml` without `@enduml`, or mismatched markers                                                                               |
-| `plantuml-markers`  | warning  | No `@startuml`/`@enduml` at all (some renderers need them)                                                                         |
-| `plantuml-render`   | error    | A PlantUML syntax error. Only with a renderer configured                                                                           |
-| `mermaid-render`    | error    | A Mermaid syntax error. Only with Kroki or a jar (headless browser)                                                                |
-| `mermaid-type`      | warning  | A first line that is not a known Mermaid diagram type, often a typo                                                                |
-| `duplicate-title`   | warning  | Two diagrams with the same title, which makes search results ambiguous                                                             |
-| `similar-elements`  | warning  | Element names in different diagrams that look like a typo of each other, see [Element names](#element-names)                       |
-| `model-skipped`     | warning  | A line in a diagram that archtrail could not read as elements or relations, see [supported syntax](../../docs/supported-syntax.md) |
-| `elements`          | error    | Contradicting `elements:` entries, such as a name that is a synonym of two others                                                  |
-| `unused-elements`   | warning  | An `elements:` entry that no diagram uses                                                                                          |
-| `decision`          | warning  | A decision record whose front matter cannot be read, or lists a diagram that does not exist, see [Decisions](#decisions)           |
-| `model-unsupported` | info     | A diagram type outside the supported syntax, such as a Gantt chart: it renders, but has no elements or relations. Never fails      |
+| Rule                | Severity | Finds                                                                                                                                               |
+| ------------------- | -------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `metadata`          | error    | An invalid `architecture.yml` or front matter, see [Metadata](#metadata)                                                                            |
+| `backstage`         | warning  | A `catalog-info.yaml` that cannot be read, or whose entity has no name, see [System](#system)                                                       |
+| `missing-metadata`  | error    | A diagram without a field listed in `metadata.required`                                                                                             |
+| `empty`             | error    | A diagram with no content, or only front matter and comments                                                                                        |
+| `plantuml-markers`  | error    | `@startuml` without `@enduml`, or mismatched markers                                                                                                |
+| `plantuml-markers`  | warning  | No `@startuml`/`@enduml` at all (some renderers need them)                                                                                          |
+| `plantuml-render`   | error    | A PlantUML syntax error. Only with a renderer configured                                                                                            |
+| `mermaid-render`    | error    | A Mermaid syntax error. Only with Kroki or a jar (headless browser)                                                                                 |
+| `mermaid-type`      | warning  | A first line that is not a known Mermaid diagram type, often a typo                                                                                 |
+| `duplicate-title`   | warning  | Two diagrams with the same title, which makes search results ambiguous                                                                              |
+| `similar-elements`  | warning  | Element names in different diagrams that look like a typo of each other, see [Element names](#element-names)                                        |
+| `model-skipped`     | warning  | A line in a diagram that archtrail could not read as elements or relations, see [supported syntax](../../docs/supported-syntax.md)                  |
+| `elements`          | error    | Contradicting `elements:` entries, such as a name that is a synonym of two others                                                                   |
+| `unused-elements`   | warning  | An `elements:` entry that no diagram uses                                                                                                           |
+| `decision`          | warning  | A decision record whose front matter cannot be read, or lists a diagram that does not exist, see [Decisions](#decisions)                            |
+| `page`              | warning  | A Docs page whose front matter cannot be read, or that shows an image that is missing or outside the pages directory, see [Docs pages](#docs-pages) |
+| `model-unsupported` | info     | A diagram type outside the supported syntax, such as a Gantt chart: it renders, but has no elements or relations. Never fails                       |
 
 It reads the same config file and takes the same renderer, cache and `--config` options as `build`, and shares the render cache with it: diagrams that rendered once are not rendered again.
 
