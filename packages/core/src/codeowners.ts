@@ -56,7 +56,7 @@ export function ownersOf(rules: readonly CodeOwnersRule[], repoPath: string): st
 export async function readCodeOwners(
   dir: string,
 ): Promise<{ root: string; codeOwners: CodeOwners } | undefined> {
-  const root = await repositoryRoot(dir);
+  const root = await findRepositoryRoot(dir);
   if (root === undefined) return undefined;
   for (const file of CODEOWNERS_FILES) {
     try {
@@ -74,7 +74,8 @@ export function repoRelative(root: string, path: string): string {
   return relative(root, path).split(sep).join('/');
 }
 
-async function repositoryRoot(dir: string): Promise<string | undefined> {
+/** The nearest directory at or above `dir` with a `.git` entry. */
+export async function findRepositoryRoot(dir: string): Promise<string | undefined> {
   let current = dir;
   for (;;) {
     try {

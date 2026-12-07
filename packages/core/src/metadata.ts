@@ -1,6 +1,7 @@
 import { posix } from 'node:path';
 import { parse as parseYaml } from 'yaml';
 import { type ElementsConfig, parseElementsConfig } from './identity.js';
+import { parseSystemConfig, type SystemFields } from './system.js';
 import type { DiagramMetadata, DiagramSource } from './types.js';
 import type { ValidationIssue } from './validate.js';
 
@@ -21,6 +22,8 @@ export interface MetadataFile {
   files: Map<string, DiagramMetadata>;
   /** Synonyms and distinct names, for the whole project. */
   elements?: ElementsConfig;
+  /** The `system:` section, read from the root file only. */
+  system?: SystemFields;
 }
 
 type Report = (message: string) => void;
@@ -38,6 +41,7 @@ type Report = (message: string) => void;
  * elements:
  *   synonyms:
  *     Orders DB: [PostgreSQL]
+ * system: Payments   # root file only
  * ```
  */
 export function parseMetadataFile(path: string, content: string, report: Report): MetadataFile {
@@ -56,9 +60,13 @@ export function parseMetadataFile(path: string, content: string, report: Report)
     return result;
   }
 
-  const { diagrams, elements, ...defaults } = data;
+  const { diagrams, elements, system, ...defaults } = data;
   result.defaults = readMetadata(defaults, '', report);
   if (elements !== undefined) result.elements = parseElementsConfig(elements, report);
+  if (system !== undefined) {
+    if (dir === '') result.system = parseSystemConfig(system, report);
+    else report('"system" belongs in the architecture.yml at the root of the diagrams directory.');
+  }
   if (diagrams === undefined) return result;
   if (!isRecord(diagrams)) {
     report('"diagrams" must map file names to metadata.');
@@ -94,7 +102,8 @@ export function readMetadata(
         report(`"${prefix}tags" must be a list of non-empty strings.`);
       }
     } else {
-      const known = prefix === '' ? [...METADATA_FIELDS, 'diagrams', 'elements'] : METADATA_FIELDS;
+      const known =
+        prefix === '' ? [...METADATA_FIELDS, 'diagrams', 'elements', 'system'] : METADATA_FIELDS;
       report(`Unknown key "${prefix}${key}". Known keys: ${known.join(', ')}.`);
     }
   }
@@ -134,14 +143,15 @@ export function frontmatterMetadata(frontmatter: string, report: Report): Diagra
 }
 
 /**
- * Applies metadata to diagrams. Later sources win, field by field: metadata files from
- * the root down to the diagram's directory, then that file's `diagrams:` entry, then
- * Markdown front matter.
+ * Applies metadata to diagrams. Later sources win, field by field: `base` (from a
+ * Backstage catalog file), metadata files from the root down to the diagram's directory,
+ * then that file's `diagrams:` entry, then Markdown front matter.
  */
 export function applyMetadata(
   diagrams: readonly DiagramSource[],
   files: readonly MetadataFile[],
   frontmatter: ReadonlyMap<string, DiagramMetadata>,
+  base: DiagramMetadata = {},
 ): { diagrams: DiagramSource[]; issues: ValidationIssue[] } {
   const byDir = new Map(files.map((file) => [file.dir, file]));
   const issues: ValidationIssue[] = [];
@@ -162,6 +172,7 @@ export function applyMetadata(
   const result = diagrams.map((diagram) => {
     const dirs = ancestors(posix.dirname(diagram.path));
     const layers = [
+      base,
       ...dirs.map((dir) => byDir.get(dir)?.defaults),
       ...dirs.map((dir) => byDir.get(dir)?.files.get(diagram.path)),
       frontmatter.get(diagram.path),

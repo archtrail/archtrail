@@ -51,6 +51,42 @@
         }
       }
     },
+    "system": {
+      "type": "object",
+      "description": "The system the repository describes, from system: in the root architecture.yml or a Backstage catalog-info.yaml. The hub links repositories through its key.",
+      "required": ["name", "key"],
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "key": {
+          "type": "string",
+          "description": "Normalized name: the identity of the system across repositories."
+        },
+        "description": {
+          "type": "string"
+        },
+        "owner": {
+          "type": "string"
+        },
+        "domain": {
+          "type": "string"
+        },
+        "tags": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "dependsOn": {
+          "type": "array",
+          "description": "Names of systems it depends on, declared rather than drawn.",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "diagrams": {
       "type": "array",
       "items": {

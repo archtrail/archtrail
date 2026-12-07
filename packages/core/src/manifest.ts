@@ -3,6 +3,7 @@ import type { DiagramVersion } from './history.js';
 import type { ElementKind } from './model.js';
 import type { DiagramModelSummary, ProjectModel } from './project-model.js';
 import type { RepositoryInfo } from './repository.js';
+import type { SystemInfo } from './system.js';
 import type { DiagramFormat, DiagramSource } from './types.js';
 
 /**
@@ -29,6 +30,11 @@ export interface Manifest {
   generatedAt: string;
   title: string;
   repository?: RepositoryInfo;
+  /**
+   * The system the repository describes, from `system:` in the root `architecture.yml` or
+   * a Backstage `catalog-info.yaml`. The hub links repositories through its `key`.
+   */
+  system?: SystemInfo;
   diagrams: ManifestDiagram[];
   /** Present when the model was built: every element, merged across diagrams. */
   elements?: ManifestElement[];
@@ -108,6 +114,8 @@ export interface CreateManifestOptions {
   /** Version of the tool writing the manifest. */
   generatorVersion: string;
   repository?: RepositoryInfo;
+  /** As from `discoverProject`. */
+  system?: SystemInfo;
   /** Versions per diagram id, newest first, as from `readDiagramHistory`. */
   history?: ReadonlyMap<string, readonly DiagramVersion[]>;
   /** Elements and relations, as from `buildProjectModel`. */
@@ -119,7 +127,8 @@ export interface CreateManifestOptions {
 }
 
 export function createManifest(options: CreateManifestOptions): Manifest {
-  const { diagrams, title, generatorVersion, repository, history, model, decisions } = options;
+  const { diagrams, title, generatorVersion, repository, system, history, model, decisions } =
+    options;
   return {
     $schema: MANIFEST_SCHEMA_URL,
     schemaVersion: MANIFEST_SCHEMA_VERSION,
@@ -127,6 +136,7 @@ export function createManifest(options: CreateManifestOptions): Manifest {
     generatedAt: (options.generatedAt ?? new Date()).toISOString(),
     title,
     ...(repository && Object.keys(repository).length > 0 && { repository }),
+    ...(system && { system }),
     diagrams: diagrams.map((diagram) => {
       const versions = history?.get(diagram.id);
       const latest = versions?.[0];

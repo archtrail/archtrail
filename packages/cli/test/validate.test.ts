@@ -95,7 +95,7 @@ describe('validate', () => {
 
     expect(await main(['validate'], io())).toBe(1);
     expect(out).toEqual([
-      'architecture.yml: error [metadata] Unknown key "teem". Known keys: owner, domain, tags, diagrams, elements.',
+      'architecture.yml: error [metadata] Unknown key "teem". Known keys: owner, domain, tags, diagrams, elements, system.',
       'flow.mmd:1: error [missing-metadata] No owner. Set it in an architecture.yml file or, for Markdown, in the front matter.',
       '✗ 2 errors, 0 warnings in 2 diagrams',
     ]);
@@ -105,7 +105,7 @@ describe('validate', () => {
     await write('architecture.yml', 'teem: typo\n');
     expect(await main(['build', '--no-history'], io())).toBe(0);
     expect(err).toContain(
-      'warning: architecture.yml: Unknown key "teem". Known keys: owner, domain, tags, diagrams, elements.',
+      'warning: architecture.yml: Unknown key "teem". Known keys: owner, domain, tags, diagrams, elements, system.',
     );
   });
 

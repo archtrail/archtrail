@@ -1,9 +1,10 @@
 import type { Dirent } from 'node:fs';
 import { readdir, readFile } from 'node:fs/promises';
-import { join } from 'node:path';
+import { join, posix } from 'node:path';
 import {
   CODEOWNERS_FILES,
   type CodeOwnersRule,
+  findRepositoryRoot,
   ownersOf,
   parseCodeOwners,
   readCodeOwners,
@@ -21,6 +22,15 @@ import {
   splitFrontmatter,
 } from './metadata.js';
 import { isDiagramFile, parseDiagramFile } from './parse.js';
+import {
+  BACKSTAGE_FILES,
+  backstageDefaults,
+  mergeSystem,
+  parseBackstageCatalog,
+  readBackstageCatalog,
+  type SystemFields,
+  type SystemInfo,
+} from './system.js';
 import type { DiagramMetadata, DiagramSource } from './types.js';
 import type { ValidationIssue } from './validate.js';
 
@@ -41,6 +51,12 @@ export interface DiscoverOptions {
    * the repository's CODEOWNERS file. @defaultValue `true`
    */
   codeOwners?: boolean;
+  /**
+   * Read the Backstage `catalog-info.yaml` at the repository root: its name, owner and
+   * domain describe the system, and owner and domain are defaults for every diagram.
+   * @defaultValue `true`
+   */
+  backstage?: boolean;
 }
 
 export interface DiscoveredProject {
@@ -50,6 +66,11 @@ export interface DiscoveredProject {
   issues: ValidationIssue[];
   /** Synonyms and distinct names from the `elements:` sections of `architecture.yml` files. */
   identity: ElementIdentity;
+  /**
+   * The system the diagrams describe: `system:` in the root `architecture.yml` over the
+   * Backstage catalog file. Absent when neither names it.
+   */
+  system?: SystemInfo;
 }
 
 const DEFAULT_IGNORED_DIRS = ['node_modules', 'dist', 'build', 'coverage'] as const;
@@ -70,9 +91,30 @@ export async function discoverProject(
 ): Promise<DiscoveredProject> {
   const filter = fileFilter(options);
   const { diagramFiles, metadataFiles } = await listFiles(rootDir, filter);
-  const project = await assembleProject(diagramFiles, metadataFiles, (file) =>
-    readFile(join(rootDir, file), 'utf8'),
+  const backstageIssues: ValidationIssue[] = [];
+  let backstage: SystemFields | undefined;
+  if (options.backstage !== false) {
+    const root = await findRepositoryRoot(rootDir);
+    const found =
+      root === undefined
+        ? undefined
+        : await readBackstageCatalog(root, (file, message) =>
+            backstageIssues.push({
+              severity: 'warning',
+              rule: 'backstage',
+              path: posixJoin(repoRelative(rootDir, root), file),
+              message,
+            }),
+          );
+    backstage = found?.fields;
+  }
+  const project = await assembleProject(
+    diagramFiles,
+    metadataFiles,
+    (file) => readFile(join(rootDir, file), 'utf8'),
+    backstage,
   );
+  project.issues.push(...backstageIssues);
   if (options.codeOwners !== false) {
     const found = await readCodeOwners(rootDir);
     if (found) {
@@ -140,10 +182,17 @@ export async function discoverProjectAtRevision(
   const wanted = [...diagramFiles, ...metadataFiles];
   const contents = await git.blobs(wanted.map((path) => objects.get(path) ?? ''));
   const byPath = new Map(wanted.map((path, i) => [path, contents[i] ?? '']));
+  let backstage: SystemFields | undefined;
+  if (options.backstage !== false) {
+    const files = await git.blobs(BACKSTAGE_FILES.map((file) => `${commit}:${file}`));
+    const content = files.find((file) => file !== undefined);
+    if (content !== undefined) backstage = parseBackstageCatalog(content, () => {});
+  }
   const project = await assembleProject(
     diagramFiles.sort(byCodeUnit),
     metadataFiles.sort(byCodeUnit),
     async (file) => byPath.get(file) ?? '',
+    backstage,
   );
   if (options.codeOwners !== false) {
     const files = await git.blobs(CODEOWNERS_FILES.map((file) => `${commit}:${file}`));
@@ -157,6 +206,7 @@ async function assembleProject(
   diagramFiles: readonly string[],
   metadataFiles: readonly string[],
   read: (file: string) => Promise<string>,
+  backstage?: SystemFields,
 ): Promise<DiscoveredProject> {
   const issues: ValidationIssue[] = [];
   const reporter = (path: string) => (message: string) =>
@@ -182,8 +232,19 @@ async function assembleProject(
     metadata.flatMap(({ path, elements }) => (elements ? [{ path, elements }] : [])),
     (path, message) => issues.push({ severity: 'error', rule: 'elements', path, message }),
   );
-  const applied = applyMetadata(withUniqueIds(diagrams), metadata, frontmatter);
-  return { diagrams: applied.diagrams, issues: [...issues, ...applied.issues], identity };
+  const base = backstageDefaults(backstage);
+  const applied = applyMetadata(withUniqueIds(diagrams), metadata, frontmatter, base);
+  const rootFile = metadata.find((file) => file.dir === '');
+  const system = mergeSystem([backstage, rootFile?.system], {
+    ...base,
+    ...rootFile?.defaults,
+  });
+  return {
+    diagrams: applied.diagrams,
+    issues: [...issues, ...applied.issues],
+    identity,
+    ...(system && { system }),
+  };
 }
 
 type FileKind = 'diagram' | 'metadata' | 'directory' | undefined;
@@ -277,4 +338,9 @@ function withUniqueIds(diagrams: DiagramSource[]): DiagramSource[] {
     used.add(id);
     return id === diagram.id ? diagram : { ...diagram, id };
   });
+}
+
+/** Joins a repository-relative directory (`''`, `..`, `../..`) and a file name. */
+function posixJoin(dir: string, file: string): string {
+  return dir === '' ? file : posix.join(dir, file);
 }

@@ -85,18 +85,18 @@ archtrail grows in small, usable releases. Each milestone has a clear "done when
 
 ## v0.5: Hub (static)
 
-- A hub repository whose workflow collects `architecture.json` from many repositories, on a schedule and, for instant updates, when a repository's Action sends it a `repository_dispatch` after publishing
-- Organization-wide search and a catalog by owner and domain
-- Cross-system dependency graph
-- Private repositories through a token
-- Backstage metadata: owner, domain and system read from the `catalog-info.yaml` files teams already keep, so a Backstage organization does not need a second `architecture.yml`
-- The hub sends the same webhook events as the Action, for the whole organization
-- MCP server (`archtrail mcp`): AI coding agents can ask which systems exist, who owns them, what depends on what and which decisions shaped them; works on one repository or on the hub
-- Agents keep diagrams current:
+- [ ] A hub repository whose workflow collects `architecture.json` from many repositories, on a schedule and, for instant updates, when a repository's Action sends it a `repository_dispatch` after publishing
+- [ ] Organization-wide search and a catalog by owner and domain
+- [ ] Cross-system dependency graph
+- [ ] Private repositories through a token
+- [x] Backstage metadata: owner, domain and system read from the `catalog-info.yaml` files teams already keep, so a Backstage organization does not need a second `architecture.yml`
+- [ ] The hub sends the same webhook events as the Action, for the whole organization
+- [ ] MCP server (`archtrail mcp`): AI coding agents can ask which systems exist, who owns them, what depends on what and which decisions shaped them; works on one repository or on the hub
+- [ ] Agents keep diagrams current:
   - `archtrail init --agents` writes instructions for AI coding agents (`AGENTS.md`, `CLAUDE.md`, Cursor rules, Copilot instructions): when a change adds, removes or rewires a service, a database or a dependency, update the diagrams in the same pull request
   - MCP tools for that loop: which diagrams draw this element, and does my edited diagram still parse and link up (the checks of `validate`, before the commit)
   - the pull request comment says when a diagram was updated by an agent, so reviewers know what to look at
-- Built from reusable pieces in `@archtrail/hub` (collect, index, search, dependency graph), independent of how manifests arrive, so the same code can later run behind webhooks in a hub server
+- [ ] Built from reusable pieces in `@archtrail/hub` (collect, index, search, dependency graph), independent of how manifests arrive, so the same code can later run behind webhooks in a hub server
 
 **Done when:** a demo hub aggregates 3 to 5 public repositories, and a coding agent asked to add a service to the demo updates its diagrams in the same pull request.
 
