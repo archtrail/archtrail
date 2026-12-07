@@ -1,0 +1,8 @@
+# archtrail's own architecture, drawn with archtrail and published on its site.
+owner: "@Brezzdy"
+domain: developer-tools
+
+# The system this repository describes. A hub links repositories through its name.
+system:
+  name: archtrail
+  description: Architecture diagrams kept as code, published as a site and reviewed in pull requests

@@ -27,7 +27,7 @@ Options:
   -h, --help     Show help (also: archtrail <command> --help)
   -v, --version  Show the version
 
-Docs: https://github.com/archtrail/archtrail`;
+Docs: https://archtrail.github.io/archtrail/`;
 
 type Command = (args: string[], io: CliIo) => Promise<number>;
 

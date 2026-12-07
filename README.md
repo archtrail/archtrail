@@ -14,11 +14,13 @@
 <p align="center">
   <a href="https://github.com/archtrail/archtrail/actions/workflows/ci.yml"><img src="https://github.com/archtrail/archtrail/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-Apache_2.0-1d2124.svg" alt="License: Apache-2.0"></a>
-  <a href="https://archtrail.github.io/archtrail/"><img src="https://img.shields.io/badge/demo-live-d23a26.svg" alt="Live demo"></a>
+  <a href="https://archtrail.github.io/archtrail/"><img src="https://img.shields.io/badge/docs-archtrail-1d2124.svg" alt="Docs"></a>
+  <a href="https://archtrail.github.io/archtrail/demo/"><img src="https://img.shields.io/badge/demo-live-d23a26.svg" alt="Live demo"></a>
 </p>
 
 <p align="center">
-  <a href="https://archtrail.github.io/archtrail/">Live demo</a> ·
+  <a href="https://archtrail.github.io/archtrail/">Docs</a> ·
+  <a href="https://archtrail.github.io/archtrail/demo/">Live demo</a> ·
   <a href="#example">Example</a> ·
   <a href="#try-it">Try it</a> ·
   <a href="ROADMAP.md">Roadmap</a> ·
@@ -32,15 +34,15 @@ archtrail brings architecture into code review. Change a diagram in a pull reque
 You keep writing diagrams the way you already do: PlantUML and Mermaid, in plain text files next to your code. archtrail finds them, renders them and publishes them as a website your whole team can browse, every diagram on its own page, searchable, with its complete history from git. Architecture documentation is reviewed and versioned like code instead of going stale in a wiki.
 
 <p align="center">
-  <a href="https://archtrail.github.io/archtrail/">
+  <a href="https://archtrail.github.io/archtrail/demo/">
     <picture>
-      <source media="(prefers-color-scheme: dark)" srcset="docs/images/site-index-dark.png">
-      <img src="docs/images/site-index.png" alt="The archtrail demo site: tabs for 6 diagrams, 21 elements and 5 decisions above a search box with owner, domain and tag filters, and the diagrams grouped into General, Payments and Platform sections, laid out like sheets of an architectural drawing set." width="840">
+      <source media="(prefers-color-scheme: dark)" srcset="docs/guide/images/site-index-dark.png">
+      <img src="docs/guide/images/site-index.png" alt="The archtrail demo site: tabs for 6 diagrams, 21 elements and 5 decisions above a search box with owner, domain and tag filters, and the diagrams grouped into General, Payments and Platform sections, laid out like sheets of an architectural drawing set." width="840">
     </picture>
   </a>
 </p>
 
-> **Status: early development.** Everything under [What you get today](#what-you-get-today) works and runs the [live demo](https://archtrail.github.io/archtrail/). The latest release, [v0.5.0](https://github.com/archtrail/archtrail/releases/latest), has everything above: the site, the CLI, the model, decisions, review (`diff`, the pull request comment, `report`, strict mode, webhooks), the hub and the MCP server for AI coding agents. The rest is on the [roadmap](ROADMAP.md).
+> **Status: early development.** Everything under [What you get today](#what-you-get-today) works and runs the [live demo](https://archtrail.github.io/archtrail/demo/). The latest release, [v0.5.0](https://github.com/archtrail/archtrail/releases/latest), has everything above: the site, the CLI, the model, decisions, review (`diff`, the pull request comment, `report`, strict mode, webhooks), the hub and the MCP server for AI coding agents. The rest is on the [roadmap](ROADMAP.md).
 
 ## What you get today
 
@@ -76,8 +78,8 @@ You keep writing diagrams the way you already do: PlantUML and Mermaid, in plain
 
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/images/element-page-dark.png">
-    <img src="docs/images/element-page.png" alt="The page of the Order Service element in the archtrail demo: its owners, domains and tags, the three diagrams it appears in with file and line, and its relations to Fraud Service, Kafka, Order Events, Orders DB and Payment Service, each linking to the diagrams that draw it." width="840">
+    <source media="(prefers-color-scheme: dark)" srcset="docs/guide/images/element-page-dark.png">
+    <img src="docs/guide/images/element-page.png" alt="The page of the Order Service element in the archtrail demo: its owners, domains and tags, the three diagrams it appears in with file and line, and its relations to Fraud Service, Kafka, Order Events, Orders DB and Payment Service, each linking to the diagrams that draw it." width="840">
   </picture>
   <br>
   <sub>An element page: where <em>Order Service</em> appears, who owns it and what it talks to, merged across PlantUML and Mermaid diagrams.</sub>
@@ -85,8 +87,8 @@ You keep writing diagrams the way you already do: PlantUML and Mermaid, in plain
 
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/images/diagram-decisions-dark.png">
-    <img src="docs/images/diagram-decisions.png" alt="The Checkout sequence diagram in the archtrail demo with its Decisions panel open: two records linked to the diagram and two more that name its elements, each with its status (accepted, proposed, superseded) and date." width="840">
+    <source media="(prefers-color-scheme: dark)" srcset="docs/guide/images/diagram-decisions-dark.png">
+    <img src="docs/guide/images/diagram-decisions.png" alt="The Checkout sequence diagram in the archtrail demo with its Decisions panel open: two records linked to the diagram and two more that name its elements, each with its status (accepted, proposed, superseded) and date." width="840">
   </picture>
   <br>
   <sub>A diagram with its decisions panel open (<code>d</code>): the records that shaped it, and those naming its elements.</sub>
@@ -94,8 +96,8 @@ You keep writing diagrams the way you already do: PlantUML and Mermaid, in plain
 
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/images/diagram-revisions-dark.png">
-    <img src="docs/images/diagram-revisions.png" alt="A diagram page in the archtrail demo: the Platform Context diagram on the right and, on the left, its four revisions from git, each with commit message, hash, author and date. The current revision is marked with a red triangle." width="840">
+    <source media="(prefers-color-scheme: dark)" srcset="docs/guide/images/diagram-revisions-dark.png">
+    <img src="docs/guide/images/diagram-revisions.png" alt="A diagram page in the archtrail demo: the Platform Context diagram on the right and, on the left, its four revisions from git, each with commit message, hash, author and date. The current revision is marked with a red triangle." width="840">
   </picture>
   <br>
   <sub>A diagram page with its revision panel open (<code>h</code>): four commits changed this diagram; the current one is marked in red.</sub>
@@ -185,7 +187,7 @@ On GitHub, the [archtrail Action](https://github.com/archtrail/action) posts thi
 With `--images <dir>` it also draws each changed diagram before and after, marked like a revised drawing: what did not change fades back, new elements are framed `NEW`, changed ones `CHANGED`, removed ones `REMOVED` on the before image.
 
 <p align="center">
-  <img src="docs/images/visual-diff.png" alt="The Platform Context diagram of the archtrail demo before and after a pull request. On the after image everything is faded except Fraud Service and Order Events, each framed in red and tagged NEW." width="840">
+  <img src="docs/guide/images/visual-diff.png" alt="The Platform Context diagram of the archtrail demo before and after a pull request. On the after image everything is faded except Fraud Service and Order Events, each framed in red and tagged NEW." width="840">
   <br>
   <sub>Before and after the pull request that added fraud screening and an event broker: only what changed stays at full strength.</sub>
 </p>
@@ -205,7 +207,7 @@ plantuml:
 #   server: http://localhost:8000
 ```
 
-All options are in the [CLI reference](packages/cli#readme).
+All options are in the [configuration reference](https://archtrail.github.io/archtrail/p/reference-configuration.html).
 
 ## Supported diagrams
 
@@ -215,9 +217,9 @@ All options are in the [CLI reference](packages/cli#readme).
 | `.puml`, `.plantuml`, `.pu` | PlantUML                                                   | at build time, see below |
 | `.md`                       | every ` ```mermaid `, ` ```plantuml ` or ` ```puml ` block | as the block's format    |
 
-Any diagram renders. archtrail also reads a subset of each language (Mermaid flowcharts and sequence diagrams; PlantUML component, deployment and sequence diagrams and C4-PlantUML) to know which elements and relations a diagram contains. The subset is specified in [docs/supported-syntax.md](docs/supported-syntax.md).
+Any diagram renders. archtrail also reads a subset of each language (Mermaid flowcharts and sequence diagrams; PlantUML component, deployment and sequence diagrams and C4-PlantUML) to know which elements and relations a diagram contains. The subset is specified in [supported syntax](https://archtrail.github.io/archtrail/p/reference-supported-syntax.html).
 
-PlantUML is rendered by a `plantuml.jar` on your machine, or by a [Kroki](https://kroki.io) or PlantUML server **you** run. Kroki needs no Java where the site is built: `docker run -p 8000:8000 yuzutech/kroki`. archtrail has no default server and refuses the public ones (`kroki.io`, `plantuml.com`) unless you pass `--allow-public-server`, because your architecture would leave your network. Without a renderer, PlantUML pages show their source with a note that rendering is not configured, and `build` exits with an error. The [CLI reference](packages/cli/README.md#rendering) has the details.
+PlantUML is rendered by a `plantuml.jar` on your machine, or by a [Kroki](https://kroki.io) or PlantUML server **you** run. Kroki needs no Java where the site is built: `docker run -p 8000:8000 yuzutech/kroki`. archtrail has no default server and refuses the public ones (`kroki.io`, `plantuml.com`) unless you pass `--allow-public-server`, because your architecture would leave your network. Without a renderer, PlantUML pages show their source with a note that rendering is not configured, and `build` exits with an error. The [rendering guide](https://archtrail.github.io/archtrail/p/guides-rendering.html) has the details.
 
 ## Install
 
@@ -249,7 +251,10 @@ cd archtrail
 pnpm install
 pnpm build
 
-# the demo site, from examples/diagrams, into _site
+# archtrail's own site, from docs/, into _site
+PLANTUML_JAR=/path/to/plantuml.jar pnpm site
+
+# the demo site, from examples/, into _site/demo
 PLANTUML_JAR=/path/to/plantuml.jar pnpm demo
 
 # or your own diagrams
@@ -268,11 +273,13 @@ archtrail is built in small, usable releases. The [roadmap](ROADMAP.md) has the 
 | **v0.2** | ✅ The CLI (`build`, `validate`, `init`, `serve --watch`), the config file, standalone binaries, a Docker image and npm packages, released as v0.2.1: no Node.js or Java needed                                                                                                                                                               |
 | **v0.3** | ✅ A model of each diagram: which components and relations it contains. Ask "where does `Order Service` appear?" Decisions (ADRs) linked to the diagrams they shaped                                                                                                                                                                          |
 | **v0.4** | ✅ Review: `archtrail diff` shows what changed between two versions, with marked before/after images, posted as one pull request comment by the [GitHub Action](https://github.com/archtrail/action), naming owners and linking tickets. Strict mode, an audit report on every release (`archtrail report`), webhooks for any automation tool |
-| **v0.5** | A hub that collects the diagrams of many repositories into one catalog and dependency graph, also available to AI coding agents over MCP. Coding agents update the diagrams in the same pull request as the code                                                                                                                              |
+| **v0.5** | ✅ A hub that collects the diagrams of many repositories into one catalog and dependency graph, also available to AI coding agents over MCP. Coding agents update the diagrams in the same pull request as the code                                                                                                                           |
 
 archtrail works in any project, whatever its language. It reads diagrams, not code, and ships as a standalone binary and a Docker image, so Java, Python, Go or .NET teams never need Node.js.
 
 ## How it compares
+
+The [full comparison](https://archtrail.github.io/archtrail/p/compared.html) covers Structurizr, Backstage, Kroki and wikis in more detail.
 
 - **Wikis and drawing tools** (Confluence, draw.io, Miro): diagrams live far from the code and changes to them go unreviewed, so they drift. With archtrail they live in the repository and change in the same pull request as the code.
 - **[Structurizr](https://structurizr.com)** models architecture in its own DSL. archtrail starts from the PlantUML and Mermaid diagrams teams already have, with nothing new to learn.

@@ -1,0 +1,23 @@
+---
+title: Hub and agents
+---
+flowchart LR
+    hubfile[archtrail.hub.yml]
+    hub[Hub]
+    repos[(Git Repository)]
+    published[(architecture.json)]
+    hubsite[(Hub Site)]
+    hubindex[(hub.json)]
+    mcp[MCP Server]
+    agent[AI Coding Agent]
+    webhook[Webhook Receiver]
+
+    hubfile -- lists --> hub
+    hub -- clones owner/name --> repos
+    hub -- downloads url --> published
+    hub -- links systems by name --> hubindex
+    hub -- writes --> hubsite
+    hub -- architecture.merged --> webhook
+    agent -- search, get_element, check_diagrams --> mcp
+    mcp -- one repository --> repos
+    mcp -->|"a whole hub"| hubindex

@@ -50,7 +50,7 @@ archtrail grows in small, usable releases. Each milestone has a clear "done when
 
 ## v0.3: The model
 
-- [x] A written specification of the supported syntax subset (`docs/supported-syntax.md`), with a fixture test for every rule:
+- [x] A written specification of the supported syntax subset (`docs/guide/reference/supported-syntax.md`), with a fixture test for every rule:
   - Mermaid: flowchart, sequence
   - PlantUML: component, sequence, deployment, C4-PlantUML
 - [x] Extract elements and relations from that subset

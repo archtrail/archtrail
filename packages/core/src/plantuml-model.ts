@@ -2,7 +2,7 @@ import { cleanLabel, type ElementKind, ModelBuilder, type ModelResult } from './
 
 /**
  * Model extraction for the supported PlantUML subset: component, deployment and
- * sequence diagrams, and C4-PlantUML. See docs/supported-syntax.md.
+ * sequence diagrams, and C4-PlantUML. See docs/guide/reference/supported-syntax.md.
  *
  * The three plain diagram types share one grammar here: element declarations
  * (`keyword "Label" as Alias`), nesting with `{ }` and arrows (`A --> B : label`).

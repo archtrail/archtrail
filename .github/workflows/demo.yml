@@ -1,4 +1,4 @@
-name: Demo site
+name: Site
 
 on:
   push:
@@ -10,7 +10,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: demo-${{ github.ref }}
+  group: site-${{ github.ref }}
   cancel-in-progress: true
 
 env:
@@ -18,7 +18,7 @@ env:
 
 jobs:
   build:
-    name: Build demo
+    name: Build the site and the demo
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -51,17 +51,23 @@ jobs:
       - uses: actions/cache@v6
         with:
           path: .archtrail-cache
-          key: archtrail-${{ hashFiles('examples/diagrams/**') }}
+          key: archtrail-${{ hashFiles('docs/architecture/**', 'examples/diagrams/**') }}
           restore-keys: archtrail-
 
       - name: Test with real PlantUML
         run: pnpm test
 
-      - name: Build demo site
-        run: pnpm demo
+      # archtrail's own site at the root, the demo under /demo/.
+      - name: Build the site
+        run: pnpm site
 
-      - name: Validate demo diagrams, rendering PlantUML
-        run: pnpm validate --strict --format github
+      - name: Build the demo
+        run: node packages/cli/dist/bin.js build -c examples/archtrail.config.yml
+
+      - name: Validate the diagrams, rendering PlantUML
+        run: |
+          pnpm validate --strict --format github
+          pnpm validate --strict --format github -c examples/archtrail.config.yml
 
       - uses: actions/upload-pages-artifact@v5
         if: github.event_name != 'pull_request'

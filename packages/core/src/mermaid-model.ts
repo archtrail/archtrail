@@ -2,7 +2,7 @@ import { cleanLabel, type ElementKind, ModelBuilder, type ModelResult } from './
 
 /**
  * Model extraction for the supported Mermaid subset: flowcharts (`flowchart`, `graph`)
- * and sequence diagrams. See docs/supported-syntax.md.
+ * and sequence diagrams. See docs/guide/reference/supported-syntax.md.
  *
  * @param code - Diagram code, as in `DiagramSource.code`.
  * @param firstLine - Line of the source file where `code` starts.

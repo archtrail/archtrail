@@ -1,5 +1,5 @@
 # Defaults for every diagram in this folder and below.
-# Folders and single files can override them; see packages/cli/README.md#metadata.
+# Folders and single files can override them; see https://archtrail.github.io/archtrail/p/guides-ownership.html
 owner: architecture-guild
 
 # The system this repository describes. The hub links repositories through its name.
