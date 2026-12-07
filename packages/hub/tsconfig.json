@@ -1,0 +1,9 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "paths": {
+      "@archtrail/core": ["../core/src/index.ts"]
+    }
+  },
+  "include": ["src", "test"]
+}

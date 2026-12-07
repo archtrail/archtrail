@@ -26,7 +26,7 @@ export const TARGETS = {
   'darwin-arm64': { node: 'darwin-arm64', ext: 'tar.gz' },
   'win-x64': { node: 'win-x64', ext: 'zip' },
 };
-const PACKAGES = ['core', 'viewer', 'cli'];
+const PACKAGES = ['core', 'hub', 'viewer', 'cli'];
 const ROOT = resolve(dirname(new URL(import.meta.url).pathname.replace(/^\/(\w:)/, '$1')), '..');
 
 const { values } = parseArgs({

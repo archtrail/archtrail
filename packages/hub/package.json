@@ -1,0 +1,45 @@
+{
+  "name": "@archtrail/hub",
+  "version": "0.4.0",
+  "description": "Hub for archtrail: collect the architecture.json manifests of many repositories, index and search them, and link systems into a dependency graph.",
+  "license": "Apache-2.0",
+  "type": "module",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/archtrail/archtrail.git",
+    "directory": "packages/hub"
+  },
+  "homepage": "https://github.com/archtrail/archtrail#readme",
+  "bugs": "https://github.com/archtrail/archtrail/issues",
+  "keywords": [
+    "architecture",
+    "diagrams-as-code",
+    "catalog",
+    "dependency-graph",
+    "c4-model"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "dependencies": {
+    "@archtrail/core": "workspace:*",
+    "yaml": "2.9.1"
+  },
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  }
+}

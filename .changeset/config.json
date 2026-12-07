@@ -2,7 +2,7 @@
   "$schema": "../node_modules/@changesets/config/schema.json",
   "baseBranch": "main",
   "access": "public",
-  "fixed": [["@archtrail/core", "@archtrail/viewer", "@archtrail/cli"]],
+  "fixed": [["@archtrail/core", "@archtrail/hub", "@archtrail/viewer", "@archtrail/cli"]],
   "updateInternalDependencies": "patch",
   "changelog": "@changesets/cli/changelog",
   "commit": false,

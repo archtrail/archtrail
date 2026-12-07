@@ -8,6 +8,11 @@ export interface RepositoryInfo {
   commit?: string;
   /** Checked-out branch, absent on a detached HEAD. */
   branch?: string;
+  /**
+   * The diagrams directory, relative to the repository root, with forward slashes and no
+   * trailing slash; absent when it is the root. Links a diagram's `path` to its file.
+   */
+  directory?: string;
 }
 
 /**
@@ -25,16 +30,19 @@ export async function readRepositoryInfo(
       );
     });
 
-  const [remote, commit, branch] = await Promise.all([
+  const [remote, commit, branch, prefix] = await Promise.all([
     git('remote', 'get-url', 'origin'),
     git('rev-parse', 'HEAD'),
     git('symbolic-ref', '--short', '-q', 'HEAD'),
+    git('rev-parse', '--show-prefix'),
   ]);
   const url = remote === undefined ? undefined : toWebUrl(remote);
+  const directory = prefix?.replace(/\/+$/, '');
   return {
     ...(url !== undefined && { url }),
     ...(commit !== undefined && { commit }),
     ...(branch !== undefined && { branch }),
+    ...(directory && { directory }),
   };
 }
 
