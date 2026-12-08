@@ -110,15 +110,18 @@ archtrail grows in small, usable releases. Each milestone has a clear "done when
 - [x] pre-commit hooks: `archtrail-validate` (the command on the PATH) and `archtrail-validate-docker`
 - [x] draw.io as a diagram source: `.drawio` and `.drawio.svg`, with a model of their shapes and arrows
 
+## Beyond GitHub
+
+The review, where teams already are: other CI platforms, chat, issue trackers, editors and portals.
+
+- [x] Native connectors built on the webhook events: Slack and Microsoft Teams messages that mention the owners of the affected diagrams, not a whole channel; a comment on the linked Jira or Linear issue when the change is merged ([connectors](docs/guide/guides/webhooks.md#slack-teams-jira-and-linear))
+- [x] GitLab merge requests: one note per merge request with before and after images, from a CI template ([GitLab](docs/guide/guides/gitlab.md))
+- [x] Bitbucket Cloud pull requests: one comment per pull request, from a pipeline step ([Bitbucket](docs/guide/guides/bitbucket.md))
+- [x] VS Code extension: preview, diff with the base branch, problems on save (`packages/vscode`; not on the Marketplace yet)
+- [x] Backstage plugin that reads `architecture.json`: an entity's diagrams, element, arrows and decisions (`packages/backstage`; not on npm yet)
+- [x] Native wrappers that run the standalone release: pip, `dotnet tool`, Maven and Gradle plugins (`wrappers/`; not published yet)
+
 ## Later
 
 - Self-hosted hub server: webhooks, incremental updates
-- Native wrappers that run the binary: Maven and Gradle plugins, pip, `dotnet tool`
-- Backstage plugin that reads `architecture.json`
-- Native connectors built on the webhook events:
-  - Slack and Microsoft Teams: notify the owners of the affected elements, not a whole channel
-  - Jira and Linear: comment on the linked ticket when the architecture it touches changes
-  - Confluence: export diagram and decision pages, kept in sync on merge (to be decided)
-- More sources: Structurizr DSL, D2
-- More CI platforms: GitLab merge requests, Bitbucket
-- VS Code extension: preview and diff in the editor
+- Confluence: export diagram and decision pages, kept in sync on merge (to be decided)
