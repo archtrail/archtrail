@@ -51,6 +51,13 @@ export interface ArchtrailConfig {
    * co-author's `Name <email>`, such as an in-house agent's bot account.
    */
   agents?: string[];
+  /** Settings of the native connectors `notify --to` sends to. */
+  connectors?: {
+    /** CODEOWNERS owner → Slack id: `U…` for a person, `S…` for a user group. */
+    slack?: { owners?: Record<string, string> };
+    /** CODEOWNERS owner → e-mail or Entra ID of the person to mention in Teams. */
+    teams?: { owners?: Record<string, string> };
+  };
 }
 
 export interface StrictRule {
@@ -136,6 +143,7 @@ export function validateConfig(data: unknown, file: string): ArchtrailConfig {
       'tickets',
       'strict',
       'agents',
+      'connectors',
     ],
     '',
     fail,
@@ -292,6 +300,33 @@ export function validateConfig(data: unknown, file: string): ArchtrailConfig {
     else if (typeof root.decisions === 'string' && root.decisions.trim() !== '') {
       config.decisions = resolve(base, root.decisions);
     } else fail('"decisions" must be a directory or false');
+  }
+
+  if (root.connectors !== undefined) {
+    const connectors = record(root.connectors, '"connectors"', fail);
+    checkKeys(connectors, ['slack', 'teams'], 'connectors.', fail);
+    config.connectors = {};
+    for (const name of ['slack', 'teams'] as const) {
+      if (connectors[name] === undefined) continue;
+      const settings = record(connectors[name], `"connectors.${name}"`, fail);
+      checkKeys(settings, ['owners'], `connectors.${name}.`, fail);
+      if (settings.owners === undefined) {
+        config.connectors[name] = {};
+        continue;
+      }
+      const owners = record(settings.owners, `"connectors.${name}.owners"`, fail);
+      for (const [owner, id] of Object.entries(owners)) {
+        if (typeof id !== 'string' || id.trim() === '') {
+          fail(`"connectors.${name}.owners.${owner}" must be a non-empty string`);
+        }
+        if (name === 'slack' && !/^[USW][A-Z0-9]{2,}$/.test(id as string)) {
+          fail(
+            `"connectors.slack.owners.${owner}" must be a Slack member id (U…) or user group id (S…)`,
+          );
+        }
+      }
+      config.connectors[name] = { owners: owners as Record<string, string> };
+    }
   }
 
   const pages = string(root.pages, 'pages', fail);
