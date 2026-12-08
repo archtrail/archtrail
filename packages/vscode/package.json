@@ -1,0 +1,129 @@
+{
+  "name": "archtrail",
+  "displayName": "archtrail",
+  "description": "Preview architecture diagrams (PlantUML, Mermaid, D2, draw.io, Structurizr) and review what a branch changed in them, element by element.",
+  "version": "0.1.0",
+  "private": true,
+  "publisher": "archtrail",
+  "license": "Apache-2.0",
+  "type": "module",
+  "icon": "media/icon.png",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/archtrail/archtrail.git",
+    "directory": "packages/vscode"
+  },
+  "homepage": "https://archtrail.github.io/archtrail/",
+  "bugs": "https://github.com/archtrail/archtrail/issues",
+  "engines": {
+    "vscode": "^1.95.0"
+  },
+  "categories": [
+    "Visualization",
+    "Linters"
+  ],
+  "keywords": [
+    "architecture",
+    "diagrams",
+    "plantuml",
+    "mermaid",
+    "c4",
+    "d2",
+    "structurizr",
+    "draw.io"
+  ],
+  "main": "./dist/extension.cjs",
+  "activationEvents": [
+    "workspaceContains:**/*.{puml,plantuml,pu,mmd,mermaid,d2,dsl,drawio}",
+    "onLanguage:markdown"
+  ],
+  "contributes": {
+    "commands": [
+      {
+        "command": "archtrail.preview",
+        "title": "Preview Diagram",
+        "category": "archtrail",
+        "icon": "$(open-preview)"
+      },
+      {
+        "command": "archtrail.diff",
+        "title": "Show Architecture Changes",
+        "category": "archtrail",
+        "icon": "$(diff)"
+      }
+    ],
+    "menus": {
+      "editor/title": [
+        {
+          "command": "archtrail.preview",
+          "when": "archtrail.isDiagram",
+          "group": "navigation"
+        }
+      ],
+      "commandPalette": [
+        {
+          "command": "archtrail.preview",
+          "when": "archtrail.isDiagram"
+        },
+        {
+          "command": "archtrail.diff",
+          "when": "archtrail.isDiagram"
+        }
+      ]
+    },
+    "configuration": {
+      "title": "archtrail",
+      "properties": {
+        "archtrail.plantumlJar": {
+          "type": "string",
+          "default": "",
+          "markdownDescription": "Path to `plantuml.jar`, to render PlantUML and Structurizr diagrams on this machine. Needs Java."
+        },
+        "archtrail.javaPath": {
+          "type": "string",
+          "default": "java",
+          "description": "The Java executable that runs plantuml.jar."
+        },
+        "archtrail.krokiUrl": {
+          "type": "string",
+          "default": "",
+          "markdownDescription": "Your own [Kroki](https://kroki.io) server, used when no `plantuml.jar` is set (PlantUML, Structurizr, D2). The public kroki.io is refused unless `#archtrail.allowPublicServer#` is on: it would receive every diagram."
+        },
+        "archtrail.allowPublicServer": {
+          "type": "boolean",
+          "default": false,
+          "description": "Allow kroki.io, which receives the source of every diagram it renders."
+        },
+        "archtrail.d2Path": {
+          "type": "string",
+          "default": "d2",
+          "description": "The d2 executable, used when no Kroki server is set."
+        },
+        "archtrail.baseRef": {
+          "type": "string",
+          "default": "",
+          "markdownDescription": "What `Show Architecture Changes` compares with: a branch, tag or commit. Empty: the default branch of `origin`, else `main`."
+        },
+        "archtrail.validateOnSave": {
+          "type": "boolean",
+          "default": true,
+          "description": "Check diagrams when they are opened and saved, and list what archtrail cannot read in Problems."
+        }
+      }
+    }
+  },
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "package": "pnpm build && vsce package --no-dependencies"
+  },
+  "dependencies": {
+    "@archtrail/core": "workspace:*",
+    "@archtrail/viewer": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/vscode": "1.95.0",
+    "esbuild": "^0.28.2",
+    "mermaid": "12.4.1"
+  }
+}

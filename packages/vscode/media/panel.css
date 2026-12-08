@@ -1,0 +1,97 @@
+/* The preview panel. Text follows the editor's theme; drawings sit on white paper, as they
+   are drawn for it. Red is kept for marks on changed diagrams. */
+:root {
+  --accent: #d23a26;
+}
+
+body {
+  padding: 0 20px 32px;
+  color: var(--vscode-foreground);
+  font-family: var(--vscode-font-family);
+  font-size: var(--vscode-font-size);
+}
+
+h1 {
+  font-size: 1.3em;
+  font-weight: 600;
+  margin: 18px 0 6px;
+}
+
+h2 {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  font-size: 1.1em;
+  font-weight: 600;
+  margin: 0 0 8px;
+}
+
+h3 {
+  font-size: 0.85em;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--vscode-descriptionForeground);
+  margin: 0 0 6px;
+}
+
+.note {
+  color: var(--vscode-descriptionForeground);
+}
+
+.change {
+  border-top: 1px solid var(--vscode-panel-border, rgba(128, 128, 128, 0.35));
+  padding-top: 16px;
+  margin-top: 16px;
+}
+
+.status {
+  font-size: 0.8em;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+
+.status.modified {
+  color: var(--vscode-descriptionForeground);
+}
+
+.lines {
+  font-family: var(--vscode-editor-font-family);
+  font-size: var(--vscode-editor-font-size);
+  list-style: none;
+  padding: 0;
+  margin: 0 0 12px;
+}
+
+.lines li {
+  padding: 1px 0;
+}
+
+.pair {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  gap: 16px;
+}
+
+.paper {
+  background: #ffffff;
+  color: #1f1f1f;
+  border: 1px solid rgba(128, 128, 128, 0.35);
+  padding: 12px;
+  overflow: auto;
+}
+
+.paper svg {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  margin: 0 auto;
+}
+
+.paper.failed {
+  font-family: var(--vscode-editor-font-family);
+  white-space: pre-wrap;
+  border-color: var(--accent);
+}
