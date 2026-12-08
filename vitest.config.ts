@@ -18,8 +18,14 @@ export default defineConfig({
     coverage: {
       provider: 'v8',
       include: ['packages/*/src/**/*.ts'],
-      // VS Code glue: it runs only inside the editor.
-      exclude: ['packages/vscode/src/extension.ts', 'packages/vscode/src/webview/**'],
+      exclude: [
+        // VS Code glue: it runs only inside the editor.
+        'packages/vscode/src/extension.ts',
+        'packages/vscode/src/webview/**',
+        // React components and plugin wiring: they run only inside a Backstage app.
+        'packages/backstage/src/components/**',
+        'packages/backstage/src/{index,plugin}.ts',
+      ],
       reporter: ['text', 'html', 'lcov'],
       // The roadmap asks for at least 70%. These sit above it with a margin, so a
       // drop in coverage fails CI before it gets anywhere near the floor.

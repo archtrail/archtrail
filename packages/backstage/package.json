@@ -1,0 +1,54 @@
+{
+  "name": "@archtrail/backstage-plugin",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Backstage plugin: shows an entity's architecture diagrams, elements and decisions from the architecture.json archtrail publishes.",
+  "license": "Apache-2.0",
+  "type": "module",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/archtrail/archtrail.git",
+    "directory": "packages/backstage"
+  },
+  "homepage": "https://archtrail.github.io/archtrail/",
+  "bugs": "https://github.com/archtrail/archtrail/issues",
+  "keywords": [
+    "backstage",
+    "backstage-plugin",
+    "architecture",
+    "diagrams-as-code"
+  ],
+  "backstage": {
+    "role": "frontend-plugin",
+    "pluginId": "archtrail"
+  },
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "peerDependencies": {
+    "react": "^17.0.0 || ^18.0.0"
+  },
+  "dependencies": {
+    "@backstage/catalog-model": "^1.10.3",
+    "@backstage/core-components": "^0.18.16",
+    "@backstage/core-plugin-api": "^1.13.0",
+    "@backstage/plugin-catalog-react": "^4.0.0"
+  },
+  "devDependencies": {
+    "@types/react": "^18.3.0",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "react-router-dom": "^6.30.2"
+  }
+}
