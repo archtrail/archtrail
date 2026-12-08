@@ -109,7 +109,7 @@ jobs:
           ! "$RUNNER_TEMP/tools/archtrail" validate does-not-exist
       - name: Refuse a tampered archive
         run: |
-          mkdir "$RUNNER_TEMP/bad" && cp release/* "$RUNNER_TEMP/bad/"
+          mkdir "$RUNNER_TEMP/bad" && cp release/*.tar.gz release/SHA256SUMS "$RUNNER_TEMP/bad/"
           echo tampered >> "$RUNNER_TEMP/bad/"*.tar.gz
           (cd "$RUNNER_TEMP/bad" && python3 -m http.server 8766 >/dev/null 2>&1 &)
           sleep 1
