@@ -1,7 +1,7 @@
 ---
 
 title: Rendering
-description: Renderers for PlantUML and Mermaid, includes, and the render cache
+description: Renderers for PlantUML, Mermaid and D2, includes, and the render cache
 order: 14
 ---
 
@@ -33,6 +33,15 @@ There is no default server, and the public servers at `kroki.io` and `plantuml.c
 - next to a jar, a headless browser: `$ARCHTRAIL_BROWSER`, else Chrome or Edge installed on the machine, else Chrome Headless Shell, downloaded once to `~/.cache/archtrail/browsers`.
 
 A PlantUML server cannot render Mermaid; `--no-mermaid` skips the check.
+
+## D2
+
+**D2** is rendered at build time too, next to whichever renderer PlantUML uses:
+
+- next to `--kroki`, the Kroki server;
+- otherwise the local [`d2`](https://d2lang.com) executable: `$ARCHTRAIL_D2`, else `d2` on the PATH. Icons stay links (`--bundle=false`), so rendering makes no network request.
+
+Without `d2`, D2 pages show their source and an error, `build` exits with 1, and `validate` warns once that D2 syntax was not checked. The Docker image includes D2.
 
 ## Includes
 

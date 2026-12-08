@@ -1,11 +1,11 @@
 ---
 
 title: Supported syntax
-description: What archtrail reads from PlantUML, Mermaid, draw.io and Structurizr DSL to build its model
+description: What archtrail reads from PlantUML, Mermaid, draw.io, Structurizr DSL and D2 to build its model
 order: 33
 ---
 
-archtrail renders any diagram that Mermaid or PlantUML can render, draw.io diagrams and Structurizr DSL views. On top of that, it reads a **subset** of each language to build a model: the elements in a diagram (services, databases, people) and the relations between them. The model is what lets archtrail answer "where does `Payment Service` appear?" across all your diagrams.
+archtrail renders any diagram that Mermaid or PlantUML can render, draw.io diagrams, Structurizr DSL views and D2 diagrams. On top of that, it reads a **subset** of each language to build a model: the elements in a diagram (services, databases, people) and the relations between them. The model is what lets archtrail answer "where does `Payment Service` appear?" across all your diagrams.
 
 This page is the specification of that subset. Every rule links to a fixture: a diagram and the model archtrail extracts from it, checked by the test suite. If the code and this page disagree, the fixture is right and this page is a bug.
 
@@ -15,6 +15,7 @@ This page is the specification of that subset. Every rule links to a fixture: a 
 - [PlantUML](#plantuml): [component and deployment](#component-and-deployment), [sequence](#sequence), [C4-PlantUML](#c4-plantuml)
 - [draw.io](#drawio): [files](#files), [shapes](#shapes), [arrows](#arrows), [containers](#containers)
 - [Structurizr DSL](#structurizr-dsl): [views](#views), [elements](#elements), [relationships](#relationships)
+- [D2](#d2): [shapes](#shapes-1), [connections](#connections), [containers](#containers-1)
 - [Known limitations](#known-limitations)
 
 ## What the model contains
@@ -292,6 +293,45 @@ Fixtures: [relationships](https://github.com/archtrail/archtrail/blob/main/packa
 Styles other than shapes, properties, perspectives, URLs, documentation, decisions, deployment environments and themes are ignored. `!const` values are substituted. Reported as skipped: `!include` (the included file is not read), `include`/`exclude` expressions (`element.tag==X`, `a->b`), relationships to identifiers that do not exist, and statements archtrail does not know. A workspace that is not one (no `workspace {`, unbalanced braces, `workspace extends`) is an error.
 
 Fixture: [skipped](https://github.com/archtrail/archtrail/blob/main/packages/core/test/fixtures/model/structurizr/skipped.dsl).
+
+## D2
+
+[D2](https://d2lang.com) diagrams are `.d2` files and ` ```d2 ` blocks in Markdown. archtrail renders them at build time (see [rendering](../guides/rendering.md#d2)) and reads their shapes and connections.
+
+### Shapes
+
+Every shape is an element: `api`, `api: Orders API`, `"my service"`, and a key path (`cloud.api`) declares the containers on the way. Its label is the label written after `:` or in `label:`, else its key; its id in the diagram is the key path, its alias. Several statements may share a line, separated by `;`. The kind comes from `shape`, set inline (`db.shape: cylinder`) or in the shape's block (`db: { shape: cylinder }`):
+
+| `shape`                                | Kind       |
+| -------------------------------------- | ---------- |
+| `person`, `c4_person`                  | `person`   |
+| `cylinder`, `stored_data`, `sql_table` | `database` |
+| `queue`                                | `queue`    |
+| `cloud`                                | `system`   |
+| `package`                              | `boundary` |
+| any other                              | `element`  |
+
+A block string label (`|md # Orders|`) counts by its first line, without the Markdown heading marks.
+
+Fixture: [shapes](https://github.com/archtrail/archtrail/blob/main/packages/core/test/fixtures/model/d2/shapes.d2).
+
+### Connections
+
+`a -> b: label` is a relation from `a` to `b`, and so are `a -- b` and `a <-> b`; `a <- b` points from `b` to `a`. A chain (`a -> b -> c: label`) is a relation per arrow, each with the label. A `label` in the connection's block sets the label; `style` and arrowheads are ignored, and so are references to connections (`(a -> b)[0].style.stroke: red`).
+
+Fixture: [connections](https://github.com/archtrail/archtrail/blob/main/packages/core/test/fixtures/model/d2/connections.d2).
+
+### Containers
+
+A shape with shapes inside (`shop: { web; api }`, or `shop.web`) is their parent and becomes a `boundary`, unless its `shape` gives another kind. Inside a container, keys are relative to it and `_` is its parent: `api -> _.psp` connects to `psp` outside. The columns of a `sql_table` and the members of a `class` are fields, not shapes: a connection to a column belongs to its table.
+
+Fixtures: [containers](https://github.com/archtrail/archtrail/blob/main/packages/core/test/fixtures/model/d2/containers.d2), [tables](https://github.com/archtrail/archtrail/blob/main/packages/core/test/fixtures/model/d2/tables.d2).
+
+### Ignored and skipped
+
+Styles, `vars`, `classes`, globs (`*.style…`), `direction`, icons, tooltips, links and the boards in `layers`, `scenarios` and `steps` are ignored: the model is the root board's. Comments (`#`) and block comments (`"""`) are skipped. Imports (`...@file`, `x: @file`) are reported as skipped: the imported file is not read.
+
+Fixture: [skipped](https://github.com/archtrail/archtrail/blob/main/packages/core/test/fixtures/model/d2/skipped.d2).
 
 ## Known limitations
 

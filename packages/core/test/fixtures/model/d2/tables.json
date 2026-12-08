@@ -1,0 +1,27 @@
+{
+  "supported": true,
+  "model": {
+    "elements": [
+      {
+        "key": "users",
+        "label": "users",
+        "kind": "database",
+        "line": 1
+      },
+      {
+        "key": "orders",
+        "label": "orders",
+        "kind": "database",
+        "line": 6
+      }
+    ],
+    "relations": [
+      {
+        "from": "orders",
+        "to": "users",
+        "line": 11
+      }
+    ],
+    "skipped": []
+  }
+}

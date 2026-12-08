@@ -134,6 +134,7 @@ export async function serveCommand(
         ...(config?.title !== undefined && { title: config.title }),
         ...(config?.theme?.color !== undefined && { themeColor: config.theme.color }),
         ...(plantuml && { plantuml }),
+        d2: project.d2,
         ...(history && { history: history.versions }),
       });
       for (const error of result.errors) io.stderr(`error: ${error.path}: ${error.message}`);

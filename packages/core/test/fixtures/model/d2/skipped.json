@@ -1,0 +1,34 @@
+{
+  "supported": true,
+  "model": {
+    "elements": [
+      {
+        "key": "api",
+        "label": "API",
+        "alias": "api",
+        "kind": "element",
+        "line": 10
+      },
+      {
+        "key": "notes",
+        "label": "Notes",
+        "alias": "notes",
+        "kind": "element",
+        "line": 12
+      }
+    ],
+    "relations": [
+      {
+        "from": "api",
+        "to": "notes",
+        "line": 24
+      }
+    ],
+    "skipped": [
+      {
+        "line": 9,
+        "text": "...@shared.d2"
+      }
+    ]
+  }
+}

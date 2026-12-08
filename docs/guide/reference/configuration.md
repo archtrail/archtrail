@@ -93,6 +93,7 @@ The config file is YAML or JSON on purpose: any project can use it, whatever its
 | `KROKI_URL`                    | build, serve, validate, diff | Kroki server                                                                            |
 | `ARCHTRAIL_BROWSER`            | validate, diff               | Browser that renders Mermaid at build time                                              |
 | `ARCHTRAIL_BROWSER_NO_SANDBOX` | validate, diff               | `1` runs that browser without its sandbox, as containers need (set in the Docker image) |
+| `ARCHTRAIL_D2`                 | build, serve, validate, diff | The `d2` executable (default: `d2` on the PATH)                                         |
 | `ARCHTRAIL_WEBHOOK_URL`        | notify, hub build            | Where to send webhook events                                                            |
 | `ARCHTRAIL_WEBHOOK_SECRET`     | notify, hub build            | Signs webhook events                                                                    |
 | `ARCHTRAIL_HUB_TOKEN`          | hub build                    | Token that can read the hub's repositories                                              |

@@ -1,0 +1,11 @@
+users: {
+  shape: sql_table
+  id: int {constraint: primary_key}
+  email: string
+}
+orders: {
+  shape: sql_table
+  id: int
+  user_id: int {constraint: foreign_key}
+}
+orders.user_id -> users.id

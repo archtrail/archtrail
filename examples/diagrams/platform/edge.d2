@@ -1,0 +1,25 @@
+# How a request reaches the platform.
+direction: right
+
+customer: Customer {
+  shape: person
+}
+cdn: CDN
+edge: Edge {
+  lb: Load Balancer
+  waf: Web Application Firewall
+  waf -> lb: filtered traffic
+}
+platform: Commerce Platform {
+  web: Web App
+  orders: Order Service
+  web -> orders: places orders
+}
+logs: Access Logs {
+  shape: cylinder
+}
+
+customer -> cdn: HTTPS
+cdn -> edge.waf: cache misses
+edge.lb -> platform.web
+edge.waf -> logs: writes

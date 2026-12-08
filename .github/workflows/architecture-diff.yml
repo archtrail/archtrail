@@ -17,6 +17,8 @@ env:
   # Same version as the Dockerfile; see there why not 1.2026.x.
   PLANTUML_VERSION: "1.2025.10"
   PLANTUML_SHA256: 4a01ea09b317180fb8e7eef712dfdca725409d2ee1919e4b5adfe9d8362b6fe5
+  D2_VERSION: 0.10.1
+  D2_SHA256: 4a1660ec19c85ff359e7345524f4707bd9884fd891daeea656f5ff8640956403 # linux-amd64
 
 jobs:
   diff:
@@ -47,6 +49,14 @@ jobs:
             "https://github.com/plantuml/plantuml/releases/download/v${PLANTUML_VERSION}/plantuml-${PLANTUML_VERSION}.jar"
           echo "$PLANTUML_SHA256  $RUNNER_TEMP/plantuml.jar" | sha256sum -c -
           echo "PLANTUML_JAR=$RUNNER_TEMP/plantuml.jar" >> "$GITHUB_ENV"
+
+      - name: Install D2
+        run: |
+          curl -sSfL -o "$RUNNER_TEMP/d2.tar.gz" \
+            "https://github.com/terrastruct/d2/releases/download/v${D2_VERSION}/d2-v${D2_VERSION}-linux-amd64.tar.gz"
+          echo "$D2_SHA256  $RUNNER_TEMP/d2.tar.gz" | sha256sum -c -
+          mkdir "$RUNNER_TEMP/d2" && tar -xzf "$RUNNER_TEMP/d2.tar.gz" -C "$RUNNER_TEMP/d2"
+          dirname "$(find "$RUNNER_TEMP/d2" -type f -name d2 -path '*/bin/*' | head -n 1)" >> "$GITHUB_PATH"
 
       - run: pnpm install --frozen-lockfile && pnpm build
 

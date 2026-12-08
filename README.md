@@ -31,7 +31,7 @@
 
 archtrail brings architecture into code review. Change a diagram in a pull request and everyone sees what changed in the architecture, who changed it and why, in the same place they review the code.
 
-You keep writing diagrams the way you already do: PlantUML, Mermaid, draw.io or Structurizr DSL, in files next to your code. archtrail finds them, renders them and publishes them as a website your whole team can browse, every diagram on its own page, searchable, with its complete history from git. Architecture documentation is reviewed and versioned like code instead of going stale in a wiki.
+You keep writing diagrams the way you already do: PlantUML, Mermaid, D2, draw.io or Structurizr DSL, in files next to your code. archtrail finds them, renders them and publishes them as a website your whole team can browse, every diagram on its own page, searchable, with its complete history from git. Architecture documentation is reviewed and versioned like code instead of going stale in a wiki.
 
 <p align="center">
   <a href="https://archtrail.github.io/archtrail/demo/">
@@ -211,15 +211,16 @@ All options are in the [configuration reference](https://archtrail.github.io/arc
 
 ## Supported diagrams
 
-| File                        | Format                                                     | Rendered                      |
-| --------------------------- | ---------------------------------------------------------- | ----------------------------- |
-| `.mmd`, `.mermaid`          | Mermaid                                                    | in the browser                |
-| `.puml`, `.plantuml`, `.pu` | PlantUML                                                   | at build time, see below      |
-| `.md`                       | every ` ```mermaid `, ` ```plantuml ` or ` ```puml ` block | as the block's format         |
-| `.drawio.svg`, `.drawio`    | draw.io                                                    | at build time, built in       |
-| `.dsl`                      | Structurizr DSL, one diagram per view                      | at build time, as C4-PlantUML |
+| File                        | Format                                                                | Rendered                          |
+| --------------------------- | --------------------------------------------------------------------- | --------------------------------- |
+| `.mmd`, `.mermaid`          | Mermaid                                                               | in the browser                    |
+| `.puml`, `.plantuml`, `.pu` | PlantUML                                                              | at build time, see below          |
+| `.md`                       | every ` ```mermaid `, ` ```plantuml `, ` ```puml ` or ` ```d2 ` block | as the block's format             |
+| `.drawio.svg`, `.drawio`    | draw.io                                                               | at build time, built in           |
+| `.d2`                       | D2                                                                    | at build time, with `d2` or Kroki |
+| `.dsl`                      | Structurizr DSL, one diagram per view                                 | at build time, as C4-PlantUML     |
 
-Any diagram renders. archtrail also reads a subset of each language (Mermaid flowcharts and sequence diagrams; PlantUML component, deployment and sequence diagrams and C4-PlantUML; the shapes and arrows of draw.io diagrams; the model and views of Structurizr workspaces) to know which elements and relations a diagram contains. The subset is specified in [supported syntax](https://archtrail.github.io/archtrail/p/reference-supported-syntax.html).
+Any diagram renders. archtrail also reads a subset of each language (Mermaid flowcharts and sequence diagrams; PlantUML component, deployment and sequence diagrams and C4-PlantUML; the shapes and arrows of draw.io diagrams; the model and views of Structurizr workspaces; D2 shapes and connections) to know which elements and relations a diagram contains. The subset is specified in [supported syntax](https://archtrail.github.io/archtrail/p/reference-supported-syntax.html).
 
 PlantUML is rendered by a `plantuml.jar` on your machine, or by a [Kroki](https://kroki.io) or PlantUML server **you** run. Kroki needs no Java where the site is built: `docker run -p 8000:8000 yuzutech/kroki`. archtrail has no default server and refuses the public ones (`kroki.io`, `plantuml.com`) unless you pass `--allow-public-server`, because your architecture would leave your network. Without a renderer, PlantUML pages show their source with a note that rendering is not configured, and `build` exits with an error. The [rendering guide](https://archtrail.github.io/archtrail/p/guides-rendering.html) has the details.
 
