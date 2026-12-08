@@ -31,7 +31,7 @@ What archtrail adds is the review: what a pull request changed in the architectu
 
 [Backstage](https://backstage.io) is a developer portal: a catalog of services, their owners and their documentation, with a large plugin ecosystem, run as a server by a platform team.
 
-archtrail is not a portal. It is static files from the diagrams in each repository, and it reads Backstage where it exists: a `catalog-info.yaml` at the root of a repository gives the system's name, owner, domain and dependencies ([ownership](guides/ownership.md#backstage)). The two fit together: Backstage knows which services exist and who owns them; archtrail knows what the diagrams say about them and how that changed in each pull request. A Backstage plugin that reads `architecture.json` is on the roadmap.
+archtrail is not a portal. It is static files from the diagrams in each repository, and it reads Backstage where it exists: a `catalog-info.yaml` at the root of a repository gives the system's name, owner, domain and dependencies ([ownership](guides/ownership.md#backstage)). The two fit together: Backstage knows which services exist and who owns them; archtrail knows what the diagrams say about them and how that changed in each pull request. A [Backstage plugin](https://github.com/archtrail/archtrail/tree/main/packages/backstage) shows what the diagrams say about each entity, from `architecture.json`; it is not on npm yet.
 
 ## Kroki and PlantUML servers
 
