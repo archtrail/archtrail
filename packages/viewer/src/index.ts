@@ -37,5 +37,6 @@ export {
   buildSite,
   type RenderError,
 } from './site.js';
+export { structurizrRenderer } from './structurizr.js';
 export { type MarkSvgOptions, type MarkSvgResult, markSvg } from './svg-diff.js';
 export { CONTENT_SECURITY_POLICY } from './templates.js';

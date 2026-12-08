@@ -1,0 +1,70 @@
+{
+  "supported": true,
+  "model": {
+    "elements": [
+      {
+        "key": "app",
+        "label": "App",
+        "alias": "app",
+        "kind": "system",
+        "line": 3
+      },
+      {
+        "key": "web",
+        "label": "Web",
+        "alias": "web",
+        "kind": "container",
+        "line": 4,
+        "parent": "app"
+      },
+      {
+        "key": "store",
+        "label": "Store",
+        "alias": "store",
+        "kind": "database",
+        "technology": "PostgreSQL",
+        "line": 5,
+        "parent": "app"
+      },
+      {
+        "key": "events",
+        "label": "Events",
+        "alias": "events",
+        "kind": "queue",
+        "technology": "Kafka",
+        "line": 6,
+        "parent": "app"
+      },
+      {
+        "key": "cache",
+        "label": "Cache",
+        "alias": "cache",
+        "kind": "database",
+        "technology": "Redis",
+        "line": 7,
+        "parent": "app"
+      }
+    ],
+    "relations": [
+      {
+        "from": "web",
+        "to": "store",
+        "label": "Reads",
+        "line": 8
+      },
+      {
+        "from": "web",
+        "to": "events",
+        "label": "Publishes to",
+        "line": 9
+      },
+      {
+        "from": "web",
+        "to": "cache",
+        "label": "Caches in",
+        "line": 10
+      }
+    ],
+    "skipped": []
+  }
+}

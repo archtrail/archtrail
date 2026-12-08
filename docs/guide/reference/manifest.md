@@ -30,7 +30,7 @@ The [JSON Schema](https://raw.githubusercontent.com/archtrail/archtrail/main/pac
 | ------------------------- | --------------------------------------------------------------------------------------------------------- |
 | `id`                      | Stable id, from the path: `payments/checkout.md` → `payments-checkout`                                    |
 | `title`                   | The diagram's title                                                                                       |
-| `format`                  | `plantuml`, `mermaid` or `drawio`; an open list, see [compatibility](#compatibility)                      |
+| `format`                  | `plantuml`, `mermaid`, `drawio` or `structurizr`; an open list, see [compatibility](#compatibility)       |
 | `path`                    | Source file, relative to the diagrams directory                                                           |
 | `category`                | First directory under the diagrams directory, or `general`                                                |
 | `page`                    | The diagram's page, relative to the manifest                                                              |
@@ -53,7 +53,7 @@ An element has a `key` (its normalized name, see [how diagrams link up](../guide
 **What a release may change without raising `schemaVersion`:**
 
 - add an optional field, anywhere;
-- add a value to an open list: `format` (draw.io, D2 and Structurizr are planned), element `kind`, and the webhook `event` name.
+- add a value to an open list: `format` (D2 is planned), element `kind`, and the webhook `event` name.
 
 **What it never does within version 1:** remove or rename a field, change its type or meaning, make an optional field required, add a value to a closed list (a model's `supported`, a diagram's change `status` in events), or refuse fields it does not know.
 

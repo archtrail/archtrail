@@ -1,6 +1,6 @@
 import { join } from 'node:path';
 import { type DiagramSource, type ValidationIssue, validateDiagrams } from '@archtrail/core';
-import type { DiagramRenderer } from '@archtrail/viewer';
+import { type DiagramRenderer, structurizrRenderer } from '@archtrail/viewer';
 import { annotation, issueTable, workspacePath, writeJobSummary } from './github.js';
 import { type CliIo, UsageError } from './io.js';
 import {
@@ -80,6 +80,9 @@ export async function validateCommand(args: string[], io: CliIo): Promise<number
     }),
   ];
   let rendered = plantuml ? await renderAll(diagrams, issues, plantuml, 'plantuml') : 0;
+  if (plantuml) {
+    rendered += await renderAll(diagrams, issues, structurizrRenderer(plantuml), 'structurizr');
+  }
   if (mermaid && values.mermaid !== false) {
     try {
       rendered += await renderAll(diagrams, issues, mermaid, 'mermaid');
@@ -87,7 +90,10 @@ export async function validateCommand(args: string[], io: CliIo): Promise<number
       await mermaid.close?.();
     }
   }
-  if (!plantuml && diagrams.some((diagram) => diagram.format === 'plantuml')) {
+  if (
+    !plantuml &&
+    diagrams.some((diagram) => diagram.format === 'plantuml' || diagram.format === 'structurizr')
+  ) {
     io.stderr(`warning: ${PLANTUML_SKIPPED} PlantUML syntax was not checked.`);
   }
 

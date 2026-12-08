@@ -1,0 +1,70 @@
+{
+  "supported": true,
+  "model": {
+    "elements": [
+      {
+        "key": "user",
+        "label": "User",
+        "alias": "user",
+        "kind": "person",
+        "line": 3
+      },
+      {
+        "key": "crm",
+        "label": "CRM",
+        "alias": "crm",
+        "kind": "system",
+        "line": 4
+      },
+      {
+        "key": "mail-server",
+        "label": "Mail Server",
+        "alias": "mail",
+        "kind": "system",
+        "line": 7
+      },
+      {
+        "key": "billing",
+        "label": "Billing",
+        "alias": "billing",
+        "kind": "system",
+        "line": 10
+      }
+    ],
+    "relations": [
+      {
+        "from": "crm",
+        "to": "mail-server",
+        "label": "Sends e-mail using",
+        "technology": "SMTP",
+        "line": 5
+      },
+      {
+        "from": "user",
+        "to": "crm",
+        "label": "Manages customers in",
+        "technology": "HTTPS",
+        "line": 8
+      },
+      {
+        "from": "crm",
+        "to": "billing",
+        "label": "Syncs accounts with",
+        "technology": "REST",
+        "line": 9
+      },
+      {
+        "from": "billing",
+        "to": "mail-server",
+        "label": "Sends invoices using",
+        "line": 11
+      }
+    ],
+    "skipped": [
+      {
+        "line": 15,
+        "text": "user -> nowhere \"Is not declared\""
+      }
+    ]
+  }
+}

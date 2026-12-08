@@ -1,6 +1,7 @@
 import { posix } from 'node:path';
 import { drawioPages } from './drawio.js';
 import { splitFrontmatter } from './metadata.js';
+import { structurizrViews } from './structurizr.js';
 import type { DiagramFormat, DiagramSource } from './types.js';
 
 type SourceKind = DiagramFormat | 'markdown';
@@ -14,6 +15,7 @@ const EXTENSION_KINDS: Readonly<Record<string, SourceKind>> = {
   '.md': 'markdown',
   '.drawio': 'drawio',
   '.drawio.svg': 'drawio',
+  '.dsl': 'structurizr',
 };
 
 const FENCE_LANGUAGES: Readonly<Record<string, DiagramFormat>> = {
@@ -62,6 +64,10 @@ export function parseDiagramFile(path: string, content: string): DiagramSource[]
 
   if (kind === 'drawio') {
     return drawioDiagrams(text, ext, { id: baseId, title: fileTitle, path: relPath, category });
+  }
+
+  if (kind === 'structurizr') {
+    return structurizrDiagrams(text, { id: baseId, title: fileTitle, path: relPath, category });
   }
 
   if (kind !== 'markdown') {
@@ -127,6 +133,56 @@ function drawioDiagrams(
     code: page.xml,
     line: page.line ?? 1,
   }));
+}
+
+/**
+ * A Structurizr workspace gives one diagram per view (system landscape, system context,
+ * container, component, dynamic), titled with the view's title. Each diagram's code is
+ * the whole workspace with the other views' lines left blank, so it draws one view and
+ * its lines are the file's. The first view keeps the file's id; the others add their
+ * key, or their position when they have none. A workspace without views is one diagram
+ * of the whole model; one that cannot be read is kept whole for validation to report.
+ */
+function structurizrDiagrams(
+  text: string,
+  file: { id: string; title: string; path: string; category: string },
+): DiagramSource[] {
+  const base = { path: file.path, category: file.category, format: 'structurizr' as const };
+  const lines = text.split('\n');
+  const whole = [
+    {
+      ...base,
+      id: file.id,
+      title: file.title,
+      code: text.trim(),
+      line: firstContentLine(lines, 1),
+    },
+  ];
+  let views: ReturnType<typeof structurizrViews>;
+  try {
+    views = structurizrViews(text);
+  } catch {
+    return whole;
+  }
+  if (views.length === 0) return whole;
+  const used = new Set<string>();
+  return views.map((view, index) => {
+    const code = lines.map((line, i) =>
+      views.some((other) => other !== view && i + 1 >= other.start && i + 1 <= other.end)
+        ? ''
+        : line,
+    );
+    let id = index === 0 ? file.id : `${file.id}-${view.key ? toId(view.key) : index + 1}`;
+    if (used.has(id)) id = `${file.id}-${index + 1}`;
+    used.add(id);
+    return {
+      ...base,
+      id,
+      title: view.title,
+      code: code.join('\n').trim(),
+      line: firstContentLine(code, 1),
+    };
+  });
 }
 
 /** Line number of the first non-blank line in `lines`, where `lines[0]` is line `start`. */
@@ -223,7 +279,7 @@ function uniqueHeading(heading: string | undefined, uses: Map<string, number>): 
 }
 
 function titleFromCode(format: DiagramFormat, code: string): string | undefined {
-  if (format === 'drawio') return undefined;
+  if (format === 'drawio' || format === 'structurizr') return undefined;
   return format === 'mermaid' ? mermaidTitle(code) : plantumlTitle(code);
 }
 
