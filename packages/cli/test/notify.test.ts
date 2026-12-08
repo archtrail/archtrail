@@ -158,3 +158,63 @@ describe('notify', () => {
     ).toBe(2);
   });
 });
+
+describe('notify --to', () => {
+  it('posts a Slack message that mentions the mapped owners, and needs its URL', async () => {
+    await write(
+      'archtrail.config.yml',
+      'connectors:\n  slack:\n    owners:\n      "@acme/architects": S0ARCH\n',
+    );
+    const args = ['notify', 'architecture.changed', '--to', 'slack', '--from-json', 'diff.json'];
+    expect(await main(args, io())).toBe(1);
+    expect(err.join('\n')).toContain('Set ARCHTRAIL_SLACK_WEBHOOK_URL.');
+
+    const env = { ARCHTRAIL_SLACK_WEBHOOK_URL: url, GITHUB_REPOSITORY: 'acme/shop' };
+    expect(await main([...args, '--pull-request', '12'], io(env))).toBe(0);
+    expect(received).toHaveLength(1);
+    const message = JSON.parse(received[0]?.body ?? '');
+    expect(message.text).toBe('Architecture changed #12 in acme/shop');
+    expect(JSON.stringify(message.blocks)).toContain('shop: 1 element added, 1 relation added');
+    expect(JSON.stringify(message.blocks)).toContain('Owners: <!subteam^S0ARCH>');
+  });
+
+  it('comments on the Jira issues of a merged change, and only of a merged change', async () => {
+    await write('docs/architecture/shop.mmd', 'flowchart LR\n  web[Web] --> api[API]\n');
+    git('add', '-A');
+    git('commit', '-q', '-m', 'PAY-12: drop the database');
+    out = [];
+    await main(['diff', 'HEAD~1..HEAD', '--json'], io());
+    await writeFile(join(cwd, 'merged.json'), out.join('\n'));
+    const env = {
+      ARCHTRAIL_JIRA_URL: url.replace('/hook', ''),
+      ARCHTRAIL_JIRA_EMAIL: 'bot@acme.com',
+      ARCHTRAIL_JIRA_TOKEN: 'token',
+    };
+    const args = (event: string) => ['notify', event, '--to', 'jira', '--from-json', 'merged.json'];
+
+    expect(await main(args('architecture.changed'), io(env))).toBe(0);
+    expect(received).toHaveLength(0);
+
+    expect(await main(args('architecture.merged'), io(env))).toBe(0);
+    expect(received).toHaveLength(1);
+    expect(received[0]?.headers.authorization).toBe(
+      `Basic ${Buffer.from('bot@acme.com:token').toString('base64')}`,
+    );
+    const comment = JSON.parse(received[0]?.body ?? '');
+    expect(comment.body.type).toBe('doc');
+    expect(JSON.stringify(comment.body)).toContain('1 element removed');
+  });
+
+  it('refuses a connector it does not know', async () => {
+    const args = [
+      'notify',
+      'architecture.changed',
+      '--to',
+      'slack,fax',
+      '--from-json',
+      'diff.json',
+    ];
+    await expect(main(args, io())).resolves.toBe(2);
+    expect(err.join('\n')).toContain('Unknown connector "fax"');
+  });
+});

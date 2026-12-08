@@ -375,6 +375,8 @@ function formatLabel(format: string): string {
     plantuml: 'PlantUML',
     mermaid: 'Mermaid',
     drawio: 'draw.io',
+    structurizr: 'Structurizr',
+    d2: 'D2',
   };
   return Object.hasOwn(labels, format) ? (labels[format] as string) : format;
 }

@@ -1,0 +1,108 @@
+{
+  "supported": true,
+  "model": {
+    "elements": [
+      {
+        "key": "web-app",
+        "label": "Web App",
+        "alias": "web",
+        "kind": "element",
+        "line": 1
+      },
+      {
+        "key": "orders-api",
+        "label": "Orders API",
+        "alias": "api",
+        "kind": "element",
+        "line": 2
+      },
+      {
+        "key": "orders-db",
+        "label": "Orders DB",
+        "alias": "db",
+        "kind": "element",
+        "line": 3
+      },
+      {
+        "key": "billing",
+        "label": "billing",
+        "kind": "element",
+        "line": 8
+      },
+      {
+        "key": "logs",
+        "label": "logs",
+        "kind": "element",
+        "line": 9
+      },
+      {
+        "key": "a",
+        "label": "a",
+        "kind": "element",
+        "line": 10
+      },
+      {
+        "key": "b",
+        "label": "b",
+        "kind": "element",
+        "line": 10
+      },
+      {
+        "key": "c",
+        "label": "c",
+        "kind": "element",
+        "line": 10
+      }
+    ],
+    "relations": [
+      {
+        "from": "web-app",
+        "to": "orders-api",
+        "label": "POST /orders",
+        "line": 5
+      },
+      {
+        "from": "orders-api",
+        "to": "orders-db",
+        "label": "writes",
+        "line": 6
+      },
+      {
+        "from": "orders-api",
+        "to": "orders-db",
+        "label": "reads",
+        "line": 7
+      },
+      {
+        "from": "orders-api",
+        "to": "billing",
+        "label": "syncs",
+        "line": 8
+      },
+      {
+        "from": "web-app",
+        "to": "logs",
+        "line": 9
+      },
+      {
+        "from": "a",
+        "to": "b",
+        "label": "chained",
+        "line": 10
+      },
+      {
+        "from": "b",
+        "to": "c",
+        "label": "chained",
+        "line": 10
+      },
+      {
+        "from": "orders-api",
+        "to": "orders-db",
+        "label": "audits",
+        "line": 11
+      }
+    ],
+    "skipped": []
+  }
+}

@@ -131,7 +131,7 @@ export interface KrokiOptions {
   /** Base URL of a Kroki server, e.g. `http://localhost:8000`. */
   serverUrl: string;
   /** Which diagram language the renderer takes. @defaultValue `'plantuml'` */
-  diagramType?: 'plantuml' | 'mermaid';
+  diagramType?: 'plantuml' | 'mermaid' | 'd2';
   /** Override for tests. @defaultValue global `fetch` */
   fetch?: typeof fetch;
   /** Abort a request after this many milliseconds. @defaultValue `60000` */

@@ -9,6 +9,7 @@ export {
   readCodeOwners,
   repoRelative,
 } from './codeowners.js';
+export { extractD2Model } from './d2.js';
 export {
   DEFAULT_DECISION_DIRS,
   type Decision,
@@ -125,6 +126,23 @@ export {
   type RelationOccurrence,
 } from './project-model.js';
 export { type RepositoryInfo, readRepositoryInfo, toWebUrl } from './repository.js';
+export {
+  extractStructurizrModel,
+  parseStructurizr,
+  resolveStructurizrView,
+  type StructurizrElement,
+  type StructurizrElementType,
+  type StructurizrRelationship,
+  StructurizrSyntaxError,
+  type StructurizrView,
+  type StructurizrViewContent,
+  type StructurizrViewType,
+  type StructurizrWorkspace,
+  structurizrKind,
+  structurizrToPlantuml,
+  structurizrViews,
+  structurizrViewTitle,
+} from './structurizr.js';
 export {
   BACKSTAGE_FILES,
   parseBackstageCatalog,

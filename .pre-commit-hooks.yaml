@@ -17,7 +17,7 @@
   language: system
   pass_filenames: false
   require_serial: true
-  files: &diagrams '\.(puml|plantuml|pu|mmd|mermaid|md|drawio|drawio\.svg)$|(^|/)(architecture|archtrail\.config)\.(ya?ml|json)$'
+  files: &diagrams '\.(puml|plantuml|pu|mmd|mermaid|md|drawio|drawio\.svg|dsl|d2)$|(^|/)(architecture|archtrail\.config)\.(ya?ml|json)$'
 
 - id: archtrail-validate-docker
   name: archtrail validate (Docker)

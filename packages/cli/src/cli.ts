@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { BUILD_HELP, buildCommand } from './build.js';
 import { DIFF_HELP, diffCommand } from './diff.js';
+import { GITLAB_HELP, gitlabCommand } from './gitlab.js';
 import { HUB_HELP, hubCommand } from './hub.js';
 import { INIT_HELP, initCommand } from './init.js';
 import { type CliIo, UsageError } from './io.js';
@@ -21,6 +22,7 @@ Commands:
   report [range] Audit trail: every change per diagram, with pull requests and approvals
   notify <event> Send a webhook event (architecture.changed, …) to any automation tool
   hub build      Build one site for many repositories: systems, dependencies, owners
+  gitlab comment Comment on a GitLab merge request with its architecture changes
   mcp [dir]      Answer AI coding agents' questions about the architecture (MCP server)
 
 Options:
@@ -40,6 +42,7 @@ const COMMANDS: Record<string, { run: Command; help: string }> = {
   report: { run: reportCommand, help: REPORT_HELP },
   notify: { run: (args, io) => notifyCommand(args, io, version()), help: NOTIFY_HELP },
   hub: { run: (args, io) => hubCommand(args, io, version()), help: HUB_HELP },
+  gitlab: { run: (args, io) => gitlabCommand(args, io, version()), help: GITLAB_HELP },
   mcp: { run: (args, io) => mcpCommand(args, io, version()), help: MCP_HELP },
 };
 

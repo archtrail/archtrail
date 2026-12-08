@@ -1,0 +1,41 @@
+# archtrail for GitLab CI: on every merge request, one note that says what changed in the
+# architecture, with before and after images of each changed diagram, updated on every
+# push. Include it from your .gitlab-ci.yml, pinned to a release:
+#
+#   include:
+#     - remote: https://raw.githubusercontent.com/archtrail/archtrail/vX.Y.Z/ci/gitlab/archtrail.gitlab-ci.yml
+#
+# Then add ARCHTRAIL_GITLAB_TOKEN (Settings > CI/CD > Variables, masked): a project
+# access token with the api scope and the Developer role. Guide:
+# https://archtrail.github.io/archtrail/p/guides-gitlab.html
+
+variables:
+  # The image tag: a release (0.7.0), a minor (0.7) or a major (0).
+  ARCHTRAIL_VERSION: "0"
+  # Extra options for `archtrail gitlab comment`, such as "--strict" or "--to slack".
+  ARCHTRAIL_COMMENT_OPTIONS: ""
+
+archtrail-comment:
+  stage: test
+  image:
+    name: ghcr.io/archtrail/archtrail:${ARCHTRAIL_VERSION}
+    entrypoint: [""]
+  variables:
+    GIT_DEPTH: "0" # the merge request's base commit is needed
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+  script:
+    - archtrail gitlab comment $ARCHTRAIL_COMMENT_OPTIONS
+  # A note that cannot be written must not block the merge request.
+  allow_failure: true
+
+archtrail-validate:
+  stage: test
+  image:
+    name: ghcr.io/archtrail/archtrail:${ARCHTRAIL_VERSION}
+    entrypoint: [""]
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+  script:
+    - archtrail validate --strict

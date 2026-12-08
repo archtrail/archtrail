@@ -65,6 +65,7 @@ export async function buildCommand(args: string[], io: CliIo): Promise<number> {
     identity,
     system,
     plantuml,
+    d2,
     cacheDir,
     decisions,
     pages,
@@ -95,6 +96,7 @@ export async function buildCommand(args: string[], io: CliIo): Promise<number> {
     ...(title !== undefined && { title }),
     ...(themeColor !== undefined && { themeColor }),
     ...(plantuml && { plantuml }),
+    d2,
     ...(history && { history: history.versions }),
   });
 
@@ -105,7 +107,10 @@ export async function buildCommand(args: string[], io: CliIo): Promise<number> {
     io.stdout(`PlantUML: ${misses} rendered, ${hits} from the cache in ${cacheDir}`);
     await pruneRenderCache(cacheDir);
   }
-  if (!plantuml && diagrams.some((diagram) => diagram.format === 'plantuml')) {
+  if (
+    !plantuml &&
+    diagrams.some((diagram) => diagram.format === 'plantuml' || diagram.format === 'structurizr')
+  ) {
     io.stderr(`warning: ${PLANTUML_SKIPPED}`);
   }
   for (const error of result.errors) io.stderr(`error: ${error.path}: ${error.message}`);
@@ -160,6 +165,15 @@ function buildSummary(
         ? String(count('plantuml'))
         : `${count('plantuml')} (not rendered)`,
     ],
+    ...(count('structurizr') > 0
+      ? [
+          [
+            'Structurizr views',
+            plantuml ? String(count('structurizr')) : `${count('structurizr')} (not rendered)`,
+          ] as [string, string],
+        ]
+      : []),
+    ...(count('d2') > 0 ? [['D2', String(count('d2'))] as [string, string]] : []),
     ...(count('drawio') > 0 ? [['draw.io', String(count('drawio'))] as [string, string]] : []),
     ...(history ? [['Versions in history', String(result.versions)]] : []),
     ['Render errors', String(result.errors.length)],

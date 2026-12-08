@@ -7,12 +7,14 @@ order: 10
 
 ## Formats
 
-| File                        | Format                                             | Rendered                                                                                                                                                      |
-| --------------------------- | -------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `.mmd`, `.mermaid`          | Mermaid                                            | in the browser                                                                                                                                                |
-| `.puml`, `.plantuml`, `.pu` | PlantUML                                           | at build time, see [rendering](rendering.md)                                                                                                                  |
-| `.md`                       | every `mermaid`, `plantuml` or `puml` fenced block | as the block's format                                                                                                                                         |
-| `.drawio.svg`, `.drawio`    | draw.io, one diagram per page of a `.drawio`       | at build time, with nothing to install: a `.drawio.svg` as drawn, a `.drawio` as a schematic; see [supported syntax](../reference/supported-syntax.md#drawio) |
+| File                        | Format                                                   | Rendered                                                                                                                                                      |
+| --------------------------- | -------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `.mmd`, `.mermaid`          | Mermaid                                                  | in the browser                                                                                                                                                |
+| `.puml`, `.plantuml`, `.pu` | PlantUML                                                 | at build time, see [rendering](rendering.md)                                                                                                                  |
+| `.md`                       | every `mermaid`, `plantuml`, `puml` or `d2` fenced block | as the block's format                                                                                                                                         |
+| `.drawio.svg`, `.drawio`    | draw.io, one diagram per page of a `.drawio`             | at build time, with nothing to install: a `.drawio.svg` as drawn, a `.drawio` as a schematic; see [supported syntax](../reference/supported-syntax.md#drawio) |
+| `.d2`                       | D2                                                       | at build time, see [rendering](rendering.md#d2) and [supported syntax](../reference/supported-syntax.md#d2)                                                   |
+| `.dsl`                      | Structurizr DSL, one diagram per view                    | at build time, as C4-PlantUML, see [rendering](rendering.md) and [supported syntax](../reference/supported-syntax.md#structurizr-dsl)                         |
 
 archtrail finds every such file under the diagrams directory (`docs/architecture` by default, `source` in the [config file](../reference/configuration.md)). Each subfolder becomes a section of the site. Files and folders matching `ignore` patterns are skipped:
 

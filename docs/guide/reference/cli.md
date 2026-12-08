@@ -173,20 +173,38 @@ archtrail notify <event> [options]
 
 Sends one webhook event as a JSON `POST`. See [webhooks](../guides/webhooks.md) and [webhook events](webhook-events.md).
 
-| Option                        | Description                                                |
-| ----------------------------- | ---------------------------------------------------------- |
-| `--url <url>`                 | Where to send the event (default `$ARCHTRAIL_WEBHOOK_URL`) |
-| `--from-json <file>`          | The diff, saved with `archtrail diff --format json`        |
-| `--report <file>`             | The report, saved with `archtrail report --format json`    |
-| `--pull-request <number>`     | The pull request the diff belongs to                       |
-| `--pull-request-title <text>` | Its title                                                  |
-| `--pull-request-url <url>`    | Its URL                                                    |
-| `--release-tag <tag>`         | The release the report belongs to                          |
-| `--release-url <url>`         | Its URL                                                    |
-| `--dry-run`                   | Print the payload instead of sending it                    |
-| `-c`, `--config <file>`       | Config file, for owners as with `diff`                     |
+| Option                        | Description                                                                                                                  |
+| ----------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| `--url <url>`                 | Where to send the event (default `$ARCHTRAIL_WEBHOOK_URL`)                                                                   |
+| `--to <list>`                 | `webhook` (default), `slack`, `teams`, `jira`, `linear`; see [connectors](../guides/webhooks.md#slack-teams-jira-and-linear) |
+| `--from-json <file>`          | The diff, saved with `archtrail diff --format json`                                                                          |
+| `--report <file>`             | The report, saved with `archtrail report --format json`                                                                      |
+| `--pull-request <number>`     | The pull request the diff belongs to                                                                                         |
+| `--pull-request-title <text>` | Its title                                                                                                                    |
+| `--pull-request-url <url>`    | Its URL                                                                                                                      |
+| `--release-tag <tag>`         | The release the report belongs to                                                                                            |
+| `--release-url <url>`         | Its URL                                                                                                                      |
+| `--dry-run`                   | Print the payload instead of sending it                                                                                      |
+| `-c`, `--config <file>`       | Config file, for owners as with `diff`                                                                                       |
 
 The body is signed when `ARCHTRAIL_WEBHOOK_SECRET` is set, from the environment only.
+
+## archtrail gitlab comment
+
+```text
+archtrail gitlab comment [dir] [options]
+```
+
+Writes or updates archtrail's note on a GitLab merge request: the diff with the target branch, with before and after images uploaded to the project. Runs in a merge request pipeline, from GitLab's predefined variables, with `ARCHTRAIL_GITLAB_TOKEN`. See [GitLab](../guides/gitlab.md).
+
+| Option                  | Description                                                                                   |
+| ----------------------- | --------------------------------------------------------------------------------------------- |
+| `--no-images`           | Comment without images                                                                        |
+| `--strict`              | Apply the strict rules of the config file; exit with 1 when code changed without its diagrams |
+| `--to <list>`           | When the model changed, also send `architecture.changed` to these connectors                  |
+| `-c`, `--config <file>` | Config file                                                                                   |
+
+It also takes the rendering options of `build`.
 
 ## archtrail hub build
 

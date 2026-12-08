@@ -1,0 +1,12 @@
+shop: Online Shop {
+  web: Web App
+  api: Orders API
+  web -> api: calls
+  api -> _.psp: charges
+}
+psp: Payment Provider
+shop.api -> shop.db: reads
+infra: {
+  label: Infrastructure
+  queue: {shape: queue}
+}

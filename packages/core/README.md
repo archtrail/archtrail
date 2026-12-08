@@ -8,10 +8,10 @@ Core library for [archtrail](https://github.com/archtrail/archtrail): discover, 
 import { discoverDiagrams } from '@archtrail/core';
 
 const diagrams = await discoverDiagrams('docs/architecture');
-// [{ id, title, format: 'mermaid' | 'plantuml' | 'drawio', path, category, code }, ...]
+// [{ id, title, format: 'mermaid' | 'plantuml' | 'drawio' | 'structurizr' | 'd2', path, category, code }, ...]
 ```
 
-- Finds `.puml`, `.plantuml`, `.pu`, `.mmd`, `.mermaid`, `.drawio` and `.drawio.svg` files, plus every ` ```mermaid `, ` ```plantuml ` and ` ```puml ` block in Markdown. A `.drawio` file gives one diagram per page.
+- Finds `.puml`, `.plantuml`, `.pu`, `.mmd`, `.mermaid`, `.drawio`, `.drawio.svg`, `.dsl` (Structurizr) and `.d2` files, plus every ` ```mermaid `, ` ```plantuml ` and ` ```puml ` block in Markdown. A `.drawio` file gives one diagram per page, a Structurizr workspace one per view.
 - Titles come from the nearest Markdown heading, the diagram's own title (`title ...`, Mermaid frontmatter, `%% title:`), or the file name.
 - Ids are stable, URL-safe and unique. Output is sorted by path, so it is the same on every machine.
 

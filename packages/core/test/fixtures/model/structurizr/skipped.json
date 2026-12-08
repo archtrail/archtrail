@@ -1,0 +1,29 @@
+{
+  "supported": true,
+  "model": {
+    "elements": [
+      {
+        "key": "acme-portal",
+        "label": "Acme Portal",
+        "alias": "s",
+        "kind": "system",
+        "line": 5
+      }
+    ],
+    "relations": [],
+    "skipped": [
+      {
+        "line": 4,
+        "text": "!include people.dsl"
+      },
+      {
+        "line": 8,
+        "text": "unknownKeyword \"x\""
+      },
+      {
+        "line": 17,
+        "text": "include element.tag==External"
+      }
+    ]
+  }
+}

@@ -4,6 +4,7 @@ import { checkElementNames, type ElementIdentity, EMPTY_IDENTITY } from './ident
 import { blankDirectives } from './mermaid-model.js';
 import type { DiagramModel } from './model.js';
 import { describeFileAccess, plantUmlFileAccess } from './plantuml-includes.js';
+import { parseStructurizr, StructurizrSyntaxError } from './structurizr.js';
 import type { DiagramMetadata, DiagramSource } from './types.js';
 
 /**
@@ -93,6 +94,7 @@ export function validateDiagrams(
 ): ValidationIssue[] {
   const issues: ValidationIssue[] = [];
   const models: { diagram: DiagramSource; model: DiagramModel }[] = [];
+  const skippedSeen = new Set<string>();
   for (const diagram of diagrams) {
     const report = (severity: IssueSeverity, rule: string, message: string) =>
       issues.push({ severity, rule, ...locate(diagram), message });
@@ -129,7 +131,19 @@ export function validateDiagrams(
         });
       }
     } else if (diagram.format === 'mermaid') checkMermaidType(diagram.code, report);
-    else checkDrawio(diagram.code, report);
+    else if (diagram.format === 'structurizr') {
+      const problem = structurizrProblem(diagram.code);
+      if (problem) {
+        issues.push({
+          severity: 'error',
+          rule: 'structurizr',
+          id: diagram.id,
+          path: diagram.path,
+          line: (diagram.line ?? 1) + problem.line - 1,
+          message: problem.message,
+        });
+      }
+    } else if (diagram.format === 'drawio') checkDrawio(diagram.code, report);
     // A diagram with a structural error already has an issue that says more.
     if (issues.slice(before).some((issue) => issue.severity === 'error')) continue;
 
@@ -137,6 +151,10 @@ export function validateDiagrams(
     if (result.supported) {
       models.push({ diagram, model: result.model });
       for (const { line, text } of result.model.skipped) {
+        // The views of one Structurizr workspace share its model: say it once.
+        const seen = `${diagram.path}:${line}`;
+        if (skippedSeen.has(seen)) continue;
+        skippedSeen.add(seen);
         issues.push({
           severity: 'warning',
           rule: 'model-skipped',
@@ -177,6 +195,17 @@ function checkDrawio(code: string, report: Report): void {
   } catch (error) {
     const picture = /^(?:<\?xml[^>]*>\s*)?(?:<!DOCTYPE[^>]*>\s*)?<svg\b/i.test(code);
     report(picture ? 'warning' : 'error', 'drawio', (error as Error).message);
+  }
+}
+
+/** Why a Structurizr workspace cannot be read, if it cannot. */
+function structurizrProblem(code: string): { line: number; message: string } | undefined {
+  try {
+    parseStructurizr(code);
+    return undefined;
+  } catch (error) {
+    if (!(error instanceof StructurizrSyntaxError)) throw error;
+    return { line: error.line, message: error.message.replace(/^line \d+: /, '') };
   }
 }
 
