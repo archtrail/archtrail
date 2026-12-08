@@ -79,6 +79,7 @@ jobs:
 
       - name: Build the sites with the image, as a workflow in any language would
         run: |
+          docker run --rm --entrypoint sh archtrail:test -c 'archtrail --version' # on the PATH, for GitLab CI
           docker run --rm -v "$PWD:/work" -w /work archtrail:test validate --strict
           docker run --rm -v "$PWD:/work" -w /work archtrail:test validate --strict -c examples/archtrail.config.yml
           docker run --rm -v "$PWD:/work" -w /work archtrail:test build -o _site-docker
