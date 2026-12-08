@@ -1,0 +1,31 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <!-- Runs on any newer .NET too, so a machine with only .NET 9 or 10 needs nothing else. -->
+    <RollForward>Major</RollForward>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <AssemblyName>archtrail</AssemblyName>
+    <RootNamespace>Archtrail</RootNamespace>
+
+    <PackAsTool>true</PackAsTool>
+    <ToolCommandName>archtrail</ToolCommandName>
+    <PackageId>archtrail</PackageId>
+    <Version>0.5.0</Version>
+    <Authors>archtrail contributors</Authors>
+    <Description>Architecture diagrams as code, reviewed in every pull request: the archtrail CLI as a .NET tool.</Description>
+    <PackageLicenseExpression>Apache-2.0</PackageLicenseExpression>
+    <PackageProjectUrl>https://archtrail.github.io/archtrail/</PackageProjectUrl>
+    <RepositoryUrl>https://github.com/archtrail/archtrail</RepositoryUrl>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <PackageTags>architecture;diagrams;plantuml;mermaid;c4;documentation</PackageTags>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <None Include="README.md" Pack="true" PackagePath="/" />
+  </ItemGroup>
+
+</Project>

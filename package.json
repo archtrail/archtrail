@@ -19,7 +19,7 @@
     "demo": "pnpm build && node packages/cli/dist/bin.js build -c examples/archtrail.config.yml",
     "validate": "node packages/cli/dist/bin.js validate",
     "changeset": "changeset",
-    "version-packages": "changeset version && node scripts/sync-hook-version.mjs && pnpm install --lockfile-only",
+    "version-packages": "changeset version && node scripts/sync-versions.mjs && pnpm install --lockfile-only",
     "release": "changeset publish",
     "package": "node scripts/package.mjs"
   },

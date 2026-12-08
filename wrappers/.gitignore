@@ -1,0 +1,10 @@
+# Build output of each wrapper
+__pycache__/
+*.egg-info/
+python/build/
+python/dist/
+dotnet/bin/
+dotnet/obj/
+jvm/**/target/
+jvm/gradle-plugin/build/
+jvm/gradle-plugin/.gradle/

@@ -1,0 +1,170 @@
+name: Wrappers
+
+# Builds each native wrapper (wrappers/) and runs it against the Linux archive built from the
+# same commit, served from a local mirror, as a project in that language would run archtrail.
+# Nothing is published.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    paths:
+      - wrappers/**
+      - scripts/package.mjs
+      - scripts/sync-versions.mjs
+      - .github/workflows/wrappers.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: wrappers-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  archive:
+    name: Linux archive
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+      - run: node scripts/package.mjs --targets linux-x64
+      - id: version
+        run: echo "version=$(node -p "require('./packages/cli/package.json').version")" >> "$GITHUB_OUTPUT"
+      - name: The wrappers carry the CLI's version
+        run: |
+          node scripts/sync-versions.mjs
+          git diff --exit-code -- wrappers .pre-commit-hooks.yaml
+      - uses: actions/upload-artifact@v7
+        with:
+          name: release
+          path: release/*
+          if-no-files-found: error
+          retention-days: 1
+
+  python:
+    name: Python (pip)
+    needs: archive
+    runs-on: ubuntu-latest
+    env:
+      ARCHTRAIL_DOWNLOAD_URL: http://127.0.0.1:8765
+      ARCHTRAIL_CACHE: ${{ github.workspace }}/.wrapper-cache
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - uses: actions/download-artifact@v8
+        with:
+          name: release
+          path: release
+      - name: Unit tests
+        working-directory: wrappers/python
+        run: PYTHONPATH=src python -m unittest discover -s tests -v
+      - name: Build the wheel and run it from a clean environment
+        run: |
+          (cd release && python -m http.server 8765 >/dev/null 2>&1 &)
+          sleep 1
+          python -m pip install --quiet build
+          python -m build --outdir dist wrappers/python
+          python -m venv "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/pip" install --quiet dist/*.whl
+          "$RUNNER_TEMP/venv/bin/archtrail" --version | grep -Fx "${{ needs.archive.outputs.version }}"
+          "$RUNNER_TEMP/venv/bin/archtrail" validate examples/diagrams
+          # A failing command passes its exit code through.
+          ! "$RUNNER_TEMP/venv/bin/archtrail" validate does-not-exist
+
+  dotnet:
+    name: .NET tool
+    needs: archive
+    runs-on: ubuntu-latest
+    env:
+      ARCHTRAIL_DOWNLOAD_URL: http://127.0.0.1:8765
+      ARCHTRAIL_CACHE: ${{ github.workspace }}/.wrapper-cache
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 8.0.x
+      - uses: actions/download-artifact@v8
+        with:
+          name: release
+          path: release
+      - name: Pack the tool, install it and run it
+        run: |
+          (cd release && python3 -m http.server 8765 >/dev/null 2>&1 &)
+          sleep 1
+          dotnet pack wrappers/dotnet -c Release -o "$RUNNER_TEMP/nupkg"
+          dotnet tool install archtrail --tool-path "$RUNNER_TEMP/tools" --add-source "$RUNNER_TEMP/nupkg"
+          "$RUNNER_TEMP/tools/archtrail" --version | grep -Fx "${{ needs.archive.outputs.version }}"
+          "$RUNNER_TEMP/tools/archtrail" validate examples/diagrams
+          ! "$RUNNER_TEMP/tools/archtrail" validate does-not-exist
+      - name: Refuse a tampered archive
+        run: |
+          mkdir "$RUNNER_TEMP/bad" && cp release/* "$RUNNER_TEMP/bad/"
+          echo tampered >> "$RUNNER_TEMP/bad/"*.tar.gz
+          (cd "$RUNNER_TEMP/bad" && python3 -m http.server 8766 >/dev/null 2>&1 &)
+          sleep 1
+          ! ARCHTRAIL_DOWNLOAD_URL=http://127.0.0.1:8766 ARCHTRAIL_CACHE="$RUNNER_TEMP/bad-cache" \
+            "$RUNNER_TEMP/tools/archtrail" --version 2> "$RUNNER_TEMP/err.txt"
+          grep -F "checksum mismatch" "$RUNNER_TEMP/err.txt"
+
+  jvm:
+    name: Maven and Gradle plugins
+    needs: archive
+    runs-on: ubuntu-latest
+    env:
+      ARCHTRAIL_DOWNLOAD_URL: http://127.0.0.1:8765
+      ARCHTRAIL_CACHE: ${{ github.workspace }}/.wrapper-cache
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 17
+          cache: maven
+      - uses: gradle/actions/setup-gradle@v6
+        with:
+          gradle-version: 9.9.3
+      - uses: actions/download-artifact@v8
+        with:
+          name: release
+          path: release
+      - name: Build the launcher and the Maven plugin, with their tests
+        run: mvn -B -ntp -f wrappers/jvm/pom.xml install
+      - name: Run the Maven plugin in a project
+        run: |
+          (cd release && python3 -m http.server 8765 >/dev/null 2>&1 &)
+          sleep 1
+          version="${{ needs.archive.outputs.version }}"
+          mvn -B -ntp "io.github.archtrail:archtrail-maven-plugin:$version:run" -Darchtrail.args=--version
+          mvn -B -ntp "io.github.archtrail:archtrail-maven-plugin:$version:validate" -Darchtrail.args=examples/diagrams
+          ! mvn -B -ntp -q "io.github.archtrail:archtrail-maven-plugin:$version:validate" -Darchtrail.args=does-not-exist
+      - name: Run the Gradle plugin in a project
+        run: |
+          (cd release && python3 -m http.server 8765 >/dev/null 2>&1 &)
+          sleep 1
+          project="$RUNNER_TEMP/gradle-project"
+          mkdir -p "$project" && cp -r examples "$project/"
+          cat > "$project/settings.gradle.kts" <<EOF
+          pluginManagement { includeBuild("$GITHUB_WORKSPACE/wrappers/jvm/gradle-plugin") }
+          rootProject.name = "sample"
+          EOF
+          cat > "$project/build.gradle.kts" <<'EOF'
+          plugins { id("io.github.archtrail") }
+          tasks.register<io.github.archtrail.gradle.ArchtrailTask>("architectureCheck") {
+              args.set(listOf("validate", "examples/diagrams"))
+          }
+          EOF
+          cd "$project"
+          gradle --no-daemon -q archtrail --arg=--version | grep -Fx "${{ needs.archive.outputs.version }}"
+          gradle --no-daemon architectureCheck
+          ! gradle --no-daemon -q archtrail --arg=validate --arg=does-not-exist
