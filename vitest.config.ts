@@ -18,6 +18,8 @@ export default defineConfig({
     coverage: {
       provider: 'v8',
       include: ['packages/*/src/**/*.ts'],
+      // React components and plugin wiring: they run only inside a Backstage app.
+      exclude: ['packages/backstage/src/components/**', 'packages/backstage/src/{index,plugin}.ts'],
       reporter: ['text', 'html', 'lcov'],
       // The roadmap asks for at least 70%. These sit above it with a margin, so a
       // drop in coverage fails CI before it gets anywhere near the floor.

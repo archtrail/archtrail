@@ -1,0 +1,25 @@
+export {
+  ELEMENT_ANNOTATION,
+  type EntityArchitecture,
+  type EntityNames,
+  entityArchitecture,
+  findElement,
+  isArchtrailAvailable,
+  type Manifest,
+  type ManifestDecision,
+  type ManifestDiagram,
+  type ManifestElement,
+  ManifestError,
+  type ManifestRelation,
+  manifestUrl,
+  pageUrl,
+  readManifest,
+  SITE_ANNOTATION,
+  toKey,
+} from './manifest.js';
+export {
+  archtrailPlugin,
+  EntityArchtrailCard,
+  EntityArchtrailContent,
+  rootRouteRef,
+} from './plugin.js';
