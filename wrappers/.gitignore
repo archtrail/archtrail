@@ -8,3 +8,5 @@ dotnet/obj/
 jvm/**/target/
 jvm/gradle-plugin/build/
 jvm/gradle-plugin/.gradle/
+# Eclipse / VS Code Java output
+jvm/**/bin/
