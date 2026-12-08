@@ -77,7 +77,7 @@ architecture:
 
 Or run the image directly: `docker run --rm -v "$PWD:/work" -w /work ghcr.io/archtrail/archtrail validate`. Without Docker, install the [standalone binary](../getting-started.md#install) and give it a [renderer](rendering.md).
 
-On GitLab, the [GitLab template](gitlab.md) also writes a note with the architecture changes on every merge request. The release report targets GitHub only.
+On GitLab, the [GitLab template](gitlab.md) also writes a note with the architecture changes on every merge request; on Bitbucket, a [pull request pipeline](bitbucket.md) writes a comment. The release report targets GitHub only.
 
 ## Hosting the site
 
