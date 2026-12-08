@@ -3,7 +3,9 @@ package io.github.archtrail.gradle;
 import io.github.archtrail.launcher.Launcher;
 import io.github.archtrail.launcher.LauncherException;
 import java.io.IOException;
+import java.nio.file.Path;
 import java.util.List;
+import javax.inject.Inject;
 import org.gradle.api.DefaultTask;
 import org.gradle.api.GradleException;
 import org.gradle.api.file.DirectoryProperty;
@@ -14,6 +16,8 @@ import org.gradle.api.tasks.Internal;
 import org.gradle.api.tasks.TaskAction;
 import org.gradle.api.tasks.UntrackedTask;
 import org.gradle.api.tasks.options.Option;
+import org.gradle.process.ExecOperations;
+import org.gradle.process.ExecResult;
 
 /**
  * Runs archtrail with the given arguments. The first run downloads the archtrail release for
@@ -40,29 +44,35 @@ public abstract class ArchtrailTask extends DefaultTask {
   @Internal
   public abstract DirectoryProperty getWorkingDir();
 
+  /** Runs the process with Gradle, so its output reaches the build's console. */
+  @Inject
+  protected abstract ExecOperations getExecOperations();
+
   @TaskAction
   public void run() {
     List<String> args = getArgs().get();
-    int code;
+    Launcher launcher = new Launcher();
+    Path home;
     try {
-      code =
-          new Launcher()
-              .run(
-                  getArchtrailVersion().get(),
-                  args,
-                  getWorkingDir().get().getAsFile().toPath(),
-                  System.err);
+      home =
+          launcher.ensure(
+              launcher.version(getArchtrailVersion().get()), launcher.cacheDir(), System.err);
     } catch (LauncherException e) {
       throw new GradleException("archtrail: " + e.getMessage(), e);
     } catch (IOException e) {
-      throw new GradleException("archtrail could not run: " + e.getMessage(), e);
-    } catch (InterruptedException e) {
-      Thread.currentThread().interrupt();
-      throw new GradleException("archtrail was interrupted", e);
+      throw new GradleException("archtrail could not be installed: " + e.getMessage(), e);
     }
-    if (code != 0) {
+    ExecResult result =
+        getExecOperations()
+            .exec(
+                spec -> {
+                  spec.commandLine(launcher.command(home, args));
+                  spec.workingDir(getWorkingDir().get().getAsFile());
+                  spec.setIgnoreExitValue(true);
+                });
+    if (result.getExitValue() != 0) {
       throw new GradleException(
-          "archtrail " + String.join(" ", args) + " exited with code " + code);
+          "archtrail " + String.join(" ", args) + " exited with code " + result.getExitValue());
     }
   }
 }

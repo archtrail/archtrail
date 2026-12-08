@@ -202,7 +202,8 @@ public static class Program
                     if (!OperatingSystem.IsWindows())
                         File.SetUnixFileMode(path, entry.Mode & (UnixFileMode)0b111_101_101); // rwxr-xr-x at most
                     break;
-                case TarEntryType.PaxHeader or TarEntryType.ExtendedAttributes or TarEntryType.GlobalExtendedAttributes:
+                // Metadata entries; TarReader applies long names and pax paths itself.
+                case TarEntryType.ExtendedAttributes or TarEntryType.GlobalExtendedAttributes:
                     break;
                 default:
                     throw new LauncherException($"unexpected entry in {Path.GetFileName(archive)}: {entry.Name}");
