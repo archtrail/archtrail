@@ -206,6 +206,25 @@ Writes or updates archtrail's note on a GitLab merge request: the diff with the 
 
 It also takes the rendering options of `build`.
 
+## archtrail bitbucket comment
+
+```text
+archtrail bitbucket comment [dir] [options]
+```
+
+Writes or updates archtrail's comment on a Bitbucket Cloud pull request: the diff with the merge base of the destination branch (`origin/<branch>`, fetched first). Runs in a pull request pipeline, from Bitbucket's variables, with `ARCHTRAIL_BITBUCKET_TOKEN` (and `ARCHTRAIL_BITBUCKET_USER` for an API token). See [Bitbucket](../guides/bitbucket.md).
+
+| Option                  | Description                                                                                   |
+| ----------------------- | --------------------------------------------------------------------------------------------- |
+| `--base <ref>`          | Compare with the merge base of this ref instead of `origin/<destination branch>`              |
+| `--images <dir>`        | Write before and after SVGs of each changed diagram                                           |
+| `--images-url <url>`    | Where those images are published, to show them in the comment                                 |
+| `--strict`              | Apply the strict rules of the config file; exit with 1 when code changed without its diagrams |
+| `--to <list>`           | When the model changed, also send `architecture.changed` to these connectors                  |
+| `-c`, `--config <file>` | Config file                                                                                   |
+
+It also takes the rendering options of `build`.
+
 ## archtrail hub build
 
 ```text
