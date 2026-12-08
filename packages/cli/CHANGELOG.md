@@ -1,5 +1,37 @@
 # @archtrail/cli
 
+## 0.6.0
+
+### Minor Changes
+
+- e637778: Bitbucket Cloud pull requests: `archtrail bitbucket comment` writes one comment per pull request with the architecture changes, updated on every push, from a pull request pipeline. Images are written with `--images` and shown when published at `--images-url`, since Bitbucket has no attachments for comments.
+- d44090f: `notify --to slack,teams,jira,linear`: native connectors on the webhook events. Slack and Microsoft Teams get a message with a line per changed diagram that mentions the owners concerned (mapped from CODEOWNERS under `connectors` in the config file), not the whole channel. Jira and Linear get a comment on each issue a merged change names. `--to webhook` stays the default.
+- 3f99352: D2 as a diagram source: `.d2` files and `d2` blocks in Markdown. Shapes become elements, with a kind from their `shape` (person, cylinder, queue, cloud, package), containers become their children's parents, and connections become relations; the columns of a `sql_table` belong to the table. D2 renders at build time with Kroki next to `--kroki`, else with the local `d2` executable (`ARCHTRAIL_D2`, or the PATH); the Docker image includes D2. History, `diff` and the visual diff work as for the other formats.
+- fbd7246: Docs pages: `pages: <dir>` in the config file (or `--pages <dir>`) turns a directory of Markdown files into pages under a Docs tab, with the other pages beside them, links to diagrams, decisions and other pages, and their images copied into the site. `home: docs` opens the site on the Docs home page and moves the diagrams list to `diagrams.html`. Headings in decisions and pages get GitHub-style ids, so `#anchor` links work.
+- 1aaee2b: Read more of the PlantUML and Mermaid found in real repositories: official C4-PlantUML URLs render from PlantUML's bundled copy instead of failing, dotted sequence aliases, `[ … ]` descriptions, stereotypes before `as`, multi-line Mermaid Markdown strings, links and `%%{init}%%` directives, legacy activity diagrams reported as unsupported, procedure bodies ignored, and fewer false typo warnings.
+- 52db991: draw.io as a diagram source: `.drawio` files (one diagram per page, compressed or not) and `.drawio.svg` files. Labelled shapes become elements, with a kind from the shape (cylinder, actor, queue, cube, containers), and arrows between them relations, also when an arrow was drawn next to a shape without being connected to it. A `.drawio.svg` shows as draw.io drew it; a `.drawio` is drawn as a schematic, with nothing to install. History, `diff` and the visual diff work as for the other formats. `validate` reports unreadable files and arrows that lead to no labelled shape.
+- 7c9ea1b: GitLab merge requests: `archtrail gitlab comment` writes one note per merge request with the architecture changes and before and after images (uploaded to the project), updated on every push. A CI template (`ci/gitlab/archtrail.gitlab-ci.yml`) adds it and `archtrail validate` to merge request pipelines. The Docker image now has `archtrail` on the PATH, so CI systems that run a script in it, like GitLab CI, can call it.
+- 33792d5: pre-commit hooks: `archtrail-validate` runs the `archtrail` command on the PATH and `archtrail-validate-docker` runs the Docker image of the release, so a project checks its diagrams before each commit with a few lines in `.pre-commit-config.yaml`. The Docker image now runs as any user (`docker run -u`), which Mermaid rendering in it needed.
+- a9fbd5d: Structurizr DSL as a diagram source: each view of a `.dsl` workspace (system landscape, system context, container, component, dynamic) is a diagram, drawn as C4-PlantUML by the PlantUML renderer already configured (a local jar or Kroki). Each view's model holds what it shows: people, software systems, containers and components, and the relationships between them, moved up to the nearest shown parent as in Structurizr. History, `diff` and the visual diff work as for the other formats; `validate` reports workspaces it cannot read and statements left out of the model.
+
+### Patch Changes
+
+- 9835dd1: Documentation moved to archtrail's own site, https://archtrail.github.io/archtrail/, built by archtrail from this repository. `model-skipped` warnings link to its supported syntax page, `archtrail --help` to the site, and the CLI README is now a short introduction that links to the reference.
+- b69f69f: The Docker image ships PlantUML 1.2025.10 (was 1.2024.8), whose C4 library renders the current C4-PlantUML samples, including `C4_Sequence`. Not 1.2026.x: from 1.2026.0, PlantUML's `ALLOWLIST` security profile lets `!include ../file` read files outside the allowed directory.
+- Updated dependencies [a9fbd5d]
+- Updated dependencies [3f99352]
+- Updated dependencies [fbd7246]
+- Updated dependencies [9835dd1]
+- Updated dependencies [1aaee2b]
+- Updated dependencies [52db991]
+- Updated dependencies [beb768e]
+- Updated dependencies [a9fbd5d]
+- Updated dependencies [8ef4fc2]
+- Updated dependencies [0f4d7de]
+  - @archtrail/viewer@0.6.0
+  - @archtrail/core@0.6.0
+  - @archtrail/hub@0.6.0
+
 ## 0.5.0
 
 ### Minor Changes
