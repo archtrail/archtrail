@@ -1,7 +1,7 @@
 ---
 
 title: Webhooks
-description: Architecture events for n8n, Zapier, Power Automate or your own scripts
+description: Architecture events for Slack, Teams, Jira, Linear, n8n, Zapier or your own scripts
 order: 18
 ---
 
@@ -26,6 +26,38 @@ archtrail notify architecture.changed --from-json diff.json --pull-request 42 --
 ```
 
 The URL is `--url` or `ARCHTRAIL_WEBHOOK_URL`. Server errors are retried twice; `--dry-run` prints the payload instead of sending it.
+
+## Slack, Teams, Jira and Linear
+
+`--to` sends an event to native connectors instead of, or as well as, the webhook. They are thin adapters on the same events:
+
+| `--to`   | Sends                                                                    | On                    | Needs                                                                                                                                                          |
+| -------- | ------------------------------------------------------------------------ | --------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `slack`  | a message, one line per changed diagram, mentioning the owners concerned | every event           | `ARCHTRAIL_SLACK_WEBHOOK_URL`, a Slack [incoming webhook](https://api.slack.com/messaging/webhooks)                                                            |
+| `teams`  | the same as an Adaptive Card                                             | every event           | `ARCHTRAIL_TEAMS_WEBHOOK_URL`, a Teams Workflows webhook ("When a Teams webhook request is received")                                                          |
+| `jira`   | a comment on each issue the change names                                 | `architecture.merged` | `ARCHTRAIL_JIRA_TOKEN`; `ARCHTRAIL_JIRA_EMAIL` for Jira Cloud (else a Data Center personal access token); `ARCHTRAIL_JIRA_URL`, else the site of `tickets.url` |
+| `linear` | the same on Linear                                                       | `architecture.merged` | `ARCHTRAIL_LINEAR_TOKEN`, a Linear API key                                                                                                                     |
+
+```sh
+archtrail notify architecture.merged --from-json diff.json --pull-request 42 --to slack,jira
+```
+
+The issues are the keys in the commit messages of the change, limited to `tickets.projects` when the config file names some. Issue trackers only hear of merged changes: a pull request pushed to ten times does not comment ten times.
+
+Chat messages notify the owners of what changed, not a whole channel: map CODEOWNERS owners to the people or groups to mention in the [config file](../reference/configuration.md):
+
+```yaml
+connectors:
+  slack:
+    owners:
+      "@acme/payments": S0PAYMENTS # a user group
+      "@ada": U0ADA # a member
+  teams:
+    owners:
+      "@ada": ada@acme.com # e-mail or Entra ID
+```
+
+Owners without a mapping are named as text. `--dry-run` prints what each connector would send, without the URLs, which are secrets.
 
 ## For a whole organization
 

@@ -2,6 +2,7 @@ import { createHmac, randomUUID } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import type { ArchtrailConfig } from './config.js';
+import { CONNECTORS, type Connector, deliveries } from './connectors.js';
 import { type CliIo, UsageError } from './io.js';
 import { loadSource, parseCommandArgs } from './options.js';
 import type { ArchitectureReport } from './report.js';
@@ -33,8 +34,19 @@ from the environment, never a flag), the body is signed with HMAC-SHA256 in the
 X-Archtrail-Signature-256 header, as "sha256=<hex>". Failed deliveries are retried
 twice. The payload's JSON Schema: ${WEBHOOK_SCHEMA_URL}
 
+--to sends the event to native connectors instead of, or as well as, the webhook:
+  slack    a message mentioning the owners concerned (ARCHTRAIL_SLACK_WEBHOOK_URL)
+  teams    an Adaptive Card mentioning them (ARCHTRAIL_TEAMS_WEBHOOK_URL)
+  jira     on architecture.merged, a comment on each issue the change names
+           (ARCHTRAIL_JIRA_TOKEN, ARCHTRAIL_JIRA_EMAIL for Jira Cloud,
+           ARCHTRAIL_JIRA_URL or tickets.url in the config file)
+  linear   on architecture.merged, the same on Linear (ARCHTRAIL_LINEAR_TOKEN)
+Owners are mapped to Slack ids and Teams e-mails under connectors in the config file.
+
 Options:
       --url <url>               Where to send the event (env: ARCHTRAIL_WEBHOOK_URL)
+      --to <list>               webhook, slack, teams, jira, linear; comma-separated or
+                                repeated (default: webhook)
       --from-json <file>        The diff, saved with \`archtrail diff --format json\`
       --report <file>           The report, saved with \`archtrail report --format json\`
       --pull-request <number>   The pull request the diff belongs to
@@ -48,6 +60,7 @@ Options:
 
 const NOTIFY_OPTIONS = {
   url: { type: 'string' },
+  to: { type: 'string', multiple: true },
   'from-json': { type: 'string' },
   report: { type: 'string' },
   'pull-request': { type: 'string' },
@@ -102,13 +115,15 @@ export async function notifyCommand(
     throw new UsageError(`Name the event: one of ${WEBHOOK_EVENTS.join(', ')}.`);
   }
   if (rest.length > 0) throw new UsageError(`Unexpected argument: ${rest[0]}`);
+  const targets = connectorsOf(values.to);
   const url = values.url ?? io.env.ARCHTRAIL_WEBHOOK_URL;
-  if (!values['dry-run'] && !url) {
+  if (targets.includes('webhook') && !values['dry-run'] && !url) {
     throw new UsageError('Pass --url or set ARCHTRAIL_WEBHOOK_URL.');
   }
   if (url && !/^https?:\/\//.test(url)) throw new UsageError(`Not an http(s) URL: ${url}`);
 
   const payload = newEvent(event as WebhookEventName, version, io.env.GITHUB_REPOSITORY ?? null);
+  const config = (await loadSource(values, [], io)).config;
 
   const number = values['pull-request'];
   if (number !== undefined) {
@@ -137,16 +152,52 @@ export async function notifyCommand(
       await readFile(resolve(io.cwd, values['from-json']), 'utf8'),
       values['from-json'],
     );
-    const { config, sourceDir } = await loadSource(values, [], io);
+    const { sourceDir } = await loadSource(values, [], io);
     Object.assign(payload, await concerned(diff, sourceDir, config), { diff });
   }
 
   const body = JSON.stringify(payload);
-  if (values['dry-run']) {
-    io.stdout(JSON.stringify(payload, null, 2));
-    return 0;
+  let ok = true;
+  for (const target of targets) {
+    if (target === 'webhook') {
+      if (values['dry-run']) io.stdout(JSON.stringify(payload, null, 2));
+      else ok = (await deliver(url as string, payload, body, io, fetchImpl)) && ok;
+      continue;
+    }
+    let requests: ReturnType<typeof deliveries>;
+    try {
+      requests = deliveries(target, payload, { config, env: io.env });
+    } catch (error) {
+      io.stderr(`error: ${target}: ${(error as Error).message}`);
+      ok = false;
+      continue;
+    }
+    if (requests.length === 0) {
+      io.stderr(`${target}: nothing to send for ${payload.event}`);
+    }
+    for (const request of requests) {
+      if (values['dry-run']) {
+        // The URL is left out: a chat webhook URL is a secret.
+        io.stdout(`${request.label}:\n${JSON.stringify(JSON.parse(request.body), null, 2)}`);
+        continue;
+      }
+      ok =
+        (await post(request.label, request.url, request.headers, request.body, io, fetchImpl)) &&
+        ok;
+    }
   }
-  return (await deliver(url as string, payload, body, io, fetchImpl)) ? 0 : 1;
+  return ok ? 0 : 1;
+}
+
+/** The connectors `--to` names, comma-separated or repeated; the webhook when none. */
+function connectorsOf(values: readonly string[] | undefined): Connector[] {
+  const names = (values ?? ['webhook']).flatMap((value) => value.split(',')).map((v) => v.trim());
+  for (const name of names) {
+    if (!(CONNECTORS as readonly string[]).includes(name)) {
+      throw new UsageError(`Unknown connector "${name}": one of ${CONNECTORS.join(', ')}.`);
+    }
+  }
+  return [...new Set(names)] as Connector[];
 }
 
 /** An event with its envelope filled in: id, time, generator and repository. */
@@ -208,6 +259,24 @@ export async function deliver(
     headers['X-Archtrail-Signature-256'] =
       `sha256=${createHmac('sha256', secret).update(body).digest('hex')}`;
   }
+  return post(payload.event, url, headers, body, io, fetchImpl, `${payload.event} (${payload.id})`);
+}
+
+/**
+ * POSTs a body, retrying twice on network and server errors. Never throws.
+ * @param label - What is sent, for messages: `architecture.merged`, `Jira PAY-12`.
+ * @param sentAs - The same, in the message that says it was sent.
+ * @returns Whether it was delivered.
+ */
+export async function post(
+  label: string,
+  url: string,
+  headers: Record<string, string>,
+  body: string,
+  io: CliIo,
+  fetchImpl: typeof fetch,
+  sentAs: string = label,
+): Promise<boolean> {
   for (let attempt = 1; attempt <= ATTEMPTS; attempt++) {
     let problem: string;
     try {
@@ -218,7 +287,7 @@ export async function deliver(
         signal: AbortSignal.timeout(10_000),
       });
       if (response.ok) {
-        io.stderr(`Sent ${payload.event} (${payload.id}): HTTP ${response.status}`);
+        io.stderr(`Sent ${sentAs}: HTTP ${response.status}`);
         return true;
       }
       problem = `HTTP ${response.status}`;
@@ -228,10 +297,10 @@ export async function deliver(
       problem = (error as Error).message;
     }
     if (attempt < ATTEMPTS) {
-      io.stderr(`warning: ${payload.event} not delivered (${problem}), retrying`);
+      io.stderr(`warning: ${label} not delivered (${problem}), retrying`);
       await new Promise((done) => setTimeout(done, 500 * 4 ** (attempt - 1)));
     } else {
-      io.stderr(`error: ${payload.event} not delivered: ${problem}`);
+      io.stderr(`error: ${label} not delivered: ${problem}`);
     }
   }
   return false;

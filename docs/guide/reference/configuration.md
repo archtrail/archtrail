@@ -38,32 +38,38 @@ strict: # code that must not change without its diagrams (diff --strict)
   - code: services/payments
     diagrams: payments/**
 agents: [archbot@acme.internal] # more AI agents to mark in diffs, besides the known ones
+connectors: # whom notify --to slack or teams mentions, by CODEOWNERS owner
+  slack:
+    owners:
+      "@acme/payments": S0PAYMENTS
 ```
 
 ## Keys
 
-| Key                 | Default                 | Description                                                                                        |
-| ------------------- | ----------------------- | -------------------------------------------------------------------------------------------------- |
-| `source`            | `docs/architecture`     | Diagrams directory                                                                                 |
-| `out`               | `_site`                 | Output directory of `build` and `serve`                                                            |
-| `title`             | `Architecture Diagrams` | Site title                                                                                         |
-| `theme.color`       | `#d23a26`               | Accent colour: the current version, the selection, links, the marks on diff images                 |
-| `ignore`            | none                    | Glob patterns of files and folders to skip, see [writing diagrams](../guides/writing-diagrams.md)  |
-| `history`           | `true`                  | Read each diagram's version history from git                                                       |
-| `plantuml.jar`      | none                    | Render PlantUML with this jar, see [rendering](../guides/rendering.md)                             |
-| `plantuml.server`   | none                    | Render PlantUML with your own PlantUML server                                                      |
-| `kroki.server`      | none                    | Render with your own Kroki server                                                                  |
-| `allowPublicServer` | `false`                 | Allow `kroki.io` and `plantuml.com`                                                                |
-| `allowIncludes`     | none                    | URL or path prefixes PlantUML may `!include`, see [includes](../guides/rendering.md#includes)      |
-| `cache`             | `.archtrail-cache`      | Render cache directory, or `false`                                                                 |
-| `metadata.required` | none                    | Fields every diagram must have, see [ownership](../guides/ownership.md#required-fields)            |
-| `decisions`         | found automatically     | Decisions directory, or `false`, see [decisions](../guides/decisions.md)                           |
-| `pages`             | none                    | Pages directory, see [Docs pages](../guides/docs-pages.md)                                         |
-| `home`              | `diagrams`              | `docs` opens the site on the Docs home page                                                        |
-| `tickets.url`       | none                    | Link for issue keys, with `{key}`, `{project}`, `{number}`                                         |
-| `tickets.projects`  | all                     | Only these issue key prefixes                                                                      |
-| `strict`            | none                    | Code that must not change without its diagrams, see [strict mode](../guides/review.md#strict-mode) |
-| `agents`            | the known agents        | More AI coding agents to recognize in commits                                                      |
+| Key                       | Default                 | Description                                                                                                                               |
+| ------------------------- | ----------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| `source`                  | `docs/architecture`     | Diagrams directory                                                                                                                        |
+| `out`                     | `_site`                 | Output directory of `build` and `serve`                                                                                                   |
+| `title`                   | `Architecture Diagrams` | Site title                                                                                                                                |
+| `theme.color`             | `#d23a26`               | Accent colour: the current version, the selection, links, the marks on diff images                                                        |
+| `ignore`                  | none                    | Glob patterns of files and folders to skip, see [writing diagrams](../guides/writing-diagrams.md)                                         |
+| `history`                 | `true`                  | Read each diagram's version history from git                                                                                              |
+| `plantuml.jar`            | none                    | Render PlantUML with this jar, see [rendering](../guides/rendering.md)                                                                    |
+| `plantuml.server`         | none                    | Render PlantUML with your own PlantUML server                                                                                             |
+| `kroki.server`            | none                    | Render with your own Kroki server                                                                                                         |
+| `allowPublicServer`       | `false`                 | Allow `kroki.io` and `plantuml.com`                                                                                                       |
+| `allowIncludes`           | none                    | URL or path prefixes PlantUML may `!include`, see [includes](../guides/rendering.md#includes)                                             |
+| `cache`                   | `.archtrail-cache`      | Render cache directory, or `false`                                                                                                        |
+| `metadata.required`       | none                    | Fields every diagram must have, see [ownership](../guides/ownership.md#required-fields)                                                   |
+| `decisions`               | found automatically     | Decisions directory, or `false`, see [decisions](../guides/decisions.md)                                                                  |
+| `pages`                   | none                    | Pages directory, see [Docs pages](../guides/docs-pages.md)                                                                                |
+| `home`                    | `diagrams`              | `docs` opens the site on the Docs home page                                                                                               |
+| `tickets.url`             | none                    | Link for issue keys, with `{key}`, `{project}`, `{number}`                                                                                |
+| `tickets.projects`        | all                     | Only these issue key prefixes                                                                                                             |
+| `strict`                  | none                    | Code that must not change without its diagrams, see [strict mode](../guides/review.md#strict-mode)                                        |
+| `agents`                  | the known agents        | More AI coding agents to recognize in commits                                                                                             |
+| `connectors.slack.owners` | none                    | CODEOWNERS owner → Slack member (`U…`) or user group (`S…`) to mention, see [webhooks](../guides/webhooks.md#slack-teams-jira-and-linear) |
+| `connectors.teams.owners` | none                    | CODEOWNERS owner → e-mail or Entra ID to mention in Teams                                                                                 |
 
 ## Rules
 
@@ -95,6 +101,12 @@ The config file is YAML or JSON on purpose: any project can use it, whatever its
 | `ARCHTRAIL_BROWSER_NO_SANDBOX` | validate, diff               | `1` runs that browser without its sandbox, as containers need (set in the Docker image) |
 | `ARCHTRAIL_WEBHOOK_URL`        | notify, hub build            | Where to send webhook events                                                            |
 | `ARCHTRAIL_WEBHOOK_SECRET`     | notify, hub build            | Signs webhook events                                                                    |
+| `ARCHTRAIL_SLACK_WEBHOOK_URL`  | notify --to slack            | Slack incoming webhook                                                                  |
+| `ARCHTRAIL_TEAMS_WEBHOOK_URL`  | notify --to teams            | Teams Workflows webhook                                                                 |
+| `ARCHTRAIL_JIRA_URL`           | notify --to jira             | Jira site, when not the one of `tickets.url`                                            |
+| `ARCHTRAIL_JIRA_EMAIL`         | notify --to jira             | Account of the API token, for Jira Cloud                                                |
+| `ARCHTRAIL_JIRA_TOKEN`         | notify --to jira             | Jira Cloud API token, or Data Center personal access token                              |
+| `ARCHTRAIL_LINEAR_TOKEN`       | notify --to linear           | Linear API key                                                                          |
 | `ARCHTRAIL_HUB_TOKEN`          | hub build                    | Token that can read the hub's repositories                                              |
 | `GITHUB_TOKEN`                 | report, hub build            | Pull requests and approvals; clone when no hub token                                    |
 | `GITHUB_REPOSITORY`            | report                       | The repository, as `owner/name`                                                         |
