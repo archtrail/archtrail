@@ -1,5 +1,30 @@
 # @archtrail/viewer
 
+## 0.6.0
+
+### Minor Changes
+
+- 3f99352: D2 as a diagram source: `.d2` files and `d2` blocks in Markdown. Shapes become elements, with a kind from their `shape` (person, cylinder, queue, cloud, package), containers become their children's parents, and connections become relations; the columns of a `sql_table` belong to the table. D2 renders at build time with Kroki next to `--kroki`, else with the local `d2` executable (`ARCHTRAIL_D2`, or the PATH); the Docker image includes D2. History, `diff` and the visual diff work as for the other formats.
+- fbd7246: Docs pages: `pages: <dir>` in the config file (or `--pages <dir>`) turns a directory of Markdown files into pages under a Docs tab, with the other pages beside them, links to diagrams, decisions and other pages, and their images copied into the site. `home: docs` opens the site on the Docs home page and moves the diagrams list to `diagrams.html`. Headings in decisions and pages get GitHub-style ids, so `#anchor` links work.
+- 1aaee2b: Read more of the PlantUML and Mermaid found in real repositories: official C4-PlantUML URLs render from PlantUML's bundled copy instead of failing, dotted sequence aliases, `[ … ]` descriptions, stereotypes before `as`, multi-line Mermaid Markdown strings, links and `%%{init}%%` directives, legacy activity diagrams reported as unsupported, procedure bodies ignored, and fewer false typo warnings.
+- 52db991: draw.io as a diagram source: `.drawio` files (one diagram per page, compressed or not) and `.drawio.svg` files. Labelled shapes become elements, with a kind from the shape (cylinder, actor, queue, cube, containers), and arrows between them relations, also when an arrow was drawn next to a shape without being connected to it. A `.drawio.svg` shows as draw.io drew it; a `.drawio` is drawn as a schematic, with nothing to install. History, `diff` and the visual diff work as for the other formats. `validate` reports unreadable files and arrows that lead to no labelled shape.
+- a9fbd5d: Structurizr DSL as a diagram source: each view of a `.dsl` workspace (system landscape, system context, container, component, dynamic) is a diagram, drawn as C4-PlantUML by the PlantUML renderer already configured (a local jar or Kroki). Each view's model holds what it shows: people, software systems, containers and components, and the relationships between them, moved up to the nearest shown parent as in Structurizr. History, `diff` and the visual diff work as for the other formats; `validate` reports workspaces it cannot read and statements left out of the model.
+- 0f4d7de: Accessibility pass on the viewer and the hub: a skip link and a `main` landmark on every page; the diagram canvas names its keyboard controls; a Mermaid drawing is one image named after the diagram; Escape closes the side panels and returns focus to their button; toolbar buttons have accessible names that start with their visible text; the theme button reports its state; decorative arrows are hidden from screen readers; links in the light theme reach 4.5:1 contrast; the hub's plan and callout drawings keep their system links reachable by screen readers.
+
+### Patch Changes
+
+- a9fbd5d: Visual diffs find C4-PlantUML elements and relations by their alias again with PlantUML 1.2025, which draws C4 macros without qualified names: they were found only by label, and changed relations were not marked.
+- 8ef4fc2: Keep the title block on one row when a page has three count cells (the hub), instead of wrapping "Drawn with" onto a second row.
+- Updated dependencies [3f99352]
+- Updated dependencies [fbd7246]
+- Updated dependencies [9835dd1]
+- Updated dependencies [1aaee2b]
+- Updated dependencies [52db991]
+- Updated dependencies [beb768e]
+- Updated dependencies [a9fbd5d]
+  - @archtrail/core@0.6.0
+  - @archtrail/hub@0.6.0
+
 ## 0.5.0
 
 ### Minor Changes

@@ -12,7 +12,7 @@ Runs the [archtrail](https://github.com/archtrail/archtrail) CLI from a JVM buil
 <plugin>
   <groupId>io.github.archtrail</groupId>
   <artifactId>archtrail-maven-plugin</artifactId>
-  <version>0.5.0</version>
+  <version>0.6.0</version>
   <executions>
     <execution>
       <!-- archtrail validate in the verify phase: the build fails when a diagram cannot be read -->
@@ -39,7 +39,7 @@ Any command: `mvn archtrail:run -Darchtrail.args=build,-o,target/architecture`.
 
 ```kotlin
 plugins {
-    id("io.github.archtrail") version "0.5.0"
+    id("io.github.archtrail") version "0.6.0"
 }
 
 // Optional: run validate with `check`
