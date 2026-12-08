@@ -117,10 +117,12 @@ archtrail grows in small, usable releases. Each milestone has a clear "done when
 - Self-hosted hub server: webhooks, incremental updates
 - Native wrappers that run the binary: Maven and Gradle plugins, pip, `dotnet tool`
 - Backstage plugin that reads `architecture.json`
-- Native connectors built on the webhook events (to be decided):
+- Native connectors built on the webhook events:
   - Slack and Microsoft Teams: notify the owners of the affected elements, not a whole channel
   - Jira and Linear: comment on the linked ticket when the architecture it touches changes
   - Confluence: export diagram and decision pages, kept in sync on merge
+- More sources: D2
+  - Confluence: export diagram and decision pages, kept in sync on merge (to be decided)
+- More sources: Structurizr DSL, D2
 - More CI platforms: GitLab merge requests, Bitbucket
 - VS Code extension: preview and diff in the editor
-- Drift checks: compare diagrams with code dependencies or infrastructure definitions
