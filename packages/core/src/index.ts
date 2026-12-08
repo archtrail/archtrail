@@ -9,6 +9,7 @@ export {
   readCodeOwners,
   repoRelative,
 } from './codeowners.js';
+export { extractD2Model } from './d2.js';
 export {
   DEFAULT_DECISION_DIRS,
   type Decision,

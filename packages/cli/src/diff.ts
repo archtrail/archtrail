@@ -152,7 +152,7 @@ export async function diffCommand(args: string[], io: CliIo): Promise<number> {
   let images = new Map<string, DiagramImages>();
   if (values.images !== undefined) {
     const dir = resolve(io.cwd, values.images);
-    const { plantuml, mermaid } = createRenderers(values, config, io);
+    const { plantuml, mermaid, d2 } = createRenderers(values, config, io);
     try {
       images = await writeDiffImages(
         diff,
@@ -163,6 +163,7 @@ export async function diffCommand(args: string[], io: CliIo): Promise<number> {
           identity: head.identity,
           plantuml,
           mermaid,
+          d2,
           ...(config?.theme?.color && { accent: config.theme.color }),
         },
         io,

@@ -1,3 +1,4 @@
+export { type LocalD2Options, localD2Renderer } from './d2.js';
 export { drawioRenderer, renderDrawio } from './drawio.js';
 export { escapeHtml } from './html.js';
 export {

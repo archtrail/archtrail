@@ -28,6 +28,8 @@ export interface DiffImageOptions {
   identity: ElementIdentity;
   plantuml: DiagramRenderer | undefined;
   mermaid: DiagramRenderer | undefined;
+  /** Renders D2; omitted, D2 diagrams get no images. */
+  d2?: DiagramRenderer | undefined;
   /** Colour of the marks. */
   accent?: string;
 }
@@ -72,14 +74,18 @@ export async function writeDiffImages(
             ? options.plantuml
             : source.format === 'structurizr'
               ? structurizr
-              : options.mermaid;
+              : source.format === 'd2'
+                ? options.d2
+                : options.mermaid;
       if (!renderer) {
         if (!warned.has(source.format)) {
           warned.add(source.format);
           io.stderr(
             source.format === 'plantuml' || source.format === 'structurizr'
               ? `warning: no images of ${source.format === 'plantuml' ? 'PlantUML diagrams' : 'Structurizr views'}. ${PLANTUML_SKIPPED}`
-              : 'warning: no images of Mermaid diagrams: they need --plantuml-jar (a browser renders Mermaid next to it) or --kroki.',
+              : source.format === 'd2'
+                ? 'warning: no images of D2 diagrams.'
+                : 'warning: no images of Mermaid diagrams: they need --plantuml-jar (a browser renders Mermaid next to it) or --kroki.',
           );
         }
         continue;

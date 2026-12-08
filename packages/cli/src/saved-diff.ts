@@ -39,7 +39,7 @@ const KINDS: readonly ElementKind[] = [
   'element',
 ];
 const STATUSES = ['added', 'removed', 'modified'] as const;
-const FORMATS = ['mermaid', 'plantuml', 'drawio', 'structurizr'] as const;
+const FORMATS = ['mermaid', 'plantuml', 'drawio', 'structurizr', 'd2'] as const;
 const ELEMENT_FIELDS = ['label', 'kind', 'technology', 'description', 'parent'] as const;
 const RELATION_FIELDS = ['label', 'technology'] as const;
 /** `<id>.before.svg` or `<id>.after.svg`, as `--images` writes them. */

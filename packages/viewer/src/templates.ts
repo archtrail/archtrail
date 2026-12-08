@@ -15,6 +15,7 @@ const FORMAT_LABELS: Readonly<Record<DiagramFormat, string>> = {
   plantuml: 'PlantUML',
   drawio: 'draw.io',
   structurizr: 'Structurizr',
+  d2: 'D2',
 };
 
 /**

@@ -109,6 +109,7 @@ archtrail grows in small, usable releases. Each milestone has a clear "done when
 - [x] Accessibility pass on the viewer (keyboard navigation, contrast, screen-reader labels)
 - [x] pre-commit hooks: `archtrail-validate` (the command on the PATH) and `archtrail-validate-docker`
 - [x] draw.io as a diagram source: `.drawio` and `.drawio.svg`, with a model of their shapes and arrows
+- [x] D2 as a diagram source: `.d2` files and `d2` blocks in Markdown, rendered with `d2` or Kroki
 - [x] Structurizr DSL as a diagram source: one diagram per view, drawn as C4-PlantUML, with the model of what each view shows
 
 ## Later

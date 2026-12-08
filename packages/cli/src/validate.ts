@@ -70,6 +70,7 @@ export async function validateCommand(args: string[], io: CliIo): Promise<number
     allowIncludes,
     plantuml,
     mermaid,
+    d2,
   } = await loadProject(values, positionals, io);
   const issues = [
     ...metadataIssues,
@@ -82,6 +83,15 @@ export async function validateCommand(args: string[], io: CliIo): Promise<number
   let rendered = plantuml ? await renderAll(diagrams, issues, plantuml, 'plantuml') : 0;
   if (plantuml) {
     rendered += await renderAll(diagrams, issues, structurizrRenderer(plantuml), 'structurizr');
+  }
+  if (diagrams.some((diagram) => diagram.format === 'd2')) {
+    // A missing `d2` is one warning, not an error per diagram.
+    const missing = await d2
+      .cacheKey?.()
+      .then(() => undefined)
+      .catch((error: Error) => error.message);
+    if (missing) io.stderr(`warning: ${missing} D2 syntax was not checked.`);
+    else rendered += await renderAll(diagrams, issues, d2, 'd2');
   }
   if (mermaid && values.mermaid !== false) {
     try {

@@ -16,6 +16,7 @@ const FORMATS = {
   plantuml: ['.puml'],
   drawio: ['.drawio', '.svg'],
   structurizr: ['.dsl'],
+  d2: ['.d2'],
 } as const;
 const update = process.env.UPDATE_FIXTURES === '1';
 

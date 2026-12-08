@@ -1,3 +1,4 @@
+import { extractD2Model } from './d2.js';
 import { extractDrawioModel } from './drawio.js';
 import { extractMermaidModel } from './mermaid-model.js';
 import type { ModelResult } from './model.js';
@@ -16,6 +17,7 @@ export function extractModel(
   const firstLine = diagram.line ?? 1;
   if (diagram.format === 'mermaid') return extractMermaidModel(diagram.code, firstLine);
   if (diagram.format === 'drawio') return extractDrawioModel(diagram.code, firstLine);
+  if (diagram.format === 'd2') return extractD2Model(diagram.code, firstLine);
   if (diagram.format === 'structurizr') return extractStructurizrModel(diagram.code, firstLine);
   return extractPlantumlModel(diagram.code, firstLine);
 }

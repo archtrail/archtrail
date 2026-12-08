@@ -42,6 +42,7 @@ describe('.pre-commit-hooks.yaml', () => {
       'x.mermaid',
       'arch/system.drawio',
       'arch/workspace.dsl',
+      'arch/edge.d2',
       'arch/flow.drawio.svg',
       'images/logo.svg',
       'arch/old.drawio.png',

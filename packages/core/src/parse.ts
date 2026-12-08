@@ -16,12 +16,14 @@ const EXTENSION_KINDS: Readonly<Record<string, SourceKind>> = {
   '.drawio': 'drawio',
   '.drawio.svg': 'drawio',
   '.dsl': 'structurizr',
+  '.d2': 'd2',
 };
 
 const FENCE_LANGUAGES: Readonly<Record<string, DiagramFormat>> = {
   mermaid: 'mermaid',
   plantuml: 'plantuml',
   puml: 'plantuml',
+  d2: 'd2',
 };
 
 /** Mermaid diagram types that accept a `title <text>` statement. */
@@ -279,7 +281,7 @@ function uniqueHeading(heading: string | undefined, uses: Map<string, number>): 
 }
 
 function titleFromCode(format: DiagramFormat, code: string): string | undefined {
-  if (format === 'drawio' || format === 'structurizr') return undefined;
+  if (format === 'drawio' || format === 'structurizr' || format === 'd2') return undefined;
   return format === 'mermaid' ? mermaidTitle(code) : plantumlTitle(code);
 }
 

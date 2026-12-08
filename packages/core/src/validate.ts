@@ -143,7 +143,7 @@ export function validateDiagrams(
           message: problem.message,
         });
       }
-    } else checkDrawio(diagram.code, report);
+    } else if (diagram.format === 'drawio') checkDrawio(diagram.code, report);
     // A diagram with a structural error already has an issue that says more.
     if (issues.slice(before).some((issue) => issue.severity === 'error')) continue;
 

@@ -5,19 +5,19 @@ description: Structurizr, Backstage, Kroki, and wikis and drawing tools
 order: 2
 ---
 
-archtrail does one thing: it treats architecture diagrams as code that gets reviewed. It starts from the PlantUML, Mermaid, draw.io and Structurizr diagrams teams already keep, and adds what code has and diagrams usually lack: history, review, ownership and an audit trail. Here is how that sits next to the tools teams often compare it with. Several of them work well together with archtrail.
+archtrail does one thing: it treats architecture diagrams as code that gets reviewed. It starts from the PlantUML, Mermaid, D2, draw.io and Structurizr diagrams teams already keep, and adds what code has and diagrams usually lack: history, review, ownership and an audit trail. Here is how that sits next to the tools teams often compare it with. Several of them work well together with archtrail.
 
 ## At a glance
 
-|                                  | archtrail                                                | Structurizr                    | Backstage                         | Kroki                  | Wikis, drawing tools |
-| -------------------------------- | -------------------------------------------------------- | ------------------------------ | --------------------------------- | ---------------------- | -------------------- |
-| Source of the diagrams           | PlantUML, Mermaid, draw.io, Structurizr DSL, as they are | its own DSL, a C4 model        | any, through TechDocs and plugins | many diagram languages | drawn by hand        |
-| Lives in the repository          | yes                                                      | yes (the DSL)                  | catalog files, docs               | not its concern        | no                   |
-| Model of elements and relations  | read from the diagrams                                   | the model comes first          | catalog entities                  | no                     | no                   |
-| What changed in a pull request   | elements, relations, images                              | no                             | no                                | no                     | no                   |
-| History of each diagram          | every commit                                             | through git, as text           | no                                | no                     | page versions        |
-| Owners, audit trail of approvals | yes                                                      | no                             | owners in the catalog             | no                     | no                   |
-| Output                           | static site, JSON                                        | a server, or exported diagrams | a portal you run                  | images                 | pages                |
+|                                  | archtrail                                                    | Structurizr                    | Backstage                         | Kroki                  | Wikis, drawing tools |
+| -------------------------------- | ------------------------------------------------------------ | ------------------------------ | --------------------------------- | ---------------------- | -------------------- |
+| Source of the diagrams           | PlantUML, Mermaid, D2, draw.io, Structurizr DSL, as they are | its own DSL, a C4 model        | any, through TechDocs and plugins | many diagram languages | drawn by hand        |
+| Lives in the repository          | yes                                                          | yes (the DSL)                  | catalog files, docs               | not its concern        | no                   |
+| Model of elements and relations  | read from the diagrams                                       | the model comes first          | catalog entities                  | no                     | no                   |
+| What changed in a pull request   | elements, relations, images                                  | no                             | no                                | no                     | no                   |
+| History of each diagram          | every commit                                                 | through git, as text           | no                                | no                     | page versions        |
+| Owners, audit trail of approvals | yes                                                          | no                             | owners in the catalog             | no                     | no                   |
+| Output                           | static site, JSON                                            | a server, or exported diagrams | a portal you run                  | images                 | pages                |
 
 ## Structurizr
 
@@ -47,4 +47,4 @@ With archtrail, diagrams live in the repository and change in the same pull requ
 
 - You want to design a model first and derive every view from it: use Structurizr.
 - You need a portal for everything about every service, not only architecture: use Backstage, and let it link to archtrail sites.
-- Your diagrams live outside the repository, in Miro, Lucidchart or a wiki: archtrail reads files in the repository (PlantUML, Mermaid, draw.io, Structurizr DSL). D2 is on the roadmap.
+- Your diagrams live outside the repository, in Miro, Lucidchart or a wiki: archtrail reads files in the repository (PlantUML, Mermaid, D2, draw.io, Structurizr DSL).
