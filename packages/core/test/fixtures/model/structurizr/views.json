@@ -1,0 +1,80 @@
+{
+  "supported": true,
+  "model": {
+    "elements": [
+      {
+        "key": "personal-banking-customer",
+        "label": "Personal Banking Customer",
+        "alias": "customer",
+        "kind": "person",
+        "description": "A customer of the bank.",
+        "line": 6
+      },
+      {
+        "key": "customer-service-staff",
+        "label": "Customer Service Staff",
+        "alias": "staff",
+        "kind": "person",
+        "description": "Staff within the bank.",
+        "line": 8
+      },
+      {
+        "key": "mainframe-banking-system",
+        "label": "Mainframe Banking System",
+        "alias": "mainframe",
+        "kind": "system",
+        "description": "Stores core banking information.",
+        "line": 9
+      },
+      {
+        "key": "e-mail-system",
+        "label": "E-mail System",
+        "alias": "email",
+        "kind": "system",
+        "description": "The internal e-mail system.",
+        "line": 10
+      },
+      {
+        "key": "internet-banking-system",
+        "label": "Internet Banking System",
+        "alias": "ibs",
+        "kind": "system",
+        "description": "Lets customers view their accounts.",
+        "line": 12
+      }
+    ],
+    "relations": [
+      {
+        "from": "personal-banking-customer",
+        "to": "internet-banking-system",
+        "label": "Views account balances, and makes payments using",
+        "line": 25
+      },
+      {
+        "from": "internet-banking-system",
+        "to": "mainframe-banking-system",
+        "label": "Gets account information from, and makes payments using",
+        "line": 26
+      },
+      {
+        "from": "internet-banking-system",
+        "to": "e-mail-system",
+        "label": "Sends e-mail using",
+        "line": 27
+      },
+      {
+        "from": "e-mail-system",
+        "to": "personal-banking-customer",
+        "label": "Sends e-mails to",
+        "line": 28
+      },
+      {
+        "from": "customer-service-staff",
+        "to": "mainframe-banking-system",
+        "label": "Uses",
+        "line": 29
+      }
+    ],
+    "skipped": []
+  }
+}

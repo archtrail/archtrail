@@ -1,0 +1,52 @@
+{
+  "supported": true,
+  "model": {
+    "elements": [
+      {
+        "key": "alpha",
+        "label": "Alpha",
+        "alias": "a",
+        "kind": "system",
+        "line": 4
+      },
+      {
+        "key": "alpha-api",
+        "label": "Alpha API",
+        "alias": "a.api",
+        "kind": "container",
+        "line": 5,
+        "parent": "alpha"
+      },
+      {
+        "key": "alpha-db",
+        "label": "Alpha DB",
+        "alias": "a.db",
+        "kind": "container",
+        "line": 6,
+        "parent": "alpha"
+      },
+      {
+        "key": "beta",
+        "label": "Beta",
+        "alias": "b",
+        "kind": "system",
+        "line": 9
+      }
+    ],
+    "relations": [
+      {
+        "from": "alpha-api",
+        "to": "alpha-db",
+        "label": "Reads from",
+        "line": 7
+      },
+      {
+        "from": "beta",
+        "to": "alpha-api",
+        "label": "Calls",
+        "line": 12
+      }
+    ],
+    "skipped": []
+  }
+}

@@ -1,0 +1,72 @@
+{
+  "supported": true,
+  "model": {
+    "elements": [
+      {
+        "key": "online-shop",
+        "label": "Online Shop",
+        "alias": "shop",
+        "kind": "system",
+        "description": "Sells things.",
+        "line": 4
+      },
+      {
+        "key": "buyer",
+        "label": "Buyer",
+        "alias": "buyer",
+        "kind": "person",
+        "description": "Someone who buys.",
+        "line": 3
+      },
+      {
+        "key": "web-app",
+        "label": "Web App",
+        "alias": "web",
+        "kind": "container",
+        "technology": "TypeScript",
+        "description": "The storefront.",
+        "line": 5,
+        "parent": "online-shop"
+      },
+      {
+        "key": "orders-api",
+        "label": "Orders API",
+        "alias": "api",
+        "kind": "container",
+        "technology": "Go",
+        "description": "Takes orders.",
+        "line": 8,
+        "parent": "online-shop"
+      },
+      {
+        "key": "payment-provider",
+        "label": "Payment Provider",
+        "alias": "payments",
+        "kind": "system",
+        "description": "Takes payments.",
+        "line": 14
+      }
+    ],
+    "relations": [
+      {
+        "from": "buyer",
+        "to": "web-app",
+        "label": "Shops on",
+        "line": 15
+      },
+      {
+        "from": "orders-api",
+        "to": "payment-provider",
+        "label": "Charges cards with",
+        "line": 16
+      },
+      {
+        "from": "orders-api",
+        "to": "web-app",
+        "label": "Notifies",
+        "line": 19
+      }
+    ],
+    "skipped": []
+  }
+}

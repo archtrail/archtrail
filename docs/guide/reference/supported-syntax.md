@@ -1,11 +1,11 @@
 ---
 
 title: Supported syntax
-description: What archtrail reads from PlantUML, Mermaid and draw.io to build its model
+description: What archtrail reads from PlantUML, Mermaid, draw.io and Structurizr DSL to build its model
 order: 33
 ---
 
-archtrail renders any diagram that Mermaid or PlantUML can render, and draw.io diagrams. On top of that, it reads a **subset** of each language to build a model: the elements in a diagram (services, databases, people) and the relations between them. The model is what lets archtrail answer "where does `Payment Service` appear?" across all your diagrams.
+archtrail renders any diagram that Mermaid or PlantUML can render, draw.io diagrams and Structurizr DSL views. On top of that, it reads a **subset** of each language to build a model: the elements in a diagram (services, databases, people) and the relations between them. The model is what lets archtrail answer "where does `Payment Service` appear?" across all your diagrams.
 
 This page is the specification of that subset. Every rule links to a fixture: a diagram and the model archtrail extracts from it, checked by the test suite. If the code and this page disagree, the fixture is right and this page is a bug.
 
@@ -14,6 +14,7 @@ This page is the specification of that subset. Every rule links to a fixture: a 
 - [Mermaid](#mermaid): [flowchart](#flowchart), [sequence diagram](#sequence-diagram)
 - [PlantUML](#plantuml): [component and deployment](#component-and-deployment), [sequence](#sequence), [C4-PlantUML](#c4-plantuml)
 - [draw.io](#drawio): [files](#files), [shapes](#shapes), [arrows](#arrows), [containers](#containers)
+- [Structurizr DSL](#structurizr-dsl): [views](#views), [elements](#elements), [relationships](#relationships)
 - [Known limitations](#known-limitations)
 
 ## What the model contains
@@ -243,6 +244,55 @@ A shape inside another labelled shape is part of it: inside it in draw.io (a con
 
 Fixture: [containers](https://github.com/archtrail/archtrail/blob/main/packages/core/test/fixtures/model/drawio/containers.drawio).
 
+## Structurizr DSL
+
+A [Structurizr DSL](https://docs.structurizr.com/dsl) workspace (`.dsl`) describes a model once and shows parts of it in views. archtrail reads the model and the views, draws each view as C4-PlantUML with the PlantUML renderer you already configured (a local jar or Kroki, see [rendering](../guides/rendering.md)), and gives each view the model of what it shows.
+
+### Views
+
+Each view is a diagram:
+
+| View                                 | Shows, with `include *`                                                                                                                        |
+| ------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| `systemLandscape`                    | every person and software system                                                                                                               |
+| `systemContext <system>`             | the system, and the people and software systems connected to it                                                                                |
+| `container <system>`                 | the system's containers, framed by the system, and the people and software systems connected to them                                           |
+| `component <container>`              | the container's components, framed by the container, and what they connect to: containers of the same system, else people and software systems |
+| `dynamic <system or container or *>` | the steps written in the view (`a -> b "Does"`), numbered in order                                                                             |
+
+A relationship between elements a view does not show is drawn between their nearest shown parents, as Structurizr does: in a container view, a component's call to another system becomes its container's. `include <id>` adds an element, `exclude <id>` removes one, `autoLayout lr` lays the view out left to right, `title` sets its title. Without a title, a view is titled like in Structurizr: `[Container] Online Shop`.
+
+The first view keeps the file's id (`arch/shop.dsl` → `arch-shop`); the others add their key (`arch-shop-containers`), or their position when they have none. A workspace without views is one diagram, the system landscape. `deployment`, `filtered`, `custom` and `image` views are not drawn.
+
+Fixture: [views](https://github.com/archtrail/archtrail/blob/main/packages/core/test/fixtures/model/structurizr/views.dsl), [no-views](https://github.com/archtrail/archtrail/blob/main/packages/core/test/fixtures/model/structurizr/no-views.dsl).
+
+### Elements
+
+| Keyword                          | Kind                                                        |
+| -------------------------------- | ----------------------------------------------------------- |
+| `person`                         | `person`                                                    |
+| `softwareSystem`                 | `system`                                                    |
+| `container` (inside a system)    | `container`                                                 |
+| `component` (inside a container) | `component`                                                 |
+| any, styled `shape Cylinder`     | `database`; also with the tag `Database`                    |
+| any, styled `shape Pipe`         | `queue`; also with the tags `Queue`, `Message Bus`, `Topic` |
+
+An element's identifier is its alias, its name the label. The arguments after the name are the description, then, for containers and components, the technology, then the tags; `description`, `technology` and `tags` inside the element's block say the same. A container's parent is its software system, a component's its container, when the view shows them. Elements tagged `External` are drawn with the `_Ext` macros. Groups and `enterprise` blocks are read through: their elements count, the groups are not drawn. `!element <id> {` adds to an element declared before.
+
+Fixtures: [elements](https://github.com/archtrail/archtrail/blob/main/packages/core/test/fixtures/model/structurizr/elements.dsl), [shapes](https://github.com/archtrail/archtrail/blob/main/packages/core/test/fixtures/model/structurizr/shapes.dsl).
+
+### Relationships
+
+`a -> b "Description" "Technology"` is a relation, with the description as its label. It may be named (`r = a -> b`), written inside the source's block (`-> b`, `this -> b`) and refer to elements declared later. With `!identifiers hierarchical`, elements are named after their parents (`shop.api`); inside an element's block, a short identifier is looked up among its children, then its parents'.
+
+Fixtures: [relationships](https://github.com/archtrail/archtrail/blob/main/packages/core/test/fixtures/model/structurizr/relationships.dsl), [hierarchical](https://github.com/archtrail/archtrail/blob/main/packages/core/test/fixtures/model/structurizr/hierarchical.dsl).
+
+### Ignored and skipped
+
+Styles other than shapes, properties, perspectives, URLs, documentation, decisions, deployment environments and themes are ignored. `!const` values are substituted. Reported as skipped: `!include` (the included file is not read), `include`/`exclude` expressions (`element.tag==X`, `a->b`), relationships to identifiers that do not exist, and statements archtrail does not know. A workspace that is not one (no `workspace {`, unbalanced braces, `workspace extends`) is an error.
+
+Fixture: [skipped](https://github.com/archtrail/archtrail/blob/main/packages/core/test/fixtures/model/structurizr/skipped.dsl).
+
 ## Known limitations
 
 - **Mermaid labels with nested brackets must be quoted.** `a(Foo (bar))` is cut at the first `)`; write `a("Foo (bar)")`.
@@ -250,6 +300,7 @@ Fixture: [containers](https://github.com/archtrail/archtrail/blob/main/packages/
 - **No `!include` resolution.** Elements declared in an included file are not part of the model of the diagram that includes it. Relations to them still create the elements, with their alias as the label.
 - **No procedures or variables.** PlantUML `!procedure`, `!function` and `$variables` are not expanded.
 - **Visual diffs of `.drawio.svg` files frame shapes, not arrows.** The SVG draw.io writes does not say which shapes an arrow joins; changed arrows are listed in the diff and drawn in the `.drawio` schematic.
+- **One Structurizr statement per line.** As in Structurizr itself; text blocks (`"""`) are not read.
 - **draw.io lines have no line numbers.** Compressed pages and `.drawio.svg` files hold the diagram in one line, so validation points at the start of the page.
 
 The subset grows over time. If a diagram you rely on is reported as skipped or unsupported, open an issue with the snippet.

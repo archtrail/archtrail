@@ -98,7 +98,12 @@ export async function serveCommand(
     resolve(io.cwd, DEFAULT_OUT_DIR);
   const withHistory = values.history ?? config?.history ?? true;
   const plantuml = project.plantuml && sessionCachedRenderer(project.plantuml);
-  if (!plantuml && project.diagrams.some((diagram) => diagram.format === 'plantuml')) {
+  if (
+    !plantuml &&
+    project.diagrams.some(
+      (diagram) => diagram.format === 'plantuml' || diagram.format === 'structurizr',
+    )
+  ) {
     io.stderr(`warning: ${PLANTUML_SKIPPED}`);
   }
 

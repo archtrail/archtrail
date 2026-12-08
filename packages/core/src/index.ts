@@ -126,6 +126,23 @@ export {
 } from './project-model.js';
 export { type RepositoryInfo, readRepositoryInfo, toWebUrl } from './repository.js';
 export {
+  extractStructurizrModel,
+  parseStructurizr,
+  resolveStructurizrView,
+  type StructurizrElement,
+  type StructurizrElementType,
+  type StructurizrRelationship,
+  StructurizrSyntaxError,
+  type StructurizrView,
+  type StructurizrViewContent,
+  type StructurizrViewType,
+  type StructurizrWorkspace,
+  structurizrKind,
+  structurizrToPlantuml,
+  structurizrViews,
+  structurizrViewTitle,
+} from './structurizr.js';
+export {
   BACKSTAGE_FILES,
   parseBackstageCatalog,
   type SystemFields,

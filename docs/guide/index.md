@@ -6,7 +6,7 @@ description: Architecture changes get reviewed like code
 
 archtrail brings architecture into code review. Change a diagram in a pull request and everyone sees what changed in the architecture, who changed it and why, in the same place they review the code.
 
-You keep writing diagrams the way you already do: PlantUML, Mermaid or draw.io, in files next to your code. archtrail finds them, renders them and publishes them as a website your whole team can browse, every diagram on its own page, searchable, with its complete history from git.
+You keep writing diagrams the way you already do: PlantUML, Mermaid, draw.io or Structurizr DSL, in files next to your code. archtrail finds them, renders them and publishes them as a website your whole team can browse, every diagram on its own page, searchable, with its complete history from git.
 
 **This site is built by archtrail**, from the archtrail repository: these pages are its [Docs pages](guides/docs-pages.md), the Diagrams tab is archtrail's own architecture, and the Decisions tab holds the records of why it is built the way it is. For a site built from a typical service's diagrams, see the [demo](https://archtrail.github.io/archtrail/demo/).
 
@@ -34,7 +34,7 @@ You keep writing diagrams the way you already do: PlantUML, Mermaid or draw.io, 
 - [CLI](reference/cli.md): every command and option
 - [Configuration](reference/configuration.md): `archtrail.config.yml`
 - [Validation rules](reference/validation-rules.md)
-- [Supported syntax](reference/supported-syntax.md): what archtrail reads from PlantUML, Mermaid and draw.io
+- [Supported syntax](reference/supported-syntax.md): what archtrail reads from PlantUML, Mermaid, draw.io and Structurizr DSL
 - [architecture.json](reference/manifest.md) and [webhook events](reference/webhook-events.md)
 
 ## Project

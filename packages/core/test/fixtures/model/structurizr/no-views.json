@@ -1,0 +1,30 @@
+{
+  "supported": true,
+  "model": {
+    "elements": [
+      {
+        "key": "user",
+        "label": "User",
+        "alias": "u",
+        "kind": "person",
+        "line": 3
+      },
+      {
+        "key": "system",
+        "label": "System",
+        "alias": "s",
+        "kind": "system",
+        "line": 4
+      }
+    ],
+    "relations": [
+      {
+        "from": "user",
+        "to": "system",
+        "label": "Uses",
+        "line": 7
+      }
+    ],
+    "skipped": []
+  }
+}

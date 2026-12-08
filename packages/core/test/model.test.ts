@@ -15,6 +15,7 @@ const FORMATS = {
   mermaid: ['.mmd'],
   plantuml: ['.puml'],
   drawio: ['.drawio', '.svg'],
+  structurizr: ['.dsl'],
 } as const;
 const update = process.env.UPDATE_FIXTURES === '1';
 

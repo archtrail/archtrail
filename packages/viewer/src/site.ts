@@ -21,6 +21,7 @@ import {
 import { drawioRenderer } from './drawio.js';
 import { renderMarkdown } from './markdown.js';
 import type { DiagramRenderer, PlantUmlRenderer } from './plantuml.js';
+import { structurizrRenderer } from './structurizr.js';
 import {
   type DiagramRender,
   decisionPage,
@@ -186,11 +187,18 @@ export async function buildSite(options: BuildSiteOptions): Promise<BuildSiteRes
     await copyMermaid(join(outDir, 'assets', 'mermaid'));
   }
 
-  // Every distinct PlantUML and draw.io source (current and historical) is rendered once.
+  // Every distinct PlantUML, Structurizr and draw.io source (current and historical) is rendered once.
   // Mermaid renders in the browser; draw.io needs nothing installed.
   const drawio = drawioRenderer();
+  const structurizr = plantuml && structurizrRenderer(plantuml);
   const rendererOf = (diagram: DiagramSource): DiagramRenderer | undefined =>
-    diagram.format === 'plantuml' ? plantuml : diagram.format === 'drawio' ? drawio : undefined;
+    diagram.format === 'plantuml'
+      ? plantuml
+      : diagram.format === 'structurizr'
+        ? structurizr
+        : diagram.format === 'drawio'
+          ? drawio
+          : undefined;
   const codes = new Map<string, { code: string; renderer: DiagramRenderer }>();
   for (const diagram of diagrams) {
     const renderer = rendererOf(diagram);
@@ -403,7 +411,7 @@ async function currentRender(
   pagesDir: string,
 ): Promise<DiagramRender> {
   if (diagram.format === 'mermaid') return { kind: 'mermaid' };
-  if (diagram.format === 'plantuml' && !plantuml) {
+  if ((diagram.format === 'plantuml' || diagram.format === 'structurizr') && !plantuml) {
     return { kind: 'error', message: 'PlantUML rendering is not configured for this build.' };
   }
 

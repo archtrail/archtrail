@@ -131,10 +131,19 @@ const SHAPES = new Set(['rect', 'ellipse', 'circle', 'polygon', 'path']);
 
 function findElement(nodes: readonly SvgNode[], mark: ElementMark): SvgNode[] {
   const id = mark.id;
+  const ids = plantumlIds(id);
   const byId = nodes.filter((node) => {
     const a = node.attrs;
     const cls = classes(node);
-    if (a.id === `elem_${id}` || a.id === `cluster_${id}`) return true; // PlantUML
+    if (ids.some((each) => a.id === `elem_${each}` || a.id === `cluster_${each}`)) return true; // PlantUML
+    // PlantUML 1.2025: C4 and other shapes drawn without a qualified name.
+    if (
+      cls.includes('entity') &&
+      a['data-entity'] !== undefined &&
+      ids.includes(a['data-entity'])
+    ) {
+      return true;
+    }
     if (a['data-cell-id'] === id && cls.includes('node')) return true; // draw.io
     const qualified = a['data-qualified-name'];
     if (
@@ -155,6 +164,15 @@ function findElement(nodes: readonly SvgNode[], mark: ElementMark): SvgNode[] {
   });
   if (byId.length > 0) return byId;
   return findByLabel(nodes, mark.label);
+}
+
+/**
+ * The ids PlantUML may give an element: its own, and the one archtrail writes for a
+ * Structurizr identifier (`shop.api` becomes `shop_api`).
+ */
+function plantumlIds(id: string): string[] {
+  const plain = id.replace(/[^A-Za-z0-9_]/g, '_');
+  return plain === id ? [id] : [id, plain];
 }
 
 /** `id` ends with `<part><digits>`, after a prefix separated by `-` or at the start. */
@@ -220,6 +238,10 @@ function findRelation(nodes: readonly SvgNode[], mark: RelationMark): SvgNode | 
   }
   const is = (name: string | undefined, id: string) =>
     name !== undefined && (name === id || name.endsWith(`.${id}`));
+  // Without qualified names (C4 macros), links name the entities by their alias.
+  const isEntity = (entity: string | undefined, id: string) =>
+    entity !== undefined &&
+    (names.has(entity) ? is(names.get(entity), id) : plantumlIds(id).includes(entity));
 
   for (const node of nodes) {
     const a = node.attrs;
@@ -227,8 +249,8 @@ function findRelation(nodes: readonly SvgNode[], mark: RelationMark): SvgNode | 
     if (
       (cls.includes('link') || cls.includes('message')) &&
       a['data-entity-1'] !== undefined &&
-      is(names.get(a['data-entity-1']), mark.from) &&
-      is(names.get(a['data-entity-2'] ?? ''), mark.to)
+      isEntity(a['data-entity-1'], mark.from) &&
+      isEntity(a['data-entity-2'], mark.to)
     ) {
       candidates.push(node);
     } else if (
@@ -237,7 +259,11 @@ function findRelation(nodes: readonly SvgNode[], mark: RelationMark): SvgNode | 
       a['data-to'] === mark.to
     ) {
       candidates.push(node); // draw.io, as archtrail draws it
-    } else if (a.id === `link_${mark.from}_${mark.to}`) {
+    } else if (
+      plantumlIds(mark.from).some((from) =>
+        plantumlIds(mark.to).some((to) => a.id === `link_${from}_${to}`),
+      )
+    ) {
       candidates.push(node); // older PlantUML
     } else if (
       a['data-et'] === 'message' &&
