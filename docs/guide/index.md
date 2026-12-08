@@ -6,7 +6,7 @@ description: Architecture changes get reviewed like code
 
 archtrail brings architecture into code review. Change a diagram in a pull request and everyone sees what changed in the architecture, who changed it and why, in the same place they review the code.
 
-You keep writing diagrams the way you already do: PlantUML, Mermaid or draw.io, in files next to your code. archtrail finds them, renders them and publishes them as a website your whole team can browse, every diagram on its own page, searchable, with its complete history from git.
+You keep writing diagrams the way you already do: PlantUML, Mermaid, D2, draw.io or Structurizr DSL, in files next to your code. archtrail finds them, renders them and publishes them as a website your whole team can browse, every diagram on its own page, searchable, with its complete history from git.
 
 **This site is built by archtrail**, from the archtrail repository: these pages are its [Docs pages](guides/docs-pages.md), the Diagrams tab is archtrail's own architecture, and the Decisions tab holds the records of why it is built the way it is. For a site built from a typical service's diagrams, see the [demo](https://archtrail.github.io/archtrail/demo/).
 
@@ -21,7 +21,7 @@ You keep writing diagrams the way you already do: PlantUML, Mermaid or draw.io, 
 
 **A site from your diagrams.** Every diagram on its own page with pan, zoom and its full revision history from git; a page per element (service, database, person) showing where it appears and what it talks to; decision records linked to the diagrams they explain; search across all of it. Static files only, so it can be hosted anywhere. See [writing diagrams](guides/writing-diagrams.md), [ownership](guides/ownership.md) and [decisions](guides/decisions.md).
 
-**Review of architecture changes.** `archtrail diff` shows what a branch changed: elements and relations added, removed or changed, with before and after images. The [GitHub Action](guides/review.md) posts it as one comment on every pull request, naming the owners of each changed diagram and linking its tickets. [Strict mode](guides/review.md#strict-mode) fails a pull request that changes code without its diagrams, and the [audit report](guides/audit-report.md) attaches the history of every change, with its approvals, to each release.
+**Review of architecture changes.** `archtrail diff` shows what a branch changed: elements and relations added, removed or changed, with before and after images. The [GitHub Action](guides/review.md) posts it as one comment on every pull request, naming the owners of each changed diagram and linking its tickets. On GitLab, a [template](guides/gitlab.md) writes the same as a merge request note. [Strict mode](guides/review.md#strict-mode) fails a pull request that changes code without its diagrams, and the [audit report](guides/audit-report.md) attaches the history of every change, with its approvals, to each release.
 
 **One hub for many repositories.** The [hub](guides/hub.md) collects the architecture of every repository into one catalog, with the dependencies between systems drawn from their diagrams.
 
@@ -34,7 +34,7 @@ You keep writing diagrams the way you already do: PlantUML, Mermaid or draw.io, 
 - [CLI](reference/cli.md): every command and option
 - [Configuration](reference/configuration.md): `archtrail.config.yml`
 - [Validation rules](reference/validation-rules.md)
-- [Supported syntax](reference/supported-syntax.md): what archtrail reads from PlantUML, Mermaid and draw.io
+- [Supported syntax](reference/supported-syntax.md): what archtrail reads from PlantUML, Mermaid, draw.io, Structurizr DSL and D2
 - [architecture.json](reference/manifest.md) and [webhook events](reference/webhook-events.md)
 
 ## Project

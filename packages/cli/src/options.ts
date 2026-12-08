@@ -23,6 +23,7 @@ import {
   type DiagramRenderer,
   javaPlantUmlRenderer,
   krokiRenderer,
+  localD2Renderer,
   type PlantUmlRenderer,
   serverPlantUmlRenderer,
 } from '@archtrail/viewer';
@@ -110,6 +111,8 @@ export interface Project {
    * jar, Kroki for Kroki. The browser only starts on the first render; close it when done.
    */
   mermaid: DiagramRenderer | undefined;
+  /** Renders D2: Kroki next to Kroki, else the local `d2` executable (ARCHTRAIL_D2, or the PATH). */
+  d2: DiagramRenderer;
   /** Render cache directory, when rendering is configured and the cache is on. */
   cacheDir: string | undefined;
   /** The decisions directory, when there is one. */
@@ -168,7 +171,7 @@ export async function loadProject(
   io: CliIo,
 ): Promise<Project> {
   const { config, sourceDir } = await loadSource(values, positionals, io);
-  const { plantuml, mermaid, cacheDir } = createRenderers(values, config, io);
+  const { plantuml, mermaid, d2, cacheDir } = createRenderers(values, config, io);
 
   const {
     diagrams,
@@ -206,6 +209,7 @@ export async function loadProject(
     allowIncludes: allowedIncludes(values, config),
     plantuml,
     mermaid,
+    d2,
     cacheDir,
     decisionsDir,
     decisions,
@@ -239,6 +243,8 @@ export interface Renderers {
   plantuml: CachedPlantUmlRenderer | PlantUmlRenderer | undefined;
   /** Mermaid at build time; a browser starts on the first render, so close it when done. */
   mermaid: DiagramRenderer | undefined;
+  /** D2: Kroki next to Kroki, else the local `d2` executable. */
+  d2: DiagramRenderer;
   /** Render cache directory, when rendering is configured and the cache is on. */
   cacheDir: string | undefined;
 }
@@ -262,6 +268,7 @@ export function createRenderers(
   return {
     plantuml: plantuml && guardIncludes(plantuml, allow),
     mermaid: cached(choice && mermaidRenderer(choice, io)),
+    d2: ((r) => (cacheDir ? cachedRenderer(r, { dir: cacheDir }) : r))(d2Renderer(choice, io)),
     cacheDir,
   };
 }
@@ -383,6 +390,15 @@ function mermaidRenderer(choice: RendererChoice, io: CliIo): DiagramRenderer | u
     ...(io.env.ARCHTRAIL_BROWSER && { executablePath: io.env.ARCHTRAIL_BROWSER }),
     onDownload: (message) => io.stderr(message),
   });
+}
+
+/**
+ * The D2 renderer: Kroki next to Kroki, else the local `d2` executable (ARCHTRAIL_D2, or
+ * `d2` on the PATH), whatever renders PlantUML.
+ */
+function d2Renderer(choice: RendererChoice | undefined, io: CliIo): DiagramRenderer {
+  if (choice?.kind === 'kroki') return krokiRenderer({ serverUrl: choice.url, diagramType: 'd2' });
+  return localD2Renderer(io.env.ARCHTRAIL_D2 ? { binPath: io.env.ARCHTRAIL_D2 } : {});
 }
 
 /** Refuses a public rendering server unless the user allowed it explicitly. */

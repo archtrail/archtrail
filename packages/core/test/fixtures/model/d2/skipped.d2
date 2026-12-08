@@ -1,0 +1,24 @@
+vars: {
+  color: blue
+}
+classes: {
+  service: {
+    style.fill: "#ddd"
+  }
+}
+...@shared.d2
+api: API {class: service}
+*.style.font-size: 14
+notes: |md
+  # Notes
+  Read **this** first.
+|
+"""
+A block comment
+"""
+layers: {
+  detail: {
+    x -> y
+  }
+}
+api -> notes

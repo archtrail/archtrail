@@ -21,6 +21,7 @@ import {
 import { drawioRenderer } from './drawio.js';
 import { renderMarkdown } from './markdown.js';
 import type { DiagramRenderer, PlantUmlRenderer } from './plantuml.js';
+import { structurizrRenderer } from './structurizr.js';
 import {
   type DiagramRender,
   decisionPage,
@@ -54,6 +55,8 @@ export interface BuildSiteOptions {
    * source and an error explaining that rendering is not configured.
    */
   plantuml?: PlantUmlRenderer;
+  /** Renders D2 diagrams; without it, their pages show an error. */
+  d2?: DiagramRenderer;
   /** Maximum PlantUML renders running at the same time. @defaultValue `4` */
   concurrency?: number;
   /**
@@ -147,6 +150,7 @@ export async function buildSite(options: BuildSiteOptions): Promise<BuildSiteRes
     title = 'Architecture Diagrams',
     themeColor = '#d23a26',
     plantuml,
+    d2,
     concurrency = 4,
     history,
   } = options;
@@ -186,11 +190,20 @@ export async function buildSite(options: BuildSiteOptions): Promise<BuildSiteRes
     await copyMermaid(join(outDir, 'assets', 'mermaid'));
   }
 
-  // Every distinct PlantUML and draw.io source (current and historical) is rendered once.
+  // Every distinct PlantUML, Structurizr and draw.io source (current and historical) is rendered once.
   // Mermaid renders in the browser; draw.io needs nothing installed.
   const drawio = drawioRenderer();
+  const structurizr = plantuml && structurizrRenderer(plantuml);
   const rendererOf = (diagram: DiagramSource): DiagramRenderer | undefined =>
-    diagram.format === 'plantuml' ? plantuml : diagram.format === 'drawio' ? drawio : undefined;
+    diagram.format === 'plantuml'
+      ? plantuml
+      : diagram.format === 'structurizr'
+        ? structurizr
+        : diagram.format === 'd2'
+          ? d2
+          : diagram.format === 'drawio'
+            ? drawio
+            : undefined;
   const codes = new Map<string, { code: string; renderer: DiagramRenderer }>();
   for (const diagram of diagrams) {
     const renderer = rendererOf(diagram);
@@ -209,7 +222,7 @@ export async function buildSite(options: BuildSiteOptions): Promise<BuildSiteRes
   const versionFiles = new Map<string, string>();
 
   for (const diagram of diagrams) {
-    const render = await currentRender(diagram, plantuml, rendered, pagesDir);
+    const render = await currentRender(diagram, plantuml, d2, rendered, pagesDir);
     if (render.kind === 'error') {
       errors.push({ id: diagram.id, path: diagram.path, message: render.message });
     }
@@ -399,12 +412,16 @@ function elementsOf(
 async function currentRender(
   diagram: DiagramSource,
   plantuml: PlantUmlRenderer | undefined,
+  d2: DiagramRenderer | undefined,
   rendered: ReadonlyMap<string, RenderOutcome>,
   pagesDir: string,
 ): Promise<DiagramRender> {
   if (diagram.format === 'mermaid') return { kind: 'mermaid' };
-  if (diagram.format === 'plantuml' && !plantuml) {
+  if ((diagram.format === 'plantuml' || diagram.format === 'structurizr') && !plantuml) {
     return { kind: 'error', message: 'PlantUML rendering is not configured for this build.' };
+  }
+  if (diagram.format === 'd2' && !d2) {
+    return { kind: 'error', message: 'D2 rendering is not configured for this build.' };
   }
 
   const outcome = rendered.get(hashCode(diagram.code));

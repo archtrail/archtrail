@@ -18,6 +18,8 @@ export default defineConfig({
     coverage: {
       provider: 'v8',
       include: ['packages/*/src/**/*.ts'],
+      // VS Code glue: it runs only inside the editor.
+      exclude: ['packages/vscode/src/extension.ts', 'packages/vscode/src/webview/**'],
       reporter: ['text', 'html', 'lcov'],
       // The roadmap asks for at least 70%. These sit above it with a margin, so a
       // drop in coverage fails CI before it gets anywhere near the floor.

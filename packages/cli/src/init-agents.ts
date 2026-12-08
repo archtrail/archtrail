@@ -11,7 +11,7 @@ const END = '<!-- archtrail:end -->';
 export function agentInstructions(source: string, decisions: string | undefined): string {
   return `## Architecture diagrams
 
-This repository keeps its architecture as diagrams in \`${source}\` (Mermaid and PlantUML, read by [archtrail](https://github.com/archtrail/archtrail)). Reviewers rely on them, so they must match the code.
+This repository keeps its architecture as diagrams in \`${source}\` (Mermaid, PlantUML, D2, draw.io or Structurizr DSL, read by [archtrail](https://github.com/archtrail/archtrail)). Reviewers rely on them, so they must match the code.
 
 When a change adds, removes or rewires a service, a database, a queue, an external system or a dependency between them:
 

@@ -1,0 +1,81 @@
+{
+  "supported": true,
+  "model": {
+    "elements": [
+      {
+        "key": "online-shop",
+        "label": "Online Shop",
+        "alias": "shop",
+        "kind": "boundary",
+        "line": 1
+      },
+      {
+        "key": "web-app",
+        "label": "Web App",
+        "alias": "shop.web",
+        "kind": "element",
+        "line": 2,
+        "parent": "online-shop"
+      },
+      {
+        "key": "orders-api",
+        "label": "Orders API",
+        "alias": "shop.api",
+        "kind": "element",
+        "line": 3,
+        "parent": "online-shop"
+      },
+      {
+        "key": "payment-provider",
+        "label": "Payment Provider",
+        "alias": "psp",
+        "kind": "element",
+        "line": 5
+      },
+      {
+        "key": "db",
+        "label": "db",
+        "alias": "shop.db",
+        "kind": "element",
+        "line": 8,
+        "parent": "online-shop"
+      },
+      {
+        "key": "infrastructure",
+        "label": "Infrastructure",
+        "alias": "infra",
+        "kind": "boundary",
+        "line": 9
+      },
+      {
+        "key": "queue",
+        "label": "queue",
+        "alias": "infra.queue",
+        "kind": "queue",
+        "line": 11,
+        "parent": "infrastructure"
+      }
+    ],
+    "relations": [
+      {
+        "from": "web-app",
+        "to": "orders-api",
+        "label": "calls",
+        "line": 4
+      },
+      {
+        "from": "orders-api",
+        "to": "payment-provider",
+        "label": "charges",
+        "line": 5
+      },
+      {
+        "from": "orders-api",
+        "to": "db",
+        "label": "reads",
+        "line": 8
+      }
+    ],
+    "skipped": []
+  }
+}

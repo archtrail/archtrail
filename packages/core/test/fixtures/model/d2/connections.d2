@@ -1,0 +1,15 @@
+web: Web App
+api: Orders API
+db: Orders DB
+
+web -> api: POST /orders
+api -> db: writes
+db <- api: reads
+api <-> billing: syncs
+web -- logs
+a -> b -> c: chained
+api -> db {
+  label: audits
+  style.stroke-dash: 3
+}
+(api -> db)[0].style.stroke: red

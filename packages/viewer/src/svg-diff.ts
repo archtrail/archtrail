@@ -131,11 +131,21 @@ const SHAPES = new Set(['rect', 'ellipse', 'circle', 'polygon', 'path']);
 
 function findElement(nodes: readonly SvgNode[], mark: ElementMark): SvgNode[] {
   const id = mark.id;
+  const ids = plantumlIds(id);
   const byId = nodes.filter((node) => {
     const a = node.attrs;
     const cls = classes(node);
-    if (a.id === `elem_${id}` || a.id === `cluster_${id}`) return true; // PlantUML
+    if (ids.some((each) => a.id === `elem_${each}` || a.id === `cluster_${each}`)) return true; // PlantUML
+    // PlantUML 1.2025: C4 and other shapes drawn without a qualified name.
+    if (
+      cls.includes('entity') &&
+      a['data-entity'] !== undefined &&
+      ids.includes(a['data-entity'])
+    ) {
+      return true;
+    }
     if (a['data-cell-id'] === id && cls.includes('node')) return true; // draw.io
+    if (d2Ids(node).includes(id)) return true; // D2
     const qualified = a['data-qualified-name'];
     if (
       qualified !== undefined &&
@@ -155,6 +165,61 @@ function findElement(nodes: readonly SvgNode[], mark: ElementMark): SvgNode[] {
   });
   if (byId.length > 0) return byId;
   return findByLabel(nodes, mark.label);
+}
+
+const D2_IDS = new WeakMap<SvgNode, string[]>();
+
+/**
+ * The ids D2 gives a shape or a connection: each one's absolute id, base64-encoded as a
+ * class name (`cloud.api`, `(a -> b)[0]`), with HTML entities in it escaped.
+ */
+function d2Ids(node: SvgNode): string[] {
+  let ids = D2_IDS.get(node);
+  if (ids === undefined) {
+    ids = [];
+    for (const name of classes(node)) {
+      if (name.length < 4 || name.length % 4 !== 0 || !/^[A-Za-z0-9+/_-]+={0,2}$/.test(name)) {
+        continue;
+      }
+      const text = Buffer.from(
+        name,
+        name.includes('-') || name.includes('_') ? 'base64url' : 'base64',
+      ).toString('utf8');
+      // Not an encoded id: a class name that only looks like base64 decodes to bytes.
+      if ([...text].some((char) => char < ' ' || char === '\ufffd')) continue;
+      ids.push(decodeEntities(text));
+    }
+    D2_IDS.set(node, ids);
+  }
+  return ids;
+}
+
+/** The ends of a D2 connection id, `scope.(a -> b)[0]`, as absolute ids, arrow followed. */
+function d2Edge(id: string): { from: string; to: string } | undefined {
+  const match = /^(?:(.*)\.)?\((.+?) (<->|->|<-|--) (.+?)\)\[\d+\]$/.exec(id);
+  if (!match) return undefined;
+  const scope = match[1] ? `${match[1]}.` : '';
+  const left = `${scope}${match[2]}`;
+  const right = `${scope}${match[4]}`;
+  return match[3] === '<-' ? { from: right, to: left } : { from: left, to: right };
+}
+
+function decodeEntities(text: string): string {
+  return text
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;/g, "'")
+    .replace(/&amp;/g, '&');
+}
+
+/**
+ * The ids PlantUML may give an element: its own, and the one archtrail writes for a
+ * Structurizr identifier (`shop.api` becomes `shop_api`).
+ */
+function plantumlIds(id: string): string[] {
+  const plain = id.replace(/[^A-Za-z0-9_]/g, '_');
+  return plain === id ? [id] : [id, plain];
 }
 
 /** `id` ends with `<part><digits>`, after a prefix separated by `-` or at the start. */
@@ -220,6 +285,10 @@ function findRelation(nodes: readonly SvgNode[], mark: RelationMark): SvgNode | 
   }
   const is = (name: string | undefined, id: string) =>
     name !== undefined && (name === id || name.endsWith(`.${id}`));
+  // Without qualified names (C4 macros), links name the entities by their alias.
+  const isEntity = (entity: string | undefined, id: string) =>
+    entity !== undefined &&
+    (names.has(entity) ? is(names.get(entity), id) : plantumlIds(id).includes(entity));
 
   for (const node of nodes) {
     const a = node.attrs;
@@ -227,8 +296,8 @@ function findRelation(nodes: readonly SvgNode[], mark: RelationMark): SvgNode | 
     if (
       (cls.includes('link') || cls.includes('message')) &&
       a['data-entity-1'] !== undefined &&
-      is(names.get(a['data-entity-1']), mark.from) &&
-      is(names.get(a['data-entity-2'] ?? ''), mark.to)
+      isEntity(a['data-entity-1'], mark.from) &&
+      isEntity(a['data-entity-2'], mark.to)
     ) {
       candidates.push(node);
     } else if (
@@ -237,7 +306,18 @@ function findRelation(nodes: readonly SvgNode[], mark: RelationMark): SvgNode | 
       a['data-to'] === mark.to
     ) {
       candidates.push(node); // draw.io, as archtrail draws it
-    } else if (a.id === `link_${mark.from}_${mark.to}`) {
+    } else if (
+      d2Ids(node).some((id) => {
+        const edge = d2Edge(id);
+        return edge !== undefined && edge.from === mark.from && edge.to === mark.to;
+      })
+    ) {
+      candidates.push(node); // D2
+    } else if (
+      plantumlIds(mark.from).some((from) =>
+        plantumlIds(mark.to).some((to) => a.id === `link_${from}_${to}`),
+      )
+    ) {
       candidates.push(node); // older PlantUML
     } else if (
       a['data-et'] === 'message' &&

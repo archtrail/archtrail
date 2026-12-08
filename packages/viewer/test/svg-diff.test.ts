@@ -126,6 +126,25 @@ describe('markSvg', () => {
     expect(svg).toContain('viewBox="0 0 300 100"');
   });
 
+  it('finds C4 macros by their alias, also a Structurizr identifier written with dots', () => {
+    // PlantUML 1.2025 draws C4 macros without qualified names; links name the aliases.
+    const source = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 100"><g>
+<g class="entity" data-entity="shop_web" id="entity_shop_web"><rect x="10" y="40" width="80" height="30"/><text x="20" y="60">Storefront</text></g>
+<g class="entity" data-entity="psp" id="entity_psp"><rect x="200" y="40" width="80" height="30"/><text x="210" y="60">Payments</text></g>
+<g class="link" data-entity-1="shop_web" data-entity-2="psp" id="link_shop_web_psp"><path d="M90,55 L200,55" fill="none"/></g>
+</g></svg>`;
+    const { svg, missed } = markSvg(source, {
+      elements: [
+        { kind: 'added', id: 'shop.web', label: 'Not the label' },
+        { kind: 'changed', id: 'psp', label: 'Not the label either' },
+      ],
+      relations: [{ kind: 'added', from: 'shop.web', to: 'psp', occurrence: 0 }],
+    });
+    expect(missed).toEqual({ elements: [], relations: [] });
+    expect(tags(svg)).toEqual(['NEW', 'CHANGED']);
+    expect(svg).toContain('<path d="M90,55 L200,55" fill="none" stroke="#d23a26"');
+  });
+
   it('grows the view box and pixel size when a tag would be cut off', () => {
     const source =
       '<svg viewBox="0 0 100 50" width="100px" height="50px" style="width:100px;height:50px;"><g id="elem_A"><rect x="5" y="5" width="40" height="20"/></g></svg>';

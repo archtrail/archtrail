@@ -6,7 +6,12 @@ import {
   diagramMarks,
   type ElementIdentity,
 } from '@archtrail/core';
-import { type DiagramRenderer, drawioRenderer, markSvg } from '@archtrail/viewer';
+import {
+  type DiagramRenderer,
+  drawioRenderer,
+  markSvg,
+  structurizrRenderer,
+} from '@archtrail/viewer';
 import type { CliIo } from './io.js';
 import { PLANTUML_SKIPPED } from './options.js';
 
@@ -23,6 +28,8 @@ export interface DiffImageOptions {
   identity: ElementIdentity;
   plantuml: DiagramRenderer | undefined;
   mermaid: DiagramRenderer | undefined;
+  /** Renders D2; omitted, D2 diagrams get no images. */
+  d2?: DiagramRenderer | undefined;
   /** Colour of the marks. */
   accent?: string;
 }
@@ -47,6 +54,7 @@ export async function writeDiffImages(
   const written = new Map<string, DiagramImages>();
   const warned = new Set<string>();
   const drawio = drawioRenderer();
+  const structurizr = options.plantuml && structurizrRenderer(options.plantuml);
 
   for (const diagram of diff.diagrams) {
     const before = baseById.get(diagram.id);
@@ -64,14 +72,20 @@ export async function writeDiffImages(
           ? drawio
           : source.format === 'plantuml'
             ? options.plantuml
-            : options.mermaid;
+            : source.format === 'structurizr'
+              ? structurizr
+              : source.format === 'd2'
+                ? options.d2
+                : options.mermaid;
       if (!renderer) {
         if (!warned.has(source.format)) {
           warned.add(source.format);
           io.stderr(
-            source.format === 'plantuml'
-              ? `warning: no images of PlantUML diagrams. ${PLANTUML_SKIPPED}`
-              : 'warning: no images of Mermaid diagrams: they need --plantuml-jar (a browser renders Mermaid next to it) or --kroki.',
+            source.format === 'plantuml' || source.format === 'structurizr'
+              ? `warning: no images of ${source.format === 'plantuml' ? 'PlantUML diagrams' : 'Structurizr views'}. ${PLANTUML_SKIPPED}`
+              : source.format === 'd2'
+                ? 'warning: no images of D2 diagrams.'
+                : 'warning: no images of Mermaid diagrams: they need --plantuml-jar (a browser renders Mermaid next to it) or --kroki.',
           );
         }
         continue;
