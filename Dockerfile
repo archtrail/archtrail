@@ -49,6 +49,8 @@ COPY --from=build /app /opt/archtrail
 ENV PLANTUML_JAR=/opt/plantuml.jar \
     ARCHTRAIL_BROWSER=/usr/bin/chromium \
     ARCHTRAIL_BROWSER_NO_SANDBOX=1 \
-    HOME=/tmp
+    HOME=/tmp \
+    # `archtrail` on the PATH, for CI systems that run a script in the image (GitLab CI).
+    PATH=/opt/archtrail/node_modules/.bin:$PATH
 ENTRYPOINT ["node", "/opt/archtrail/node_modules/@archtrail/cli/dist/bin.js"]
 CMD ["--help"]
