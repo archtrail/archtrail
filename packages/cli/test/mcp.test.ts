@@ -24,6 +24,7 @@ const write = async (path: string, content: string) => {
 };
 
 /** Sends requests to `archtrail mcp` and returns the responses by id. */
+// biome-ignore lint/suspicious/noExplicitAny: JSON-RPC responses of any shape, read field by field
 async function ask(args: string[], requests: object[]): Promise<Map<unknown, Record<string, any>>> {
   const lines: string[] = [];
   async function* input() {
@@ -46,6 +47,7 @@ const call = (id: number, name: string, args: object = {}) => ({
   method: 'tools/call',
   params: { name, arguments: args },
 });
+// biome-ignore lint/suspicious/noExplicitAny: JSON-RPC responses of any shape, read field by field
 const data = (response: Record<string, any> | undefined) =>
   JSON.parse(response?.result.content[0].text);
 
@@ -78,6 +80,7 @@ describe('MCP protocol', () => {
       typeof message === 'string' ? message : JSON.stringify(message),
       tools,
       info,
+      // biome-ignore lint/suspicious/noExplicitAny: JSON-RPC responses of any shape, read field by field
     ) as Promise<any>;
 
   it('negotiates the protocol version', async () => {

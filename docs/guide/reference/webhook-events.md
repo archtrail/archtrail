@@ -24,7 +24,7 @@ Every event is a JSON `POST`. The [JSON Schema](https://raw.githubusercontent.co
   "owners": ["@acme/payments", "@acme/orders"],
   "diagrams": [
     {
-      "id": "payments-checkout",
+      "id": "payments-checkout-md",
       "title": "Checkout sequence",
       "path": "payments/checkout.md",
       "status": "modified",

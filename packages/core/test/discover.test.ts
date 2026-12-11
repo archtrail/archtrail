@@ -67,11 +67,28 @@ describe('discoverDiagrams', () => {
     ]);
   });
 
-  it('makes ids unique when files collide', async () => {
+  it('gives files that share a name their extension in the id', async () => {
     await write('api.mmd', 'flowchart TD');
     await write('api.puml', '@startuml\n@enduml');
 
-    expect((await discoverDiagrams(root)).map((d) => d.id)).toEqual(['api', 'api-2']);
+    expect((await discoverDiagrams(root)).map((d) => d.id)).toEqual(['api-mmd', 'api-puml']);
+  });
+
+  it('keeps the ids of files when another one with the same name is added', async () => {
+    await write('api.d2', 'a -> b');
+    await write('api.puml', '@startuml\n@enduml');
+    const before = await discoverDiagrams(root);
+    await write('api.mmd', 'flowchart TD');
+    await write('api.md', '# Api\n\n```mermaid\nflowchart TD\n```\n');
+    const after = new Map((await discoverDiagrams(root)).map((d) => [d.path, d.id]));
+    for (const diagram of before) expect(after.get(diagram.path)).toBe(diagram.id);
+  });
+
+  it('makes ids unique when paths only differ in punctuation', async () => {
+    await write('a-b.mmd', 'flowchart TD');
+    await write('a/b.mmd', 'flowchart TD');
+
+    expect((await discoverDiagrams(root)).map((d) => d.id)).toEqual(['a-b-mmd', 'a-b-mmd-2']);
   });
 
   it('reports a missing root directory clearly', async () => {

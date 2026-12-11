@@ -28,7 +28,7 @@ The [JSON Schema](https://raw.githubusercontent.com/archtrail/archtrail/main/pac
 
 | Field                     | Description                                                                                               |
 | ------------------------- | --------------------------------------------------------------------------------------------------------- |
-| `id`                      | Stable id, from the path: `payments/checkout.md` → `payments-checkout`                                    |
+| `id`                      | Stable id, from the path: `payments/checkout.md` → `payments-checkout-md`                                 |
 | `title`                   | The diagram's title                                                                                       |
 | `format`                  | `plantuml`, `mermaid`, `drawio`, `structurizr` or `d2`; an open list, see [compatibility](#compatibility) |
 | `path`                    | Source file, relative to the diagrams directory                                                           |
@@ -44,7 +44,7 @@ An element has a `key` (its normalized name, see [how diagrams link up](../guide
 
 ## Decisions
 
-`id` (`adr-0001` for numbered records), `number`, `title`, `status` as written, `date`, `deciders`, `path`, `page`, and the ids of the `diagrams` it links to and the keys of the `elements` it names.
+`id` (`adr-0001` for numbered records), `number`, `title`, `status` (a known one in lower case, `accepted` or `superseded by ADR-0005`; any other as written), `date`, `deciders`, `path`, `page`, and the ids of the `diagrams` it links to and the keys of the `elements` it names.
 
 ## Compatibility
 

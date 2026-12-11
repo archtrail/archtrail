@@ -1822,13 +1822,13 @@ a.hub-result-link:hover {
   background: var(--surface);
 }
 
-a.hub-result-link:hover .hub-result-title {
-  color: var(--accent-text);
-}
-
 .hub-result-title {
   font-weight: 600;
   overflow-wrap: anywhere;
+}
+
+a.hub-result-link:hover .hub-result-title {
+  color: var(--accent-text);
 }
 
 .hub-result-where {

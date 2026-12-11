@@ -38,7 +38,7 @@ beforeEach(async () => {
     });
     request.on('end', () => {
       received.push(body);
-      const known = ['/plantuml/svg', '/mermaid/svg'].includes(request.url ?? '');
+      const known = ['/plantuml/svg', '/mermaid/svg', '/d2/svg'].includes(request.url ?? '');
       if (request.method !== 'POST' || !known || body.includes('broken')) {
         response.writeHead(400, { 'Content-Type': 'text/plain' }).end('Syntax Error?');
         return;
@@ -163,6 +163,17 @@ describe('render cache', () => {
     expect(out[1]).toMatch(/^PlantUML: 0 rendered, 1 from the cache/);
     expect(received).toHaveLength(1);
     expect(await cacheEntries()).toHaveLength(1);
+  });
+
+  it('caches D2 too, and says how many it rendered', async () => {
+    await writeFile(join(cwd, 'docs/architecture/flow.d2'), 'web -> api\n');
+    const cache = join(cwd, '.archtrail-cache');
+    expect(await build('--kroki', krokiUrl)).toBe(0);
+    expect(out).toContain(`D2: 1 rendered, 0 from the cache in ${cache}`);
+    out = [];
+    expect(await build('--kroki', krokiUrl)).toBe(0);
+    expect(out).toContain(`D2: 0 rendered, 1 from the cache in ${cache}`);
+    expect(received.filter((code) => code.includes('web -> api'))).toHaveLength(1);
   });
 
   it('is shared with validate', async () => {

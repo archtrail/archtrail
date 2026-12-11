@@ -365,7 +365,7 @@
         },
         "status": {
           "type": "string",
-          "description": "As written, such as Accepted or Superseded by 3. Use Kafka."
+          "description": "A known status in lower case, such as accepted or superseded by 3. Use Kafka; any other as written."
         },
         "date": {
           "type": "string"

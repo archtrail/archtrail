@@ -9,6 +9,7 @@ import {
   krokiRenderer,
   serverPlantUmlRenderer,
 } from '../src/index.js';
+import { plantumlFailure } from '../src/plantuml.js';
 
 const ALPHABET = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz-_';
 
@@ -29,6 +30,18 @@ describe('encodePlantUml', () => {
     const encoded = encodePlantUml(code);
     expect(encoded).toMatch(/^[0-9A-Za-z_-]+$/);
     expect(decodePlantUml(encoded)).toBe(code);
+  });
+});
+
+describe('plantumlFailure', () => {
+  it('words a syntax error in one line, counting lines from 1', () => {
+    const details = 'ERROR\n2\nSyntax Error? (Assumed diagram type: sequence)';
+    expect(plantumlFailure('exit code 200', details)).toBe(
+      'PlantUML syntax error on line 3: Syntax Error? (Assumed diagram type: sequence)',
+    );
+    expect(plantumlFailure('exit code 1', 'Error: Unable to access jarfile')).toBe(
+      'PlantUML failed (exit code 1): Error: Unable to access jarfile',
+    );
   });
 });
 

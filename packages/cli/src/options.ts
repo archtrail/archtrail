@@ -88,8 +88,17 @@ export function parseCommandArgs<T extends NonNullable<ParseArgsConfig['options'
   try {
     return parseArgs({ args, allowPositionals: true, allowNegative: true, options });
   } catch (error) {
-    throw new UsageError((error as Error).message);
+    throw new UsageError(usageMessage(error as Error & { code?: string }));
   }
+}
+
+/** Node's own wording, minus its advice about `--`, which archtrail's commands do not need. */
+function usageMessage(error: Error & { code?: string }): string {
+  if (error.code === 'ERR_PARSE_ARGS_UNKNOWN_OPTION') {
+    const option = /^Unknown option '([^']+)'/.exec(error.message)?.[1];
+    if (option !== undefined) return `Unknown option '${option}'.`;
+  }
+  return error.message;
 }
 
 export interface Project {
@@ -113,7 +122,7 @@ export interface Project {
   mermaid: DiagramRenderer | undefined;
   /** Renders D2: Kroki next to Kroki, else the local `d2` executable (ARCHTRAIL_D2, or the PATH). */
   d2: DiagramRenderer;
-  /** Render cache directory, when rendering is configured and the cache is on. */
+  /** Render cache directory, when the cache is on. */
   cacheDir: string | undefined;
   /** The decisions directory, when there is one. */
   decisionsDir: string | undefined;
@@ -245,7 +254,7 @@ export interface Renderers {
   mermaid: DiagramRenderer | undefined;
   /** D2: Kroki next to Kroki, else the local `d2` executable. */
   d2: DiagramRenderer;
-  /** Render cache directory, when rendering is configured and the cache is on. */
+  /** Render cache directory, when the cache is on. */
   cacheDir: string | undefined;
 }
 
@@ -261,7 +270,9 @@ export function createRenderers(
   const choice = chooseRenderer(values, config, io);
   const allow = allowedIncludes(values, config);
   const renderer = choice && plantUmlRenderer(choice, values, config, io, allow);
-  const cacheDir = renderer ? renderCacheDir(values, config, io) : undefined;
+  // D2 renders with the local `d2` even without a PlantUML or Mermaid renderer, so the
+  // cache is there whether or not one is configured.
+  const cacheDir = renderCacheDir(values, config, io);
   const cached = <T extends DiagramRenderer>(r: T | undefined) =>
     r && cacheDir ? cachedRenderer(r, { dir: cacheDir }) : r;
   const plantuml = cached(renderer);

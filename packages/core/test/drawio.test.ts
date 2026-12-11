@@ -31,15 +31,15 @@ describe('draw.io files', () => {
     const file = `<mxfile>${page('Context', box('a', 'A'))}${page('Page-2', box('b', 'B'))}</mxfile>`;
     const diagrams = parseDiagramFile('arch/system.drawio', file);
     expect(diagrams.map(({ id, title, format }) => ({ id, title, format }))).toEqual([
-      { id: 'arch-system', title: 'Context', format: 'drawio' },
-      { id: 'arch-system-2', title: 'system (2)', format: 'drawio' },
+      { id: 'arch-system-drawio', title: 'Context', format: 'drawio' },
+      { id: 'arch-system-drawio-2', title: 'system (2)', format: 'drawio' },
     ]);
     expect(diagrams[1]?.code).toMatch(/^<mxGraphModel>.*value="B".*<\/mxGraphModel>$/);
   });
 
   it('take the page name as the title, or the file name for a default page name', () => {
     const [diagram] = parseDiagramFile('shapes.drawio', fixture('shapes.drawio'));
-    expect(diagram).toMatchObject({ id: 'shapes', title: 'Shapes', line: 3 });
+    expect(diagram).toMatchObject({ id: 'shapes-drawio', title: 'Shapes', line: 3 });
     expect(parseDiagramFile('c.drawio', fixture('compressed.drawio'))[0]?.title).toBe('c');
     expect(diagram?.code.startsWith('<mxGraphModel')).toBe(true);
   });
@@ -47,7 +47,12 @@ describe('draw.io files', () => {
   it('keep a .drawio.svg whole: the picture is the file', () => {
     const svg = fixture('picture.drawio.svg');
     const [diagram] = parseDiagramFile('picture.drawio.svg', svg);
-    expect(diagram).toMatchObject({ id: 'picture', title: 'picture', code: svg.trim(), line: 1 });
+    expect(diagram).toMatchObject({
+      id: 'picture-drawio-svg',
+      title: 'picture',
+      code: svg.trim(),
+      line: 1,
+    });
   });
 
   it('keep an unreadable file whole, and validation says why', () => {
@@ -72,6 +77,17 @@ describe('draw.io files', () => {
     expect(() => drawioPages('<mxfile><diagram name="P">not-deflate!</diagram></mxfile>')).toThrow(
       /Cannot uncompress the draw.io page "P"/,
     );
+  });
+
+  it('report a file that is cut off, instead of drawing an empty page', () => {
+    const cut = '<mxfile>\n<diagram><mxGraphModel><root><mxCell id="0"/>';
+    expect(() => drawioPages(cut)).toThrow(
+      'The draw.io file is incomplete: <mxfile> on line 1 is never closed.',
+    );
+    const diagrams = parseDiagramFile('cut.drawio', cut);
+    expect(validateDiagrams(diagrams).map((i) => `${i.severity}:${i.rule}`)).toEqual([
+      'error:drawio',
+    ]);
   });
 
   it('read an empty page as an empty model', () => {

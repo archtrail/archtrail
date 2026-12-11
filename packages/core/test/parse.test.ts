@@ -29,7 +29,7 @@ describe('parseDiagramFile: standalone files', () => {
       '%% title: Login Flow\nflowchart TD\n  A-->B\n',
     );
     expect(diagram).toEqual({
-      id: 'flows-login',
+      id: 'flows-login-mmd',
       title: 'Login Flow',
       format: 'mermaid',
       path: 'flows/login.mmd',
@@ -80,7 +80,7 @@ describe('parseDiagramFile: standalone files', () => {
       '@startuml\r\nA -> B\r\n@enduml\r\n',
     );
     expect(diagram).toMatchObject({
-      id: 'svc-auth-token',
+      id: 'svc-auth-token-puml',
       path: 'svc/auth/token.puml',
       category: 'svc',
       code: '@startuml\nA -> B\n@enduml',
@@ -121,8 +121,8 @@ describe('parseDiagramFile: Markdown', () => {
   it('extracts every diagram block with the nearest heading as title', () => {
     const diagrams = parseDiagramFile('payments/README.md', doc);
     expect(diagrams.map(({ id, title, format }) => ({ id, title, format }))).toEqual([
-      { id: 'payments-readme', title: 'Happy path', format: 'mermaid' },
-      { id: 'payments-readme-2', title: 'Deployment', format: 'plantuml' },
+      { id: 'payments-readme-md', title: 'Happy path', format: 'mermaid' },
+      { id: 'payments-readme-md-2', title: 'Deployment', format: 'plantuml' },
     ]);
     expect(diagrams[0]?.code).toBe('sequenceDiagram\n  A->>B: pay');
   });

@@ -60,7 +60,8 @@ export function parseDiagramFile(path: string, content: string): DiagramSource[]
   if (!kind) return [];
 
   const text = content.replace(/\r\n?/g, '\n');
-  const baseId = toId(relPath.slice(0, relPath.length - ext.length));
+  // The extension is part of the id, so `api.mmd` and `api.puml` never claim the same page.
+  const baseId = toId(relPath);
   const fileTitle = posix.basename(relPath).slice(0, -ext.length);
   const category = categoryOf(relPath);
 

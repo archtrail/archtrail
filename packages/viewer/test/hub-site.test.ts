@@ -113,6 +113,7 @@ describe('plan layout', () => {
       ['finance', 2],
       [NO_DOMAIN, 1],
     ]);
+    // biome-ignore lint/style/noNonNullAssertion: the fixture has a system keyed loose
     expect(domainOf(index.systems.find((s) => s.key === 'loose')!)).toBe(NO_DOMAIN);
   });
 

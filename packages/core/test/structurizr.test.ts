@@ -33,19 +33,23 @@ describe('Structurizr files', () => {
 
   it('give one diagram per view, titled like Structurizr, keyed by the view key', () => {
     expect(bank().map(({ id, title, format }) => ({ id, title, format }))).toEqual([
-      { id: 'arch-bank', title: '[System Landscape]', format: 'structurizr' },
+      { id: 'arch-bank-dsl', title: '[System Landscape]', format: 'structurizr' },
       {
-        id: 'arch-bank-systemcontext',
+        id: 'arch-bank-dsl-systemcontext',
         title: '[System Context] Internet Banking System',
         format: 'structurizr',
       },
       {
-        id: 'arch-bank-containers',
+        id: 'arch-bank-dsl-containers',
         title: '[Container] Internet Banking System',
         format: 'structurizr',
       },
-      { id: 'arch-bank-components', title: '[Component] API Application', format: 'structurizr' },
-      { id: 'arch-bank-signin', title: '[Dynamic] API Application', format: 'structurizr' },
+      {
+        id: 'arch-bank-dsl-components',
+        title: '[Component] API Application',
+        format: 'structurizr',
+      },
+      { id: 'arch-bank-dsl-signin', title: '[Dynamic] API Application', format: 'structurizr' },
     ]);
   });
 
@@ -72,7 +76,7 @@ describe('Structurizr files', () => {
   it('are kept whole when they cannot be read, or have no views', () => {
     expect(parseDiagramFile('a.dsl', 'model {\n}').map((d) => d.title)).toEqual(['a']);
     expect(parseDiagramFile('arch/b.dsl', fixture('no-views.dsl')).map((d) => d.id)).toEqual([
-      'arch-b',
+      'arch-b-dsl',
     ]);
   });
 });

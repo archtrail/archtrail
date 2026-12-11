@@ -31,6 +31,7 @@ export function drawioPages(code: string): DrawioPage[] {
   let embedded = false;
   let root = parseXml(source);
   const svg = root.children.find((node) => node.name === 'svg');
+  if (!svg) checkClosed(root);
   if (svg) {
     const content = svg.attrs.content;
     if (content === undefined || !content.includes('<')) {
@@ -41,6 +42,7 @@ export function drawioPages(code: string): DrawioPage[] {
     source = content;
     embedded = true;
     root = parseXml(source);
+    checkClosed(root);
   }
 
   const lineOf = (node: XmlNode) => (embedded ? {} : { line: node.line });
@@ -62,6 +64,15 @@ export function drawioPages(code: string): DrawioPage[] {
     const text = diagram.text.trim();
     return { ...named, xml: text === '' ? '<mxGraphModel/>' : inflate(text, name) };
   });
+}
+
+/** A file cut off or broken by hand leaves elements open; drawing it would lose them silently. */
+function checkClosed(root: XmlNode): void {
+  if (root.unclosed) {
+    throw new Error(
+      `The draw.io file is incomplete: <${root.unclosed.name}> on line ${root.unclosed.line} is never closed.`,
+    );
+  }
 }
 
 /** draw.io compresses a page as base64 of raw deflate of the URI-encoded XML. */
@@ -510,6 +521,8 @@ interface XmlNode {
   /** Offsets of the element in the source, end exclusive. */
   start: number;
   end: number;
+  /** On the root: the outermost element the source never closes. */
+  unclosed?: XmlNode;
 }
 
 const TOKEN =
@@ -563,6 +576,7 @@ function parseXml(source: string): XmlNode {
       if (!selfClosing) stack.push(node);
     }
   }
+  if (stack.length > 1) root.unclosed = stack[1] as XmlNode;
   return root;
 }
 

@@ -81,7 +81,7 @@ describe('serve', () => {
 
     const chunk = await reader?.read();
     expect(new TextDecoder().decode(chunk?.value)).toContain('event: reload');
-    expect((await fetch(new URL('d/second.html', url))).status).toBe(200);
+    expect((await fetch(new URL('d/second-mmd.html', url))).status).toBe(200);
     await reader?.cancel();
   });
 

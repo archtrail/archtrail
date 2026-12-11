@@ -134,10 +134,10 @@ describe('report', () => {
 
     const [billing, shop] = report.diagrams;
     expect(billing).toMatchObject({
-      id: 'billing',
+      id: 'billing-mmd',
       owners: ['@acme/architects'],
       exists: true,
-      decisions: [{ id: 'adr-0001', title: 'Use a ledger', status: 'Accepted' }],
+      decisions: [{ id: 'adr-0001', title: 'Use a ledger', status: 'accepted' }],
     });
     expect(billing?.changes).toEqual([
       expect.objectContaining({
@@ -190,7 +190,7 @@ describe('report', () => {
     expect(await main(['report', 'v2..', '--json'], io())).toBe(0);
     const report = JSON.parse(out.join('\n')) as ArchitectureReport;
     expect(report.diagrams.map((d) => [d.id, d.exists, d.changes[0]?.status])).toEqual([
-      ['billing', false, 'removed'],
+      ['billing-mmd', false, 'removed'],
     ]);
   });
 

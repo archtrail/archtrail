@@ -100,8 +100,8 @@ describe('diff', () => {
     const two = JSON.parse(out.join('\n'));
 
     const ids = (result: { diagrams: { id: string }[] }) => result.diagrams.map((d) => d.id);
-    expect(ids(three)).toEqual(['new', 'old', 'shop']);
-    expect(ids(two)).toEqual(['main-only', 'new', 'old', 'shop']);
+    expect(ids(three)).toEqual(['new-mmd', 'old-mmd', 'shop-mmd']);
+    expect(ids(two)).toEqual(['main-only-mmd', 'new-mmd', 'old-mmd', 'shop-mmd']);
     expect(three.head).toBe('feature');
     expect(three.base).toMatch(/^[0-9a-f]{40}$/);
   });
@@ -165,18 +165,18 @@ describe('diff', () => {
     }
 
     expect((await readdir(join(cwd, 'img'))).sort()).toEqual([
-      'new.after.svg',
-      'old.before.svg',
-      'shop.after.svg',
-      'shop.before.svg',
+      'new-mmd.after.svg',
+      'old-mmd.before.svg',
+      'shop-mmd.after.svg',
+      'shop-mmd.before.svg',
     ]);
-    const after = await readFile(join(cwd, 'img/shop.after.svg'), 'utf8');
+    const after = await readFile(join(cwd, 'img/shop-mmd.after.svg'), 'utf8');
     expect(after).toMatch(/>NEW<\/text>/);
     expect(after).toContain('mask="url(#archtrail-after-ghost)"');
     const result = JSON.parse(out.join('\n'));
-    expect(result.diagrams.find((d: { id: string }) => d.id === 'shop').images).toEqual({
-      before: 'shop.before.svg',
-      after: 'shop.after.svg',
+    expect(result.diagrams.find((d: { id: string }) => d.id === 'shop-mmd').images).toEqual({
+      before: 'shop-mmd.before.svg',
+      after: 'shop-mmd.after.svg',
     });
     expect(err).toContain(`Wrote 4 images to ${join(cwd, 'img')}`);
   });
@@ -184,7 +184,7 @@ describe('diff', () => {
     await main(['diff', 'main..feature', '--json'], io());
     const saved = JSON.parse(out.join('\n'));
     expect(saved.range).toBe('main..feature');
-    saved.diagrams.find((d: { id: string }) => d.id === 'shop').images = {
+    saved.diagrams.find((d: { id: string }) => d.id === 'shop-mmd').images = {
       before: 'shop.before.svg',
       after: 'shop.after.svg',
     };

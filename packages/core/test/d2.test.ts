@@ -16,13 +16,13 @@ describe('D2 files', () => {
       '# Flows\n\n## Checkout\n\n```d2\nweb -> api\n```\n',
     );
     expect(diagrams).toMatchObject([
-      { id: 'arch-flows', title: 'Checkout', format: 'd2', code: 'web -> api', line: 6 },
+      { id: 'arch-flows-md', title: 'Checkout', format: 'd2', code: 'web -> api', line: 6 },
     ]);
   });
 
   it('are titled with the file name', () => {
     expect(parseDiagramFile('arch/payments.d2', 'a -> b')[0]).toMatchObject({
-      id: 'arch-payments',
+      id: 'arch-payments-d2',
       title: 'payments',
       format: 'd2',
     });

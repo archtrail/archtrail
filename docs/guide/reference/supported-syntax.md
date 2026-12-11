@@ -263,7 +263,7 @@ Each view is a diagram:
 
 A relationship between elements a view does not show is drawn between their nearest shown parents, as Structurizr does: in a container view, a component's call to another system becomes its container's. `include <id>` adds an element, `exclude <id>` removes one, `autoLayout lr` lays the view out left to right, `title` sets its title. Without a title, a view is titled like in Structurizr: `[Container] Online Shop`.
 
-The first view keeps the file's id (`arch/shop.dsl` → `arch-shop`); the others add their key (`arch-shop-containers`), or their position when they have none. A workspace without views is one diagram, the system landscape. `deployment`, `filtered`, `custom` and `image` views are not drawn.
+The first view keeps the file's id (`arch/shop.dsl` → `arch-shop-dsl`); the others add their key (`arch-shop-dsl-containers`), or their position when they have none. A workspace without views is one diagram, the system landscape. `deployment`, `filtered`, `custom` and `image` views are not drawn.
 
 Fixture: [views](https://github.com/archtrail/archtrail/blob/main/packages/core/test/fixtures/model/structurizr/views.dsl), [no-views](https://github.com/archtrail/archtrail/blob/main/packages/core/test/fixtures/model/structurizr/no-views.dsl).
 
