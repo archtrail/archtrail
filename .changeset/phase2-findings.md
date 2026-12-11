@@ -2,12 +2,11 @@
 "@archtrail/cli": patch
 "@archtrail/hub": patch
 "@archtrail/viewer": patch
-"@archtrail/backstage-plugin": patch
 ---
 
 Safer links and comments, clearer messages:
 
-- Links taken from a manifest or a hub are only followed when they are http(s) or relative: the hub and the Backstage plugin no longer link to `javascript:` or other schemes, and the plugin refuses proxy paths with `..`, `//` or backslashes.
+- Links taken from a manifest or a hub are only followed when they are http(s) or relative: the hub no longer links to `javascript:` or other schemes.
 - `gitlab comment` and `bitbucket comment` update only a comment archtrail's own account wrote; a comment someone else wrote with the same marker is left alone.
 - Pull request titles and diagram names cannot add links or formatting to Teams, Jira or Linear messages.
 - `notify --to linear` reports GraphQL errors, which Linear answers with HTTP 200, and `ARCHTRAIL_LINEAR_API_URL` points it at another endpoint. Jira and Linear comments are not sent again after a timeout, a rate limit's `Retry-After` is waited out (up to 30 seconds), and a network error says its cause.
