@@ -930,7 +930,9 @@ function recordBody(decision: Decision): string {
     .replace(/^Date:[ \t]*.*\n+/i, '')
     .replace(/^(?:[*-][ \t]+(?:Status|Deciders|Date):.*\n)+\n*/im, '');
   const status = /^(##[ \t]+Status[ \t]*\n+)([^\n]*)\n+/im.exec(body);
-  if (status && status[2]?.replace(/\[([^\]]*)\]\([^)]*\)/g, '$1').trim() === decision.status) {
+  const written = status?.[2]?.replace(/\[([^\]]*)\]\([^)]*\)/g, '$1').trim();
+  // The status is known in lower case (`accepted`); the record may write it `Accepted`.
+  if (status && written?.toLowerCase() === decision.status?.toLowerCase()) {
     const rest = body.slice((status.index ?? 0) + status[0].length);
     const head = body.slice(0, status.index);
     body = /^#/.test(rest) || rest === '' ? head + rest : `${head}${status[1]}${rest}`;

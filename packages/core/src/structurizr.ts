@@ -208,7 +208,7 @@ class Parser {
 
   parse(): StructurizrWorkspace {
     const first = this.statements[0];
-    if (!first || first.tokens[0]?.toLowerCase() !== 'workspace') {
+    if (first?.tokens[0]?.toLowerCase() !== 'workspace') {
       throw new StructurizrSyntaxError(
         'a Structurizr DSL file starts with `workspace {`',
         first?.line ?? 1,

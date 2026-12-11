@@ -154,6 +154,13 @@ function findElement(nodes: readonly SvgNode[], mark: ElementMark): SvgNode[] {
     ) {
       return true; // PlantUML 1.2023 and later
     }
+    if (
+      a['data-participant'] !== undefined &&
+      ids.includes(a['data-participant']) &&
+      cls.some((c) => c === 'participant-head' || c === 'participant-tail')
+    ) {
+      return true; // PlantUML 1.2025 sequence participant, by alias
+    }
     if (cls.includes('node') && a.id !== undefined && idEndsWith(a.id, `flowchart-${id}-`, true)) {
       return true; // Mermaid flowchart node
     }
@@ -298,6 +305,15 @@ function findRelation(nodes: readonly SvgNode[], mark: RelationMark): SvgNode | 
       a['data-entity-1'] !== undefined &&
       isEntity(a['data-entity-1'], mark.from) &&
       isEntity(a['data-entity-2'], mark.to)
+    ) {
+      candidates.push(node);
+    } else if (
+      // PlantUML 1.2025 sequence diagrams: messages name their participants by alias.
+      cls.includes('message') &&
+      a['data-participant-1'] !== undefined &&
+      plantumlIds(mark.from).includes(a['data-participant-1']) &&
+      a['data-participant-2'] !== undefined &&
+      plantumlIds(mark.to).includes(a['data-participant-2'])
     ) {
       candidates.push(node);
     } else if (

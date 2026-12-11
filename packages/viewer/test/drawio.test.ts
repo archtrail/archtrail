@@ -104,11 +104,13 @@ describe('buildSite with draw.io', () => {
         ]),
       });
       expect(result.errors).toEqual([]);
-      expect(await readFile(join(outDir, 'd', 'arrows.svg'), 'utf8')).toContain('Orders API');
-      expect(await readFile(join(outDir, 'd', 'picture.svg'), 'utf8')).toBe(
+      expect(await readFile(join(outDir, 'd', 'arrows-drawio.svg'), 'utf8')).toContain(
+        'Orders API',
+      );
+      expect(await readFile(join(outDir, 'd', 'picture-drawio-svg.svg'), 'utf8')).toBe(
         fixture('picture.drawio.svg').trim(),
       );
-      const page = await readFile(join(outDir, 'd', 'arrows.html'), 'utf8');
+      const page = await readFile(join(outDir, 'd', 'arrows-drawio.html'), 'utf8');
       expect(page).toContain('draw.io');
       const versions = await readdir(join(outDir, 'd', 'v'));
       expect(versions.filter((file) => file.endsWith('.svg'))).toHaveLength(2);

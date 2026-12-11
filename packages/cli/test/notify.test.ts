@@ -111,7 +111,7 @@ describe('notify', () => {
       repository: 'acme/shop',
       pullRequest: { number: 12, title: 'DB' },
       owners: ['@acme/architects'],
-      diagrams: [{ id: 'shop', status: 'modified', owners: ['@acme/architects'] }],
+      diagrams: [{ id: 'shop-mmd', status: 'modified', owners: ['@acme/architects'] }],
     });
     expect(event.diff?.diagrams).toHaveLength(1);
   });
@@ -137,7 +137,7 @@ describe('notify', () => {
     const event = JSON.parse(out.join('\n')) as WebhookEvent;
     expect(validate(event), JSON.stringify(validate.errors)).toBe(true);
     expect(event).toMatchObject({ event: 'report.published', release: { tag: 'v1.0' } });
-    expect(event.report?.diagrams[0]?.id).toBe('shop');
+    expect(event.report?.diagrams[0]?.id).toBe('shop-mmd');
     expect(received).toEqual([]);
 
     expect(await main([...args, '--url', url], io())).toBe(0);

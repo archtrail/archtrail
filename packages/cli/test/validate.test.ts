@@ -3,6 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { type CliIo, main } from '../src/index.js';
+import { lineInCode } from '../src/validate.js';
 
 let cwd: string;
 let out: string[];
@@ -75,13 +76,38 @@ describe('validate', () => {
     );
   });
 
+  it('still checks the syntax of diagrams that only miss required metadata', async () => {
+    await writeFile(join(cwd, 'archtrail.config.yml'), 'metadata:\n  required: [owner]\n');
+    await write('seq.puml', '@startuml\nA -> B\n@enduml\n');
+    const env = { PLANTUML_SERVER: 'http://127.0.0.1:9' }; // unreachable: every render fails
+
+    expect(await main(['validate', '--json', '--no-mermaid'], io(env))).toBe(1);
+    const result = JSON.parse(out.join('\n'));
+    expect(result.rendered).toBe(1);
+    expect(
+      result.issues
+        .filter((i: { path: string }) => i.path === 'seq.puml')
+        .map((i: { rule: string }) => i.rule),
+    ).toEqual(['missing-metadata', 'plantuml-render']);
+  });
+
+  it('finds the line in the error messages of PlantUML, Mermaid and D2', () => {
+    expect(lineInCode('PlantUML syntax error on line 3: Syntax Error?')).toBe(3);
+    expect(lineInCode('Mermaid: Parse error on line 2:\n...> b[Pay')).toBe(2);
+    const d2 = 'D2 failed (exit code 1): err: failed to compile -: -:4:9: maps must be terminated';
+    expect(lineInCode(d2)).toBe(4);
+    expect(lineInCode('PlantUML failed (exit code 1): no error output')).toBeUndefined();
+  });
+
   const jar = process.env.PLANTUML_JAR;
   it.runIf(jar)(
     'reports PlantUML syntax errors with a real plantuml.jar',
     async () => {
       await write('bad.puml', '@startuml\nA -> B : ok\nthis is not plantuml ((\n@enduml\n');
       expect(await main(['validate', '--plantuml-jar', jar ?? ''], io())).toBe(1);
-      expect(out.some((line) => line.startsWith('bad.puml:1: error [plantuml-render]'))).toBe(true);
+      expect(out).toContain(
+        'bad.puml:3: error [plantuml-render] PlantUML syntax error on line 3: Syntax Error? (Assumed diagram type: sequence)',
+      );
     },
     // A JVM and a browser start here; on a busy CI runner that alone can take 20s.
     60_000,

@@ -76,7 +76,7 @@ describe('build', () => {
 
   it('builds from docs/architecture into _site by default', async () => {
     expect(await main(['build', '--no-history'], io())).toBe(0);
-    expect(out[0]).toBe(`Built 1 diagram pages into ${join(cwd, '_site')}`);
+    expect(out[0]).toBe(`Built 1 diagram page into ${join(cwd, '_site')}`);
     const index = await readFile(join(cwd, '_site/index.html'), 'utf8');
     expect(index).toContain('Architecture Diagrams');
   });
@@ -165,6 +165,7 @@ describe('build', () => {
       await main(['build', '--plantuml-jar', 'x.jar', '--plantuml-server', 'http://x'], io()),
     ).toBe(2);
     expect(err[0]).toContain('at most one diagrams directory');
+    expect(err[1]).toBe("Unknown option '--bogus'.\nRun `archtrail build --help` for usage.");
     expect(err.every((line) => line.includes('archtrail build --help'))).toBe(true);
   });
 });
@@ -191,7 +192,7 @@ describe('decisions', () => {
     expect(await main(['build', '--no-history'], io())).toBe(0);
     expect(await decisionPages()).toEqual(['adr-0001.html']);
     const manifest = JSON.parse(await readFile(join(cwd, '_site/architecture.json'), 'utf8'));
-    expect(manifest.decisions[0]).toMatchObject({ id: 'adr-0001', diagrams: ['flow'] });
+    expect(manifest.decisions[0]).toMatchObject({ id: 'adr-0001', diagrams: ['flow-mmd'] });
   });
 
   it('uses the directory adr-tools records in .adr-dir', async () => {

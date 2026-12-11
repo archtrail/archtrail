@@ -133,7 +133,7 @@ describe('gitlab comment', () => {
     expect(body).toContain('Compared with `main`.');
     expect(body).toContain('Added **API**');
     expect(body).toMatch(
-      /!\[After: Shop\]\(http:\/\/127\.0\.0\.1:\d+\/-\/project\/42\/uploads\/abc\/shop\.after\.svg\)/,
+      /!\[After: Shop\]\(http:\/\/127\.0\.0\.1:\d+\/-\/project\/42\/uploads\/abc\/shop-drawio\.after\.svg\)/,
     );
     expect(body).toContain('[pipeline](https://gitlab.example/acme/shop/-/pipelines/1)');
     const uploads = requests.filter((r) => r.url.includes('/uploads'));

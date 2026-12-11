@@ -148,7 +148,7 @@ describe('build with a config file', () => {
   it('uses the config file', async () => {
     expect(await main(['build'], io())).toBe(0);
     expect(err).toEqual([`Using config ${join(cwd, 'archtrail.config.yml')}`]);
-    expect(out).toEqual([`Built 1 diagram pages into ${join(cwd, 'public')}`]);
+    expect(out).toEqual([`Built 1 diagram page into ${join(cwd, 'public')}`]);
     expect(await readFile(join(cwd, 'public/index.html'), 'utf8')).toContain('From config');
   });
 
@@ -165,8 +165,8 @@ describe('build with a config file', () => {
     expect(await main(['build'], io())).toBe(0);
     const index = await readFile(join(cwd, 'public/index.html'), 'utf8');
     expect(index).toContain('<h1>Welcome</h1>');
-    expect(index).toContain('<a href="d/flow.html">the flow</a>');
-    expect(await readFile(join(cwd, 'public/diagrams.html'), 'utf8')).toContain('d/flow.html');
+    expect(index).toContain('<a href="d/flow-mmd.html">the flow</a>');
+    expect(await readFile(join(cwd, 'public/diagrams.html'), 'utf8')).toContain('d/flow-mmd.html');
   });
 
   it('takes the pages directory from --pages', async () => {

@@ -53,6 +53,9 @@ type Format = (typeof FORMATS)[number];
 
 const RENDER_CONCURRENCY = 4;
 
+/** Errors about a diagram's metadata, which do not keep it from being rendered. */
+const METADATA_RULES = new Set(['missing-metadata', 'metadata']);
+
 export async function validateCommand(args: string[], io: CliIo): Promise<number> {
   const { values, positionals } = parseCommandArgs(args, VALIDATE_OPTIONS);
   if (values.help) {
@@ -168,9 +171,12 @@ async function renderAll(
   renderer: DiagramRenderer,
   format: DiagramSource['format'],
 ): Promise<number> {
-  // Diagrams that already failed a structural check would only fail again.
+  // Diagrams that already failed a structural check would only fail again, and a refused
+  // include must never reach a renderer. Missing metadata says nothing about the syntax.
   const broken = new Set(
-    issues.filter((issue) => issue.severity === 'error').map((issue) => issue.id),
+    issues
+      .filter((issue) => issue.severity === 'error' && !METADATA_RULES.has(issue.rule))
+      .map((issue) => issue.id),
   );
   const queue = diagrams.filter((d) => d.format === format && !broken.has(d.id));
   const total = queue.length;
@@ -180,19 +186,36 @@ async function renderAll(
       try {
         await renderer.render(diagram.code);
       } catch (error) {
+        const message = error instanceof Error ? error.message : String(error);
+        const at = format === 'structurizr' ? undefined : lineInCode(message);
+        const line = at === undefined ? diagram.line : (diagram.line ?? 1) + at - 1;
         issues.push({
           severity: 'error',
           rule: `${format}-render`,
           id: diagram.id,
           path: diagram.path,
-          ...(diagram.line !== undefined && { line: diagram.line }),
-          message: error instanceof Error ? error.message : String(error),
+          ...(line !== undefined && { line }),
+          message,
         });
       }
     }
   };
   await Promise.all(Array.from({ length: RENDER_CONCURRENCY }, worker));
   return total;
+}
+
+/**
+ * The line of the diagram code a renderer's error names, counting from 1: PlantUML (as
+ * the jar renderer words it), Mermaid and D2. Structurizr is rendered as PlantUML it
+ * generates, whose lines are not the file's.
+ */
+export function lineInCode(message: string): number | undefined {
+  const match =
+    /^PlantUML syntax error on line (\d+)/.exec(message) ??
+    /Parse error on line (\d+)/.exec(message) ??
+    /^D2 failed[^:]*: err: failed to compile -: -:(\d+):/.exec(message);
+  const line = match ? Number(match[1]) : Number.NaN;
+  return line >= 1 ? line : undefined;
 }
 
 function sortByPath(issues: readonly ValidationIssue[]): ValidationIssue[] {

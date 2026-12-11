@@ -14,6 +14,7 @@ import {
 } from '@archtrail/viewer';
 import { issueTable, workspacePath, writeJobSummary } from './github.js';
 import type { CliIo } from './io.js';
+import { plural } from './markdown-text.js';
 import {
   DEFAULT_SOURCE_DIR,
   loadProject,
@@ -100,11 +101,19 @@ export async function buildCommand(args: string[], io: CliIo): Promise<number> {
     ...(history && { history: history.versions }),
   });
 
-  const versions = history ? ` and ${result.versions} versions` : '';
-  io.stdout(`Built ${result.pages} diagram pages${versions} into ${outDir}`);
-  if (plantuml && 'stats' in plantuml && cacheDir) {
-    const { hits, misses } = plantuml.stats;
-    io.stdout(`PlantUML: ${misses} rendered, ${hits} from the cache in ${cacheDir}`);
+  const versions = history ? ` and ${plural(result.versions, 'version')}` : '';
+  io.stdout(`Built ${plural(result.pages, 'diagram page')}${versions} into ${outDir}`);
+  if (cacheDir) {
+    for (const [name, renderer] of [
+      ['PlantUML', plantuml],
+      ['D2', d2],
+    ] as const) {
+      if (!renderer || !('stats' in renderer)) continue;
+      const { hits, misses } = renderer.stats;
+      if (hits + misses > 0) {
+        io.stdout(`${name}: ${misses} rendered, ${hits} from the cache in ${cacheDir}`);
+      }
+    }
     await pruneRenderCache(cacheDir);
   }
   if (

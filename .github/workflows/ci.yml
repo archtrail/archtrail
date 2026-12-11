@@ -84,12 +84,12 @@ jobs:
           docker run --rm -v "$PWD:/work" -w /work archtrail:test validate --strict -c examples/archtrail.config.yml
           docker run --rm -v "$PWD:/work" -w /work archtrail:test build -o _site-docker
           docker run --rm -v "$PWD:/work" -w /work archtrail:test build -c examples/archtrail.config.yml -o _site-docker/demo
-          test -f _site-docker/d/overview-context.svg
+          test -f _site-docker/d/overview-context-puml.svg
           test -f _site-docker/p/getting-started.html
-          test -f _site-docker/demo/d/platform-context.svg
+          test -f _site-docker/demo/d/platform-context-puml.svg
           test -d _site-docker/assets/mermaid
-          test -f _site-docker/demo/d/platform-edge.svg
-          test -f _site-docker/demo/d/payments-payment-service.svg
+          test -f _site-docker/demo/d/platform-edge-d2.svg
+          test -f _site-docker/demo/d/payments-payment-service-dsl.svg
 
       - name: Run the pre-commit hooks, with the installed archive and with the image
         run: |

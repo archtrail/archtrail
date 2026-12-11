@@ -203,7 +203,7 @@ flowchart LR
 
 function configFile(source: string, title: string): string {
   return `# archtrail settings, used by \`archtrail build\` and \`archtrail validate\`.
-# Every key is optional. Reference: https://github.com/archtrail/archtrail/tree/main/packages/cli#configuration
+# Every key is optional. Reference: https://archtrail.github.io/archtrail/p/reference-configuration.html
 
 source: ${source}
 out: _site

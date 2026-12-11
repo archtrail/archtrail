@@ -166,9 +166,9 @@ describe('bitbucket comment', () => {
     const args = ['bitbucket', 'comment', '--images', images];
     const env = pipelineEnv();
     expect(await main([...args, '--images-url', 'https://cdn.example/pr-7/'], io(env))).toBe(0);
-    expect(await readdir(images)).toEqual(expect.arrayContaining(['shop.after.svg']));
+    expect(await readdir(images)).toEqual(expect.arrayContaining(['shop-drawio.after.svg']));
     expect(comments[0]?.content.raw).toContain(
-      '![After: Shop](https://cdn.example/pr-7/shop.after.svg)',
+      '![After: Shop](https://cdn.example/pr-7/shop-drawio.after.svg)',
     );
     expect(comments[0]?.content.raw).toContain('faded');
   });

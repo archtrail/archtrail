@@ -17,7 +17,7 @@ export interface Decision {
   /** From the file name (`0001-…`, `adr-0001-…`) or an adr-tools title (`# 1. …`). */
   number?: number;
   title: string;
-  /** As written, without Markdown links, e.g. `Accepted` or `Superseded by 3. Use Kafka`. */
+  /** Without Markdown links, a known status in lower case: `accepted`, `superseded by 3. Use Kafka`. */
   status?: string;
   /** As written, usually `YYYY-MM-DD`. */
   date?: string;
@@ -139,6 +139,20 @@ export async function readDecisions(
 
 type ParsedDecision = Omit<Decision, 'file' | 'diagrams' | 'links'> & { diagramPaths: string[] };
 
+const KNOWN_STATUSES = ['proposed', 'accepted', 'rejected', 'deprecated', 'superseded'];
+
+/**
+ * A known status word is written in lower case (`Accepted` → `accepted`, `Superseded by
+ * ADR-0005` → `superseded by ADR-0005`), so records written in either style read the
+ * same. Any other status stays as written.
+ */
+function normalStatus(status: string): string {
+  const word = /^[a-z]+/i.exec(status)?.[0] ?? '';
+  return KNOWN_STATUSES.includes(word.toLowerCase())
+    ? word.toLowerCase() + status.slice(word.length)
+    : status;
+}
+
 /**
  * Parses one decision record. Understands MADR (front matter, or `* Status:` lines in
  * older versions) and adr-tools (`# 1. Title`, `Date:` and a `## Status` section).
@@ -188,7 +202,7 @@ export function parseDecision(
     id: n === undefined ? toId(fileName) : `adr-${String(n).padStart(4, '0')}`,
     ...(n !== undefined && { number: n }),
     title: stripLinks(title),
-    ...(status && { status: stripLinks(status) }),
+    ...(status && { status: normalStatus(stripLinks(status)) }),
     ...(date && { date }),
     ...(deciders && deciders.length > 0 && { deciders }),
     path,

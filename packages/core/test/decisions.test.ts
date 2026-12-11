@@ -32,7 +32,7 @@ describe('parseDecision', () => {
       id: 'adr-0002',
       number: 2,
       title: 'Use Kafka for order events',
-      status: 'Superseded by 5. Use NATS',
+      status: 'superseded by 5. Use NATS',
       date: '2026-01-02',
       path: '0002-use-kafka.md',
       diagramPaths: [],
@@ -64,6 +64,22 @@ describe('parseDecision', () => {
       deciders: ['Ada', 'Linus'],
       diagramPaths: ['platform/context.puml'],
     });
+  });
+
+  it('writes a known status in lower case and keeps any other as written', () => {
+    const status = (text: string) =>
+      parseDecision(
+        'a.md',
+        `# A
+
+Status: ${text}
+`,
+        () => {},
+      )?.status;
+    expect(status('Accepted')).toBe('accepted');
+    expect(status('DEPRECATED')).toBe('deprecated');
+    expect(status('Superseded by [ADR-0005](0005-b.md)')).toBe('superseded by ADR-0005');
+    expect(status('On hold')).toBe('On hold');
   });
 
   it('reads MADR 2 status lines', () => {

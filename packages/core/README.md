@@ -112,12 +112,12 @@ const manifest = createManifest({
   "repository": { "url": "https://github.com/acme/shop", "commit": "…", "branch": "main" },
   "diagrams": [
     {
-      "id": "payments-checkout",
+      "id": "payments-checkout-mmd",
       "title": "Checkout",
       "format": "mermaid",
       "path": "payments/checkout.mmd",
       "category": "payments",
-      "page": "d/payments-checkout.html",
+      "page": "d/payments-checkout-mmd.html",
       "owner": "payments-team",
       "history": {
         "revisions": 3,
@@ -133,14 +133,16 @@ const manifest = createManifest({
       "kind": "container",
       "technology": "Go",
       "names": ["payments"],
-      "diagrams": [{ "id": "payments-checkout", "line": 4 }]
+      "diagrams": [{ "id": "payments-checkout-mmd", "line": 4 }]
     }
   ],
   "relations": [
     {
       "from": "web-app",
       "to": "payment-service",
-      "diagrams": [{ "id": "payments-checkout", "line": 6, "label": "pays", "technology": "HTTPS" }]
+      "diagrams": [
+        { "id": "payments-checkout-mmd", "line": 6, "label": "pays", "technology": "HTTPS" }
+      ]
     }
   ]
 }

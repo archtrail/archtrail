@@ -75,6 +75,7 @@ describe('init', () => {
     expect(diff.jobs.diff.steps[1].uses).toBe('archtrail/action@v0');
     expect(comment.on.workflow_run.workflows).toEqual([diff.name]);
     expect(comment.jobs.comment.steps[1].uses).toBe('archtrail/action/comment@v0');
+    // biome-ignore lint/suspicious/noTemplateCurlyInString: a GitHub Actions expression, not a template
     expect(comment.concurrency.group).toContain('${{ github.event.workflow_run.head_branch }}');
     expect(cleanup.on).toEqual({ pull_request_target: { types: ['closed'] } });
     expect(cleanup.jobs.cleanup.steps).toEqual([{ uses: 'archtrail/action/cleanup@v0' }]);
@@ -159,6 +160,7 @@ describe('init --hub', () => {
     expect(workflow.on.repository_dispatch.types).toEqual(['archtrail-published']);
     const build = workflow.jobs.build.steps.find((s: { name?: string }) => s.name === 'Build hub');
     expect(build.with.args).toBe('hub build --previous .archtrail-hub/hub.json --notify');
+    // biome-ignore lint/suspicious/noTemplateCurlyInString: a GitHub Actions expression, not a template
     expect(build.env.ARCHTRAIL_HUB_TOKEN).toBe('${{ secrets.ARCHTRAIL_HUB_TOKEN }}');
     expect(workflow.jobs.deploy.permissions).toEqual({ pages: 'write', 'id-token': 'write' });
     await expect(read('docs/architecture/overview.md')).rejects.toThrow();
@@ -177,8 +179,11 @@ describe('init --hub', () => {
     const step = workflow.jobs.deploy.steps.at(-1);
     expect(step.if).toBe("vars.ARCHTRAIL_HUB != ''");
     expect(step.env).toEqual({
+      // biome-ignore lint/suspicious/noTemplateCurlyInString: a GitHub Actions expression, not a template
       GH_TOKEN: '${{ secrets.ARCHTRAIL_HUB_DISPATCH_TOKEN }}',
+      // biome-ignore lint/suspicious/noTemplateCurlyInString: a GitHub Actions expression, not a template
       HUB: '${{ vars.ARCHTRAIL_HUB }}',
+      // biome-ignore lint/suspicious/noTemplateCurlyInString: a GitHub Actions expression, not a template
       REPOSITORY: '${{ github.repository }}',
     });
     // Values reach the shell through the environment, never through expressions in the script.

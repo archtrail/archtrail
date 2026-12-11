@@ -145,6 +145,23 @@ describe('markSvg', () => {
     expect(svg).toContain('<path d="M90,55 L200,55" fill="none" stroke="#d23a26"');
   });
 
+  it('marks PlantUML 1.2025 sequence participants and messages, named by alias', () => {
+    const source = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 120"><g>
+<g class="participant participant-head" data-participant="Payments"><rect x="10" y="20" width="80" height="30"/><text x="20" y="40">Payment Service</text></g>
+<g class="participant participant-head" data-participant="RQ"><rect x="200" y="20" width="80" height="30"/><text x="210" y="40">Refund Queue</text></g>
+<g class="message" data-participant-1="Payments" data-participant-2="Ledger"><line x1="50" y1="70" x2="240" y2="70"/></g>
+<g class="message" data-participant-1="Payments" data-participant-2="RQ"><line x1="50" y1="90" x2="240" y2="90"/><polygon points="240,90,232,86,232,94"/></g>
+</g></svg>`;
+    const { svg, missed } = markSvg(source, {
+      elements: [{ kind: 'added', id: 'RQ', label: 'Not the label' }],
+      relations: [{ kind: 'added', from: 'Payments', to: 'RQ', occurrence: 0 }],
+    });
+    expect(missed).toEqual({ elements: [], relations: [] });
+    expect(tags(svg)).toEqual(['NEW']);
+    expect(svg).toContain('<line x1="50" y1="90" x2="240" y2="90" stroke="#d23a26"');
+    expect(svg).not.toContain('<line x1="50" y1="70" x2="240" y2="70" stroke="#d23a26"');
+  });
+
   it('grows the view box and pixel size when a tag would be cut off', () => {
     const source =
       '<svg viewBox="0 0 100 50" width="100px" height="50px" style="width:100px;height:50px;"><g id="elem_A"><rect x="5" y="5" width="40" height="20"/></g></svg>';

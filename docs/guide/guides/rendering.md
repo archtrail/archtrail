@@ -67,6 +67,6 @@ If you bring your own jar, use PlantUML 1.2025.10, the version in the Docker ima
 
 ## Render cache
 
-Rendered diagrams are kept in `.archtrail-cache/`, keyed by the diagram code and the renderer (the jar's content, or the server's URL), so a build only renders what changed. With version history, that saves rendering every past version again on every build. `build` prints how many diagrams came from the cache, and removes entries unused for 30 days. Failed renders are never cached.
+Rendered diagrams are kept in `.archtrail-cache/`, keyed by the diagram code and the renderer (the jar's content, the `d2` version, or the server's URL), so a build only renders what changed. With version history, that saves rendering every past version again on every build. `build` prints, for PlantUML and D2, how many diagrams came from the cache, and removes entries unused for 30 days. Failed renders are never cached.
 
 `cache: <dir>` in the config file or `--cache-dir <dir>` moves it; `cache: false` or `--no-cache` turns it off. In CI, keep it between runs; see [CI](ci.md#render-cache).

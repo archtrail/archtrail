@@ -68,7 +68,7 @@ describe('readDiagramHistory', () => {
 
     expect(status).toBe('complete');
     expect(warning).toBeUndefined();
-    expect(versions.get('flow')).toEqual([
+    expect(versions.get('flow-mmd')).toEqual([
       {
         commit: second,
         date: '2026-01-02T10:00:00+00:00',
@@ -96,7 +96,7 @@ describe('readDiagramHistory', () => {
 
     const { versions } = await history();
 
-    expect(versions.get('flow')?.map((v) => v.subject)).toEqual(['change', 'first']);
+    expect(versions.get('flow-mmd')?.map((v) => v.subject)).toEqual(['change', 'first']);
   });
 
   it('follows renames', async () => {
@@ -109,7 +109,7 @@ describe('readDiagramHistory', () => {
 
     const { versions } = await history();
 
-    expect(versions.get('new-context')?.map((v) => v.subject)).toEqual(['edit', 'add']);
+    expect(versions.get('new-context-puml')?.map((v) => v.subject)).toEqual(['edit', 'add']);
   });
 
   it('tracks Markdown blocks separately, by position', async () => {
@@ -128,8 +128,8 @@ describe('readDiagramHistory', () => {
 
     const { versions } = await history();
 
-    expect(versions.get('doc')?.map((v) => v.subject)).toEqual(['edit first', 'first block']);
-    expect(versions.get('doc-2')?.map((v) => v.subject)).toEqual(['second block']);
+    expect(versions.get('doc-md')?.map((v) => v.subject)).toEqual(['edit first', 'first block']);
+    expect(versions.get('doc-md-2')?.map((v) => v.subject)).toEqual(['second block']);
   });
 
   it('reads files whose content is not ASCII', async () => {
@@ -138,7 +138,7 @@ describe('readDiagramHistory', () => {
 
     const { versions } = await history();
 
-    expect(versions.get('flow')?.[0]?.code).toBe('flowchart LR\n  A[Plată] --> B[Façade 🚀]');
+    expect(versions.get('flow-mmd')?.[0]?.code).toBe('flowchart LR\n  A[Plată] --> B[Façade 🚀]');
   });
 
   it('works when the diagrams directory is inside the repository', async () => {
@@ -148,7 +148,7 @@ describe('readDiagramHistory', () => {
     const dir = join(root, 'docs', 'architecture');
     const result = await readDiagramHistory(dir, await discoverDiagrams(dir));
 
-    expect(result.versions.get('flow')?.map((v) => v.subject)).toEqual(['add']);
+    expect(result.versions.get('flow-mmd')?.map((v) => v.subject)).toEqual(['add']);
   });
 
   it('returns an empty list for diagrams that were never committed', async () => {
@@ -159,8 +159,8 @@ describe('readDiagramHistory', () => {
     const { status, versions } = await history();
 
     expect(status).toBe('complete');
-    expect(versions.get('draft')).toEqual([]);
-    expect(versions.get('committed')).toHaveLength(1);
+    expect(versions.get('draft-mmd')).toEqual([]);
+    expect(versions.get('committed-mmd')).toHaveLength(1);
   });
 
   it('reports a shallow clone', async () => {
@@ -176,7 +176,7 @@ describe('readDiagramHistory', () => {
 
       expect(result.status).toBe('shallow');
       expect(result.warning).toContain('fetch-depth: 0');
-      expect(result.versions.get('flow')?.map((v) => v.subject)).toEqual(['two']);
+      expect(result.versions.get('flow-mmd')?.map((v) => v.subject)).toEqual(['two']);
     } finally {
       await rm(clone, { recursive: true, force: true });
     }
@@ -191,7 +191,7 @@ describe('readDiagramHistory', () => {
 
       expect(result.status).toBe('unavailable');
       expect(result.warning).toContain('not inside a git repository');
-      expect(result.versions.get('flow')).toEqual([]);
+      expect(result.versions.get('flow-mmd')).toEqual([]);
     } finally {
       await rm(plain, { recursive: true, force: true });
     }

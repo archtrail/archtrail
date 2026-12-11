@@ -86,7 +86,7 @@ export function javaPlantUmlRenderer(options: JavaPlantUmlOptions): PlantUmlRend
           }
           const reason = signal ? `killed by ${signal}` : `exit code ${exitCode}`;
           const details = Buffer.concat(stderr).toString('utf8').trim() || 'no error output';
-          reject(new Error(`PlantUML failed (${reason}): ${details}`));
+          reject(new Error(plantumlFailure(reason, details)));
         });
         // When Java exits before reading its input (a missing jar, a bad option), writing
         // fails with EPIPE. Without a listener that error would crash the process; the
@@ -95,6 +95,17 @@ export function javaPlantUmlRenderer(options: JavaPlantUmlOptions): PlantUmlRend
         child.stdin.end(code, 'utf8');
       }),
   };
+}
+
+/**
+ * The jar reports a syntax error as `ERROR`, the line counting from 0, then the message,
+ * each on its own line. Said in one sentence, with the line counting from 1.
+ */
+export function plantumlFailure(reason: string, details: string): string {
+  const syntax = /^ERROR\r?\n(\d+)\r?\n([\s\S]+)$/.exec(details);
+  if (!syntax) return `PlantUML failed (${reason}): ${details}`;
+  const message = (syntax[2] as string).replace(/\s+/g, ' ').trim();
+  return `PlantUML syntax error on line ${Number(syntax[1]) + 1}: ${message}`;
 }
 
 export interface ServerPlantUmlOptions {
