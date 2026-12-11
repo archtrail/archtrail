@@ -1,5 +1,40 @@
 # @archtrail/viewer
 
+## 0.7.0
+
+### Minor Changes
+
+- d69e342: Diagram ids, and so page URLs, include the file extension: `payments/checkout.mmd` is `payments-checkout-mmd`, its page `d/payments-checkout-mmd.html`. Two files that share a name (`api.mmd`, `api.puml`) no longer compete for one id, so adding a file never moves the page of another. Every page URL changes once with this release: links to `d/<id>.html` from outside the site need updating; links between diagrams, pages and decisions follow by themselves.
+  
+  Also, found by testing the CLI end to end:
+  
+  - `diff --images` marks added, removed and changed messages of PlantUML sequence diagrams again. PlantUML 1.2025 names their participants by alias (`data-participant-1`), which was not read, so no message was ever marked.
+  - `validate` checks the syntax of diagrams that only miss required metadata, instead of reporting syntax errors only after the metadata is fixed.
+  - A `.drawio` file that is cut off is an error, instead of an empty page.
+  - Render errors point to the line the renderer names (PlantUML, Mermaid, D2), and PlantUML syntax errors read as one sentence.
+  - A known decision status is written in lower case (`Accepted` and `accepted` are both `accepted`, `Superseded by …` is `superseded by …`), so records in either style read the same in reports, the hub and the manifest. Other statuses stay as written.
+  - D2 renders are cached even when no PlantUML renderer is configured, and `build` says how many D2 diagrams it rendered and took from the cache.
+  - `build` says "1 diagram page", and prints PlantUML cache numbers only when there was PlantUML to render. The config file `init` writes links to the configuration reference.
+  - Unknown options are reported without Node's advice about `--`.
+
+### Patch Changes
+
+- d7f9aec: Safer links and comments, clearer messages:
+  
+  - Links taken from a manifest or a hub are only followed when they are http(s) or relative: the hub no longer links to `javascript:` or other schemes.
+  - `gitlab comment` and `bitbucket comment` update only a comment archtrail's own account wrote; a comment someone else wrote with the same marker is left alone.
+  - Pull request titles and diagram names cannot add links or formatting to Teams, Jira or Linear messages.
+  - `notify --to linear` reports GraphQL errors, which Linear answers with HTTP 200, and `ARCHTRAIL_LINEAR_API_URL` points it at another endpoint. Jira and Linear comments are not sent again after a timeout, a rate limit's `Retry-After` is waited out (up to 30 seconds), and a network error says its cause.
+  - `hub build --notify` fills in the ticket keys of the commits since the previous build, and a failed clone shows git's `fatal:` line.
+  - `mcp --hub` also takes the path of `hub.json`; `serve` explains a port already in use; counts read "1 system", "1 diagram page".
+  - The GitLab note only mentions faded images when it has images.
+  - Site: code blocks, the diagram source and the hub plans can be scrolled from the keyboard; wide hub plans fade at the side there is more to see; on a phone, diagrams open at a readable size and the tools fit one row; every format has its glyph; the search field runs the full width.
+  - Diff images of Mermaid diagrams are drawn in the site's graphite palette, and the label of a changed relation is no longer faded.
+- Updated dependencies [d7f9aec]
+- Updated dependencies [d69e342]
+  - @archtrail/hub@0.7.0
+  - @archtrail/core@0.7.0
+
 ## 0.6.0
 
 ### Minor Changes
