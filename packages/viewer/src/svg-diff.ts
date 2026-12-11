@@ -78,6 +78,8 @@ export function markSvg(
 
   const strokes: string[] = [];
   const strokeBoxes: Box[] = [];
+  // Labels of marked relations stay sharp: holes in the ghosting, without a frame.
+  const labelBoxes: Box[] = [];
   for (const mark of marks.relations) {
     const found = findRelation(nodes, mark);
     if (!found) {
@@ -85,6 +87,10 @@ export function markSvg(
       continue;
     }
     strokes.push(...redraw(found, mark.kind, accent));
+    for (const label of relationLabels(nodes, found)) {
+      const box = boundingBox(label);
+      if (box) labelBoxes.push(pad(box, 2 * scale));
+    }
     const box = boundingBox(found);
     if (box) strokeBoxes.push(box);
   }
@@ -101,7 +107,9 @@ export function markSvg(
         '<defs>',
         `<mask id="${prefix}-ghost" maskUnits="userSpaceOnUse" ${rectAttrs(canvas)}>`,
         `<rect ${rectAttrs(canvas)} fill="#fff"/>`,
-        ...frames.map(({ box }) => `<rect ${rectAttrs(box)} fill="#000"/>`),
+        ...[...frames.map(({ box }) => box), ...labelBoxes].map(
+          (box) => `<rect ${rectAttrs(box)} fill="#000"/>`,
+        ),
         '</mask>',
         `<pattern id="${prefix}-hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">`,
         `<line x1="0" y1="0" x2="0" y2="6" stroke="${accent}" stroke-width="1.4" stroke-opacity="0.55"/>`,
@@ -349,6 +357,22 @@ function findRelation(nodes: readonly SvgNode[], mark: RelationMark): SvgNode | 
     }
   }
   return candidates[mark.occurrence ?? 0];
+}
+
+/**
+ * The text of a relation: inside its group (PlantUML, draw.io, D2), or a label Mermaid
+ * draws apart and ties to the edge by its id.
+ */
+function relationLabels(nodes: readonly SvgNode[], relation: SvgNode): SvgNode[] {
+  const inside = [...walk(relation)].filter(
+    (node) => node.name === 'text' || node.name === 'foreignObject',
+  );
+  const id = relation.attrs['data-id'] ?? relation.attrs.id;
+  if (id === undefined) return inside;
+  const apart = nodes.filter(
+    (node) => node !== relation && node.attrs['data-id'] === id && classes(node).includes('label'),
+  );
+  return [...inside, ...apart];
 }
 
 function isMermaidEdge(id: string, from: string, to: string): boolean {

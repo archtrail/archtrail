@@ -94,13 +94,20 @@ export function readManifest(data: unknown): Manifest {
   const list = <T>(value: unknown): T[] => (Array.isArray(value) ? (value as T[]) : []);
   return {
     ...(data as unknown as Manifest),
+    diagrams: list<ManifestDiagram>(data.diagrams).map((diagram) => ({
+      ...diagram,
+      page: relativePage(diagram.page),
+    })),
     elements: list<ManifestElement>(data.elements).map((element) => ({
       ...element,
       // Unknown kinds are an open list: show them as plain elements.
       kind: ELEMENT_KINDS.has(element.kind) ? element.kind : 'element',
     })),
     relations: list(data.relations),
-    decisions: list(data.decisions),
+    decisions: list<ManifestDecision>(data.decisions).map((decision) => ({
+      ...decision,
+      page: relativePage(decision.page),
+    })),
   };
 }
 
@@ -117,6 +124,12 @@ export function manifestUrl(annotation: string, proxyBase: string): string {
   if (!value) throw new ManifestError(`The ${SITE_ANNOTATION} annotation is empty.`);
   let base: string;
   if (value.startsWith('/')) {
+    // `..` would leave the proxy for another Backstage backend, with the user's credentials.
+    if (value.startsWith('//') || /(^|\/)\.\.?(\/|$)/.test(value) || value.includes('\\')) {
+      throw new ManifestError(
+        `${SITE_ANNOTATION} should be a plain path through the proxy: ${value}`,
+      );
+    }
     base = `${proxyBase.replace(/\/+$/, '')}${value}`;
   } else {
     let url: URL;
@@ -136,9 +149,25 @@ export function manifestUrl(annotation: string, proxyBase: string): string {
   return `${base.replace(/\/+$/, '')}/architecture.json`;
 }
 
-/** A page of the site, from a path relative to the manifest. */
+/**
+ * A page of the site, from a path relative to the manifest. Only http(s) pages are
+ * linked: a manifest is published by one repository and shown to everyone in Backstage,
+ * so a `javascript:` or `data:` page becomes the site's own address instead.
+ */
 export function pageUrl(manifestHref: string, page: string): string {
-  return new URL(page, manifestHref).href;
+  const site = new URL('./', manifestHref);
+  let url: URL;
+  try {
+    url = new URL(page, manifestHref);
+  } catch {
+    return site.href;
+  }
+  return url.protocol === 'https:' || url.protocol === 'http:' ? url.href : site.href;
+}
+
+/** A page path from a manifest: relative, without a scheme; anything else is dropped. */
+function relativePage(page: unknown): string {
+  return typeof page === 'string' && !/^[a-z][a-z\d+.-]*:|^\/\//i.test(page.trim()) ? page : './';
 }
 
 /** Turns a name into an element key, as archtrail does: case, accents and punctuation do not count. */

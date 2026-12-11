@@ -9,6 +9,7 @@ import { Ajv2020 } from 'ajv/dist/2020.js';
 import addFormats from 'ajv-formats';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { type CliIo, main, type WebhookEvent } from '../src/index.js';
+import { retryAfter } from '../src/notify.js';
 
 const schema = JSON.parse(
   await readFile(new URL('../schema/webhook-event.schema.json', import.meta.url), 'utf8'),
@@ -24,6 +25,7 @@ let server: Server;
 let url: string;
 let received: { headers: IncomingHttpHeaders; body: string }[];
 let statuses: number[];
+let replies: string[];
 
 const io = (env: CliIo['env'] = {}): CliIo => ({
   stdout: (text) => out.push(text),
@@ -68,6 +70,7 @@ beforeEach(async () => {
   await main(['diff', 'HEAD~1..HEAD', '--json'], io());
   await writeFile(join(cwd, 'diff.json'), out.join('\n'));
   out = [];
+  replies = [];
 
   server = createServer((request, response) => {
     let body = '';
@@ -76,7 +79,7 @@ beforeEach(async () => {
     });
     request.on('end', () => {
       received.push({ headers: request.headers, body });
-      response.writeHead(statuses.shift() ?? 204).end();
+      response.writeHead(statuses.shift() ?? 204).end(replies.shift());
     });
   });
   await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
@@ -203,6 +206,56 @@ describe('notify --to', () => {
     const comment = JSON.parse(received[0]?.body ?? '');
     expect(comment.body.type).toBe('doc');
     expect(JSON.stringify(comment.body)).toContain('1 element removed');
+  });
+
+  it('reads what Linear answers, and sends a comment once when the connection fails', async () => {
+    await write('docs/architecture/shop.mmd', 'flowchart LR\n  web[Web] --> api[API]\n');
+    git('add', '-A');
+    git('commit', '-q', '-m', 'PAY-12: drop the database');
+    out = [];
+    await main(['diff', 'HEAD~1..HEAD', '--json'], io());
+    await writeFile(join(cwd, 'merged.json'), out.join('\n'));
+    const args = (to: string) => [
+      'notify',
+      'architecture.merged',
+      '--to',
+      to,
+      '--from-json',
+      'merged.json',
+    ];
+
+    // GraphQL fails with HTTP 200.
+    statuses = [200];
+    replies = [JSON.stringify({ errors: [{ message: 'Entity not found: Issue' }] })];
+    const linear = { ARCHTRAIL_LINEAR_TOKEN: 'lin', ARCHTRAIL_LINEAR_API_URL: url };
+    expect(await main(args('linear'), io(linear))).toBe(1);
+    expect(received).toHaveLength(1);
+    expect(err.join('\n')).toContain('Linear PAY-12 not delivered: Linear: Entity not found');
+
+    statuses = [200];
+    replies = [JSON.stringify({ data: { commentCreate: { success: true } } })];
+    expect(await main(args('linear'), io(linear))).toBe(0);
+
+    // Nothing listens there: the comment may not be sent twice, and the cause is named.
+    const closed = createServer();
+    await new Promise<void>((done) => closed.listen(0, '127.0.0.1', done));
+    const port = (closed.address() as AddressInfo).port;
+    await new Promise((done) => closed.close(done));
+    err = [];
+    const jira = { ARCHTRAIL_JIRA_URL: `http://127.0.0.1:${port}`, ARCHTRAIL_JIRA_TOKEN: 'pat' };
+    expect(await main(args('jira'), io(jira))).toBe(1);
+    expect(err.join('\n')).not.toContain('retrying');
+    expect(err.join('\n')).toMatch(/Jira PAY-12 not delivered: fetch failed: ECONNREFUSED/);
+  });
+
+  it('waits as long as Retry-After asks, up to 30 seconds', () => {
+    expect(retryAfter(null)).toBeUndefined();
+    expect(retryAfter('2')).toBe(2000);
+    expect(retryAfter('3600')).toBe(30_000);
+    expect(retryAfter('Wed, 21 Oct 2026 07:28:05 GMT', Date.parse('2026-10-21T07:28:00Z'))).toBe(
+      5000,
+    );
+    expect(retryAfter('soon')).toBeUndefined();
   });
 
   it('refuses a connector it does not know', async () => {

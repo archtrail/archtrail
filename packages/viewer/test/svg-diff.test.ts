@@ -98,6 +98,9 @@ describe('markSvg', () => {
     expect(tags(svg)).toEqual(['NEW', 'CHANGED']);
     expect(svg).toContain('<path d="M164,102.57434844970703L317.046875,102.57434844970703"');
     expect(svg).toContain('mask="url(#x-ghost)"');
+    // The label of the changed edge is cut out of the ghosting, so it reads at full ink.
+    const mask = /<mask id="x-ghost"[\s\S]*?<\/mask>/.exec(svg)?.[0] ?? '';
+    expect(mask).toContain('<rect x="202" y="89.57" width="81.05" height="25" fill="#000"/>');
   });
 
   it('marks Mermaid sequence participants and messages', () => {

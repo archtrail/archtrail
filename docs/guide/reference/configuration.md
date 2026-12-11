@@ -108,6 +108,7 @@ The config file is YAML or JSON on purpose: any project can use it, whatever its
 | `ARCHTRAIL_JIRA_EMAIL`         | notify --to jira             | Account of the API token, for Jira Cloud                                                |
 | `ARCHTRAIL_JIRA_TOKEN`         | notify --to jira             | Jira Cloud API token, or Data Center personal access token                              |
 | `ARCHTRAIL_LINEAR_TOKEN`       | notify --to linear           | Linear API key                                                                          |
+| `ARCHTRAIL_LINEAR_API_URL`     | notify --to linear           | Linear GraphQL endpoint (default: `https://api.linear.app/graphql`)                     |
 | `ARCHTRAIL_HUB_TOKEN`          | hub build                    | Token that can read the hub's repositories                                              |
 | `GITHUB_TOKEN`                 | report, hub build            | Pull requests and approvals; clone when no hub token                                    |
 | `GITHUB_REPOSITORY`            | report                       | The repository, as `owner/name`                                                         |

@@ -26,6 +26,12 @@ export function renderMarkdown(
     gfm: true,
     async: false,
     renderer: {
+      code({ text, lang }: Tokens.Code) {
+        // A code block scrolls sideways: tabindex lets the keyboard scroll it too.
+        const language = (lang ?? '').match(/^[\w+-]+/)?.[0];
+        const cls = language ? ` class="language-${escapeHtml(language)}"` : '';
+        return `<pre tabindex="0"><code${cls}>${escapeHtml(text)}</code></pre>\n`;
+      },
       html({ text }: Tokens.HTML | Tokens.Tag) {
         return escapeHtml(text);
       },

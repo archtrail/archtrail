@@ -72,11 +72,24 @@ describe('connectors', () => {
   it('write Markdown for Linear and wiki markup for Jira Data Center', () => {
     const summary = summarize(event());
     expect(markdown(summary)).toBe(
-      '**[Architecture change merged #7 Refunds <!channel> in acme/shop](https://github.com/acme/shop/pull/7)**\n\n- Refund flow (added)',
+      '**[Architecture change merged \\#7 Refunds \\<\\!channel\\> in acme/shop](<https://github.com/acme/shop/pull/7>)**\n\n- Refund flow (added)',
     );
     expect(jiraWiki(summary)).toMatch(
       /^\*\[Architecture change merged .*\|https:\/\/github.com\/acme\/shop\/pull\/7\]\*\n\* Refund flow \(added\)$/,
     );
+  });
+
+  it('keep titles and diagram names from adding links or formatting', () => {
+    const summary = {
+      ...summarize(event()),
+      title: 'Click [here](https://evil.example) *now* [x|https://evil.example]',
+      lines: ['[a](https://evil.example)'],
+    };
+    expect(markdown(summary)).not.toMatch(/[^\\]\[here\]\(/);
+    expect(markdown(summary)).toContain('\\[a\\](https://evil.example)');
+    expect(jiraWiki(summary)).toContain('\\[x\\|https://evil.example\\]');
+    expect(jiraWiki(summary)).toContain('\\*now\\*');
+    expect(JSON.stringify(teamsMessage(summary, {}))).not.toContain('](https');
   });
 
   it('comment once per issue, in the projects the config names', () => {

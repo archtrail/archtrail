@@ -43,8 +43,8 @@ of archtrail.config.yml, else docs/architecture) again on every question, so it 
 the agent's edits. With --hub, it answers for a whole organization from a built hub.
 
 Options:
-      --hub <dir|url>    A hub built with \`archtrail hub build\`: its output directory or
-                         the URL it is published at
+      --hub <dir|url>    A hub built with \`archtrail hub build\`: its output directory (or
+                         its hub.json) or the URL it is published at
   -c, --config <file>    Config file (default: archtrail.config.yml, .yaml or .json)
   -h, --help             Show this help
 
@@ -158,7 +158,9 @@ async function loadRepository(
 }
 
 /** Reads a built hub: `hub.json` and the manifests it lists, from a directory or a URL. */
-async function loadHub(where: string, io: CliIo): Promise<Snapshot> {
+async function loadHub(given: string, io: CliIo): Promise<Snapshot> {
+  // The hub.json file itself names its hub as well as its directory does.
+  const where = given.replace(/(^|[\\/])hub\.json$/, '$1') || '.';
   const isUrl = /^https?:\/\//.test(where);
   const base = isUrl ? (where.endsWith('/') ? where : `${where}/`) : resolve(io.cwd, where);
   const read = async (path: string): Promise<unknown> => {
@@ -484,9 +486,10 @@ export function mcpTools(load: () => Promise<Snapshot>): McpTool[] {
         const diagrams = wanted ? manifest.diagrams.filter((d) => wanted.has(d.path)) : [];
         if (wanted && diagrams.length === 0 && wanted.size > 0) {
           throw new ToolError(
-            `None of ${[...(paths as string[])].join(', ')} is a diagram file. Diagram files: ${manifest.diagrams
+            `None of ${[...new Set(paths as string[])].join(', ')} is a diagram file. Diagram files: ${[
+              ...new Set(manifest.diagrams.map((d) => repoPath(system, d))),
+            ]
               .slice(0, 20)
-              .map((d) => repoPath(system, d))
               .join(', ')}`,
           );
         }

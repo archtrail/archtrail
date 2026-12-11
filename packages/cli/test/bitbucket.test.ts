@@ -14,7 +14,12 @@ let err: string[];
 let server: Server;
 let api: string;
 let requests: { method: string; url: string; headers: IncomingHttpHeaders; body: string }[];
-let comments: { id: number; deleted?: boolean; content: { raw: string } }[];
+let comments: {
+  id: number;
+  deleted?: boolean;
+  content: { raw: string };
+  user?: { uuid: string };
+}[];
 /** Comments per page; the API's `next` link points at the following page. */
 let pageSize: number;
 /** Where `next` links point, to test that other hosts are not followed. */
@@ -101,6 +106,7 @@ beforeEach(async () => {
       const auth = request.headers.authorization;
       const basic = `Basic ${Buffer.from('ada@example.com:bb-test').toString('base64')}`;
       if (auth !== 'Bearer bb-test' && auth !== basic) return json(401, {});
+      if (url === '/2.0/user') return json(200, { uuid: '{bot}' });
       if (!url.startsWith(COMMENTS_PATH)) return json(404, {});
       if (request.method === 'GET') {
         const page = Number(new URL(url, 'http://x').searchParams.get('page') ?? '1');
@@ -113,13 +119,18 @@ beforeEach(async () => {
         });
       }
       if (request.method === 'POST') {
-        const comment = { id: 500 + comments.length, content: JSON.parse(body).content };
+        const comment = {
+          id: 500 + comments.length,
+          content: JSON.parse(body).content,
+          user: { uuid: '{bot}' },
+        };
         comments.push(comment);
         return json(201, comment);
       }
       if (request.method === 'PUT') {
         const id = Number(url.split('/').pop());
         const comment = comments.find((c) => c.id === id);
+        if (comment && comment.user?.uuid !== '{bot}') return json(403, {});
         if (comment) comment.content = JSON.parse(body).content;
         return json(200, comment);
       }
@@ -201,8 +212,28 @@ describe('bitbucket comment', () => {
     nextOrigin = 'https://evil.example';
     expect(await main(['bitbucket', 'comment'], io(pipelineEnv()))).toBe(0);
     // Not found on the first page and the next one is elsewhere: a new comment.
-    expect(requests.filter((r) => r.method === 'GET')).toHaveLength(1);
+    expect(
+      requests.filter((r) => r.method === 'GET' && r.url.startsWith(COMMENTS_PATH)),
+    ).toHaveLength(1);
     expect(requests.filter((r) => r.method === 'POST')).toHaveLength(1);
+  });
+
+  it("leaves alone a comment someone else wrote with archtrail's marker", async () => {
+    comments.push({
+      id: 1,
+      content: {
+        raw: `${COMMENT_MARKER}
+
+not ours`,
+      },
+      user: { uuid: '{mallory}' },
+    });
+    expect(await main(['bitbucket', 'comment'], io(pipelineEnv()))).toBe(0);
+    expect(requests.some((r) => r.method === 'PUT')).toBe(false);
+    expect(comments).toHaveLength(2);
+    expect(await main(['bitbucket', 'comment'], io(pipelineEnv()))).toBe(0);
+    expect(comments).toHaveLength(2);
+    expect(comments[0]?.content.raw).toContain('not ours');
   });
 
   it('compares with --base when given', async () => {

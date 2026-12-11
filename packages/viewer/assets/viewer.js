@@ -505,6 +505,10 @@ function createPanZoom(canvas, stage) {
   const MIN_SCALE = 0.05;
   const MAX_SCALE = 10;
   const PADDING = 24;
+  // On a narrow screen, fitting a wide diagram makes its text unreadable: keep at least
+  // this scale while the height still fits, and start at its left edge.
+  const NARROW = 700;
+  const READABLE = 0.45;
   let scale = 1;
   let x = 0;
   let y = 0;
@@ -533,8 +537,11 @@ function createPanZoom(canvas, stage) {
       height: Math.max(1, canvas.clientHeight - PADDING * 2),
     };
     scale = Math.min(available.width / width, available.height / height, 2);
-    x = (canvas.clientWidth - width * scale) / 2;
-    y = (canvas.clientHeight - height * scale) / 2;
+    if (canvas.clientWidth < NARROW && scale < READABLE) {
+      scale = Math.max(scale, Math.min(READABLE, available.height / height));
+    }
+    x = width * scale <= available.width ? (canvas.clientWidth - width * scale) / 2 : PADDING;
+    y = height * scale <= available.height ? (canvas.clientHeight - height * scale) / 2 : PADDING;
     apply();
   };
 

@@ -6,6 +6,7 @@ import { type CliIo, UsageError } from './io.js';
 import { notifyCommand } from './notify.js';
 import { loadSource, parseCommandArgs } from './options.js';
 import { reviewContext } from './review.js';
+import { HttpError, updateFirst } from './review-comment.js';
 import { parseSavedDiff } from './saved-diff.js';
 
 export const GITLAB_HELP = `Usage: archtrail gitlab comment [dir] [options]
@@ -124,8 +125,8 @@ export async function gitlabCommand(
     const changed = saved.diagrams.length;
     const strict = saved.strict?.length ?? 0;
 
-    const existing = await findNote(gitlab, notes);
-    if (changed === 0 && strict === 0 && !existing) {
+    const existing = await findNotes(gitlab, notes);
+    if (changed === 0 && strict === 0 && existing.length === 0) {
       io.stderr('No architecture changes, and no earlier note to update.');
       return diffExit;
     }
@@ -172,7 +173,7 @@ export async function gitlabCommand(
       );
       body = [
         '### Architecture changes',
-        `Compared with \`${target}\`. Unchanged parts of each diagram are faded; changes are framed and tagged **NEW**, **CHANGED** or **REMOVED**.`,
+        `Compared with \`${target}\`.${urls.size > 0 ? ' Unchanged parts of each diagram are faded; changes are framed and tagged **NEW**, **CHANGED** or **REMOVED**.' : ''}`,
         ...sections,
       ].join('\n\n');
     }
@@ -184,9 +185,11 @@ export async function gitlabCommand(
     }
     body = `${NOTE_MARKER}\n${body}\n\n${footer}`;
 
-    if (existing) await gitlab.request('PUT', `${notes}/${existing.id}`, { body });
-    else await gitlab.request('POST', notes, { body });
-    io.stderr(`${existing ? 'Updated' : 'Wrote'} the note on merge request !${iid}`);
+    const updated = await updateFirst(existing, (id) =>
+      gitlab.request('PUT', `${notes}/${id}`, { body }),
+    );
+    if (!updated) await gitlab.request('POST', notes, { body });
+    io.stderr(`${updated ? 'Updated' : 'Wrote'} the note on merge request !${iid}`);
 
     // --- Connectors. ------------------------------------------------------------------
     if (values.to && changed > 0) {
@@ -240,7 +243,10 @@ function client(api: string, token: string, fetchImpl: typeof fetch): GitLabClie
         response.status === 401 || response.status === 403
           ? ' (check that ARCHTRAIL_GITLAB_TOKEN has the api scope and the Developer role)'
           : '';
-      throw new Error(`GitLab ${method} ${path}: HTTP ${response.status}${hint}`);
+      throw new HttpError(
+        `GitLab ${method} ${path}: HTTP ${response.status}${hint}`,
+        response.status,
+      );
     }
     return text ? JSON.parse(text) : undefined;
   };
@@ -260,16 +266,27 @@ function client(api: string, token: string, fetchImpl: typeof fetch): GitLabClie
   };
 }
 
-/** archtrail's note on the merge request, if it wrote one. */
-async function findNote(gitlab: GitLabClient, notes: string): Promise<{ id: number } | undefined> {
+/**
+ * Notes that may be archtrail's, oldest first: those that start with the marker, written
+ * by the token's user when GitLab says who that is. Anyone can write the marker, so the
+ * caller updates the first one it may edit.
+ */
+async function findNotes(gitlab: GitLabClient, notes: string): Promise<number[]> {
+  const me = await gitlab
+    .request('GET', '/user')
+    .then((user) => (user as { id?: number } | undefined)?.id)
+    .catch(() => undefined);
+  const found: number[] = [];
   for (let page = 1; page <= 50; page++) {
     const list = (await gitlab.request(
       'GET',
       `${notes}?per_page=100&page=${page}&sort=asc&order_by=created_at`,
-    )) as { id: number; body?: string; system?: boolean }[];
-    const found = list.find((note) => !note.system && note.body?.startsWith(NOTE_MARKER));
-    if (found) return { id: found.id };
-    if (list.length < 100) return undefined;
+    )) as { id: number; body?: string; system?: boolean; author?: { id?: number } }[];
+    for (const note of list) {
+      if (note.system || !note.body?.startsWith(NOTE_MARKER)) continue;
+      if (me === undefined || note.author?.id === me) found.push(note.id);
+    }
+    if (list.length < 100) break;
   }
-  return undefined;
+  return found;
 }

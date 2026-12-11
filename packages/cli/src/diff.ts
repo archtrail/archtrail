@@ -175,7 +175,7 @@ export async function diffCommand(args: string[], io: CliIo): Promise<number> {
       (n, i) => n + (i.before ? 1 : 0) + (i.after ? 1 : 0),
       0,
     );
-    io.stderr(`Wrote ${count} image${count === 1 ? '' : 's'} to ${dir}`);
+    if (count > 0) io.stderr(`Wrote ${count} image${count === 1 ? '' : 's'} to ${dir}`);
   }
 
   const headName = range.head ?? 'the working tree';

@@ -88,7 +88,13 @@ export function calloutSvg(index: HubIndex, key: string, base = '../'): Raw {
 </defs>
 <text class="plan-domain" x="${LEFT_X}" y="22">Used by</text>
 <text class="plan-domain" x="${RIGHT_X}" y="22">Depends on</text>
-<line class="callout-axis" x1="${LEFT_X}" y1="32" x2="${WIDTH - 20}" y2="32"/>
+${
+  // The axis stops short of the system in the middle, which it would otherwise cross.
+  centerY <= 32
+    ? html`<line class="callout-axis" x1="${LEFT_X}" y1="32" x2="${CENTER_X - 12}" y2="32"/>
+<line class="callout-axis" x1="${CENTER_X + CENTER_W + 12}" y1="32" x2="${WIDTH - 20}" y2="32"/>`
+    : html`<line class="callout-axis" x1="${LEFT_X}" y1="32" x2="${WIDTH - 20}" y2="32"/>`
+}
 ${usedBy.length === 0 ? html`<text class="callout-note" x="${LEFT_X}" y="${centerY + centerH / 2}">Nothing in the hub</text>` : side(usedBy, true)}
 ${dependsOn.length === 0 ? html`<text class="callout-note" x="${RIGHT_X}" y="${centerY + centerH / 2}">Nothing in the hub</text>` : side(dependsOn, false)}
 <rect class="callout-box is-now" x="${CENTER_X}" y="${centerY}" width="${CENTER_W}" height="${centerH}"/>
