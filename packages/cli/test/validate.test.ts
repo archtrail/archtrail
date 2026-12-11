@@ -105,7 +105,8 @@ describe('validate', () => {
     async () => {
       await write('bad.puml', '@startuml\nA -> B : ok\nthis is not plantuml ((\n@enduml\n');
       expect(await main(['validate', '--plantuml-jar', jar ?? ''], io())).toBe(1);
-      expect(out).toContain(
+      // Joined, so a failure shows the whole output instead of an array cut short.
+      expect(out.join('\n')).toContain(
         'bad.puml:3: error [plantuml-render] PlantUML syntax error on line 3: Syntax Error? (Assumed diagram type: sequence)',
       );
     },

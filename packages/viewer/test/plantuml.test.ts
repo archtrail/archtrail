@@ -39,6 +39,10 @@ describe('plantumlFailure', () => {
     expect(plantumlFailure('exit code 200', details)).toBe(
       'PlantUML syntax error on line 3: Syntax Error? (Assumed diagram type: sequence)',
     );
+    const noisy = `Picked up JAVA_TOOL_OPTIONS: -Xmx1g\n${details}`;
+    expect(plantumlFailure('exit code 200', noisy)).toBe(
+      'PlantUML syntax error on line 3: Syntax Error? (Assumed diagram type: sequence)',
+    );
     expect(plantumlFailure('exit code 1', 'Error: Unable to access jarfile')).toBe(
       'PlantUML failed (exit code 1): Error: Unable to access jarfile',
     );
