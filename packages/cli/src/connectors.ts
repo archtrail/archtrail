@@ -1,5 +1,6 @@
 import type { ArchtrailConfig } from './config.js';
 import type { CliIo } from './io.js';
+import { mdText } from './markdown-text.js';
 import type { WebhookEvent } from './notify.js';
 
 /**
@@ -84,6 +85,13 @@ export interface Delivery {
   url: string;
   headers: Record<string, string>;
   body: string;
+  /**
+   * A comment, not a message: after a timeout or a dropped connection it may have been
+   * written already, so it is not sent again.
+   */
+  once?: boolean;
+  /** Why a successful HTTP response still did not deliver it, if it did not. */
+  refused?: (response: string) => string | undefined;
 }
 
 export interface ConnectorSettings {
@@ -138,6 +146,7 @@ export function deliveries(
         url: `${base}/rest/api/${email ? 3 : 2}/issue/${encodeURIComponent(key)}/comment`,
         headers,
         body: JSON.stringify({ body: email ? jiraDocument(summary) : jiraWiki(summary) }),
+        once: true,
       }));
     }
     case 'linear': {
@@ -150,12 +159,30 @@ export function deliveries(
       return keys.map((key) => ({
         connector,
         label: `Linear ${key}`,
-        url: 'https://api.linear.app/graphql',
+        url: env.ARCHTRAIL_LINEAR_API_URL || LINEAR_API,
         headers: { ...json, Authorization: token },
         body: JSON.stringify({ query, variables: { issueId: key, body: markdown(summary) } }),
+        once: true,
+        refused: linearRefused,
       }));
     }
   }
+}
+
+const LINEAR_API = 'https://api.linear.app/graphql';
+
+/** GraphQL answers HTTP 200 with `errors` when it fails, e.g. for an issue that does not exist. */
+export function linearRefused(response: string): string | undefined {
+  let answer: { errors?: { message?: string }[]; data?: { commentCreate?: { success?: boolean } } };
+  try {
+    answer = JSON.parse(response);
+  } catch {
+    return 'not a GraphQL response';
+  }
+  const error = answer.errors?.[0];
+  if (error) return `Linear: ${error.message ?? 'error'}`;
+  if (answer.data?.commentCreate?.success !== true) return 'Linear: comment not created';
+  return undefined;
 }
 
 /** Issue keys of the change, limited to `tickets.projects` when the config names some. */
@@ -229,10 +256,10 @@ export function teamsMessage(summary: Summary, owners: Readonly<Record<string, s
     return `<at>${name}</at>`;
   });
   const body: unknown[] = [
-    { type: 'TextBlock', text: summary.title, weight: 'Bolder', wrap: true },
+    { type: 'TextBlock', text: teamsText(summary.title), weight: 'Bolder', wrap: true },
     ...summary.lines.map((line) => ({
       type: 'TextBlock',
-      text: `- ${line}`,
+      text: `- ${teamsText(line)}`,
       wrap: true,
       spacing: 'None',
     })),
@@ -264,10 +291,26 @@ export function teamsMessage(summary: Summary, owners: Readonly<Record<string, s
   };
 }
 
-/** Markdown, for Linear. */
+/** Markdown, for Linear. Titles and lines come from diagrams: they are text, never markup. */
 export function markdown(summary: Summary): string {
-  const title = summary.url ? `[${summary.title}](${summary.url})` : summary.title;
-  return [`**${title}**`, '', ...summary.lines.map((line) => `- ${line}`)].join('\n');
+  const text = mdText(summary.title);
+  const title = summary.url
+    ? `[${text}](<${summary.url.replace(/[<>\s]/g, encodeURIComponent)}>)`
+    : text;
+  return [`**${title}**`, '', ...summary.lines.map((line) => `- ${mdText(line)}`)].join('\n');
+}
+
+/**
+ * Text for a Teams TextBlock, whose Markdown has links but no escapes: a zero-width space
+ * between `]` and `(` keeps `[text](url)` in a diagram title from becoming a link.
+ */
+function teamsText(value: string): string {
+  return value.replace(/\]\s*\(/g, ']​(');
+}
+
+/** Jira wiki markup: characters that would format or link are escaped with a backslash. */
+function jiraText(value: string): string {
+  return value.replace(/[\\*_?\-+^~{}[\]|!#@]/g, '\\$&').replace(/\r?\n/g, ' ');
 }
 
 /** Jira Cloud's rich text (Atlassian Document Format). */
@@ -302,6 +345,9 @@ export function jiraDocument(summary: Summary) {
 
 /** Jira Data Center's wiki markup. */
 export function jiraWiki(summary: Summary): string {
-  const title = summary.url ? `[${summary.title}|${summary.url}]` : summary.title;
-  return [`*${title}*`, ...summary.lines.map((line) => `* ${line}`)].join('\n');
+  const text = jiraText(summary.title);
+  const title = summary.url
+    ? `[${text}|${summary.url.replace(/[|\]\s]/g, encodeURIComponent)}]`
+    : text;
+  return [`*${title}*`, ...summary.lines.map((line) => `* ${jiraText(line)}`)].join('\n');
 }

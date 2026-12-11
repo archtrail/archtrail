@@ -5,6 +5,7 @@ import {
   type RepositoryInfo,
   toId,
 } from '@archtrail/core';
+import { isHttpUrl } from './manifest.js';
 
 /** One repository's manifest, however it arrived. */
 export interface HubInput {
@@ -279,7 +280,8 @@ function repositoryName(url: string | undefined): string | undefined {
 export function diagramLink(system: HubSystem, diagram: ManifestDiagram): string | undefined {
   if (system.site !== undefined) return system.site + diagram.page;
   const repository = system.repository;
-  if (repository?.url === undefined) return undefined;
+  // A manifest from elsewhere names the URL: only an http(s) one becomes a link.
+  if (repository === undefined || !isHttpUrl(repository.url)) return undefined;
   const ref = repository.commit ?? repository.branch ?? 'HEAD';
   const dir = repository.directory ? `${repository.directory}/` : '';
   return `${repository.url.replace(/\/+$/, '')}/blob/${ref}/${dir}${diagram.path.split('/').map(encodeURIComponent).join('/')}`;

@@ -15,6 +15,39 @@ import type { DiagramRenderer } from './plantuml.js';
 
 const MERMAID_DIR = dirname(createRequire(import.meta.url).resolve('mermaid/package.json'));
 
+/**
+ * The light Redline palette the site draws Mermaid with (viewer.js), for images made at
+ * build time: graphite ink on paper, so the red marks of a diff are the only colour.
+ */
+const REDLINE_THEME = {
+  background: '#f7f8f5',
+  primaryColor: '#fbfbf9',
+  primaryBorderColor: '#1d2124',
+  primaryTextColor: '#1d2124',
+  secondaryColor: '#eeeeec',
+  secondaryBorderColor: '#1d2124',
+  tertiaryColor: '#f1f2ef',
+  tertiaryBorderColor: '#9aa0a3',
+  clusterBkg: '#f2f3f0',
+  clusterBorder: '#9aa0a3',
+  lineColor: '#61686c',
+  textColor: '#1d2124',
+  titleColor: '#1d2124',
+  edgeLabelBackground: '#f7f8f5',
+  actorBkg: '#fbfbf9',
+  actorBorder: '#1d2124',
+  actorTextColor: '#1d2124',
+  actorLineColor: '#9aa0a3',
+  signalColor: '#1d2124',
+  signalTextColor: '#1d2124',
+  labelBoxBkgColor: '#fbfbf9',
+  labelBoxBorderColor: '#1d2124',
+  noteBkgColor: '#fbfbf9',
+  noteBorderColor: '#61686c',
+  noteTextColor: '#1d2124',
+  sequenceNumberColor: '#fbfbf9',
+};
+
 export interface BrowserMermaidOptions {
   /**
    * Chrome, Chromium or Edge to run. Without it, a browser installed on the machine is
@@ -62,10 +95,15 @@ export function browserMermaidRenderer(options: BrowserMermaidOptions = {}): Clo
     await page.addScriptTag({
       content: await readFile(join(MERMAID_DIR, 'dist', 'mermaid.min.js'), 'utf8'),
     });
-    await page.evaluate(() => {
+    await page.evaluate((themeVariables) => {
       // biome-ignore lint/suspicious/noExplicitAny: Mermaid is a global inside the page.
-      (globalThis as any).mermaid.initialize({ startOnLoad: false, securityLevel: 'strict' });
-    });
+      (globalThis as any).mermaid.initialize({
+        startOnLoad: false,
+        securityLevel: 'strict',
+        theme: 'base',
+        themeVariables,
+      });
+    }, REDLINE_THEME);
     return { browser, page };
   };
 
@@ -95,7 +133,7 @@ export function browserMermaidRenderer(options: BrowserMermaidOptions = {}): Clo
 
   return {
     name: 'mermaid-browser',
-    cacheKey: async () => `mermaid-browser:${await mermaidVersion()}`,
+    cacheKey: async () => `mermaid-browser:${await mermaidVersion()}:redline`,
     render: (code) => {
       const next = queue.then(() => renderOnce(code));
       queue = next.catch(() => {});

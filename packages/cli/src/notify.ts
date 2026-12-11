@@ -40,7 +40,8 @@ twice. The payload's JSON Schema: ${WEBHOOK_SCHEMA_URL}
   jira     on architecture.merged, a comment on each issue the change names
            (ARCHTRAIL_JIRA_TOKEN, ARCHTRAIL_JIRA_EMAIL for Jira Cloud,
            ARCHTRAIL_JIRA_URL or tickets.url in the config file)
-  linear   on architecture.merged, the same on Linear (ARCHTRAIL_LINEAR_TOKEN)
+  linear   on architecture.merged, the same on Linear (ARCHTRAIL_LINEAR_TOKEN;
+           ARCHTRAIL_LINEAR_API_URL for another endpoint)
 Owners are mapped to Slack ids and Teams e-mails under connectors in the config file.
 
 Options:
@@ -182,8 +183,10 @@ export async function notifyCommand(
         continue;
       }
       ok =
-        (await post(request.label, request.url, request.headers, request.body, io, fetchImpl)) &&
-        ok;
+        (await post(request.label, request.url, request.headers, request.body, io, fetchImpl, {
+          ...(request.once && { once: true }),
+          ...(request.refused && { refused: request.refused }),
+        })) && ok;
     }
   }
   return ok ? 0 : 1;
@@ -259,13 +262,26 @@ export async function deliver(
     headers['X-Archtrail-Signature-256'] =
       `sha256=${createHmac('sha256', secret).update(body).digest('hex')}`;
   }
-  return post(payload.event, url, headers, body, io, fetchImpl, `${payload.event} (${payload.id})`);
+  return post(payload.event, url, headers, body, io, fetchImpl, {
+    sentAs: `${payload.event} (${payload.id})`,
+  });
 }
+
+export interface PostOptions {
+  /** What is sent, in the message that says it was sent; the label by default. */
+  sentAs?: string;
+  /** Not sent again after a timeout or a dropped connection: it may have arrived. */
+  once?: boolean;
+  /** Why a successful HTTP response still did not deliver it, if it did not. */
+  refused?: (response: string) => string | undefined;
+}
+
+/** The longest wait a `Retry-After` header gets. */
+const MAX_RETRY_AFTER_MS = 30_000;
 
 /**
  * POSTs a body, retrying twice on network and server errors. Never throws.
  * @param label - What is sent, for messages: `architecture.merged`, `Jira PAY-12`.
- * @param sentAs - The same, in the message that says it was sent.
  * @returns Whether it was delivered.
  */
 export async function post(
@@ -275,10 +291,11 @@ export async function post(
   body: string,
   io: CliIo,
   fetchImpl: typeof fetch,
-  sentAs: string = label,
+  options: PostOptions = {},
 ): Promise<boolean> {
   for (let attempt = 1; attempt <= ATTEMPTS; attempt++) {
     let problem: string;
+    let wait = 500 * 4 ** (attempt - 1);
     try {
       const response = await fetchImpl(url, {
         method: 'POST',
@@ -287,21 +304,44 @@ export async function post(
         signal: AbortSignal.timeout(10_000),
       });
       if (response.ok) {
-        io.stderr(`Sent ${sentAs}: HTTP ${response.status}`);
-        return true;
+        const refusal = options.refused?.(await response.text());
+        if (refusal === undefined) {
+          io.stderr(`Sent ${options.sentAs ?? label}: HTTP ${response.status}`);
+          return true;
+        }
+        problem = refusal;
+        attempt = ATTEMPTS;
+      } else {
+        problem = `HTTP ${response.status}`;
+        // A client error will not go away on its own.
+        if (response.status < 500 && response.status !== 429) attempt = ATTEMPTS;
+        wait = Math.max(wait, retryAfter(response.headers.get('retry-after')) ?? 0);
       }
-      problem = `HTTP ${response.status}`;
-      // A client error will not go away on its own.
-      if (response.status < 500 && response.status !== 429) attempt = ATTEMPTS;
     } catch (error) {
-      problem = (error as Error).message;
+      problem = errorText(error);
+      if (options.once) attempt = ATTEMPTS;
     }
     if (attempt < ATTEMPTS) {
       io.stderr(`warning: ${label} not delivered (${problem}), retrying`);
-      await new Promise((done) => setTimeout(done, 500 * 4 ** (attempt - 1)));
+      await new Promise((done) => setTimeout(done, wait));
     } else {
       io.stderr(`error: ${label} not delivered: ${problem}`);
     }
   }
   return false;
+}
+
+/** Milliseconds a `Retry-After` header asks to wait, in seconds or as a date, capped. */
+export function retryAfter(value: string | null, now = Date.now()): number | undefined {
+  if (value === null || value.trim() === '') return undefined;
+  const ms = /^\d+$/.test(value.trim()) ? Number(value) * 1000 : Date.parse(value) - now;
+  return Number.isNaN(ms) ? undefined : Math.min(Math.max(ms, 0), MAX_RETRY_AFTER_MS);
+}
+
+/** An error's message, with what caused it: fetch only says "fetch failed". */
+function errorText(error: unknown): string {
+  const message = (error as Error).message;
+  const cause = (error as { cause?: { code?: string; message?: string } }).cause;
+  const detail = cause?.code ?? cause?.message;
+  return detail && !message.includes(detail) ? `${message}: ${detail}` : message;
 }

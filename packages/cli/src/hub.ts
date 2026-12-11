@@ -9,7 +9,9 @@ import {
   diffArchitecture,
   discoverProject,
   discoverProjectAtRevision,
+  findTicketKeys,
   isEmptyDiff,
+  listCommits,
   type Manifest,
   readDecisions,
   readRepositoryInfo,
@@ -30,6 +32,7 @@ import { buildHubSite } from '@archtrail/viewer';
 import { loadConfig } from './config.js';
 import { writeJobSummary } from './github.js';
 import { type CliIo, UsageError } from './io.js';
+import { plural } from './markdown-text.js';
 import { concerned, deliver, newEvent } from './notify.js';
 import { DEFAULT_SOURCE_DIR, findDecisionsDir, parseCommandArgs } from './options.js';
 
@@ -127,7 +130,7 @@ export async function hubCommand(args: string[], io: CliIo, version: string): Pr
     const label = sourceLabel(source);
     try {
       const { input, change } = await collect(source, io, version, previous.get(label));
-      io.stdout(`  read    ${label} (${input.manifest.diagrams.length} diagrams)`);
+      io.stdout(`  read    ${label} (${plural(input.manifest.diagrams.length, 'diagram')})`);
       if (change) changes.push(change);
       return input;
     } catch (error) {
@@ -145,7 +148,7 @@ export async function hubCommand(args: string[], io: CliIo, version: string): Pr
   }
   const result = await buildHubSite({ index, outDir, generatorVersion: version });
   io.stdout(
-    `Built the hub: ${result.systems} systems and ${result.edges} dependencies from ${inputs.length} of ${config.sources.length} repositories into ${outDir}`,
+    `Built the hub: ${plural(result.systems, 'system')} and ${plural(result.edges, 'dependency', 'dependencies')} from ${inputs.length} of ${plural(config.sources.length, 'repository', 'repositories')} into ${outDir}`,
   );
 
   let undelivered = 0;
@@ -363,7 +366,7 @@ export async function manifestFromClone(
             base: previousCommit,
             head: repository.commit,
             ...diff,
-            tickets: [],
+            tickets: await ticketsSince(previousCommit, auth, io, token, dir),
           };
           change = {
             repository: source.repository,
@@ -393,6 +396,35 @@ export async function manifestFromClone(
   }
 }
 
+/** How far back the hub reads commit messages for ticket keys. */
+const TICKET_HISTORY = 200;
+
+/**
+ * Ticket keys in the messages of the commits after `previous`. The clone is shallow, so
+ * this deepens it; when `previous` is still out of reach, it gives none rather than guess.
+ */
+async function ticketsSince(
+  previous: string,
+  auth: string[],
+  io: CliIo,
+  token: string | undefined,
+  dir: string,
+): Promise<string[]> {
+  try {
+    await git(
+      [...auth, 'fetch', '--quiet', '--no-tags', `--deepen=${TICKET_HISTORY}`, 'origin'],
+      io,
+      token,
+      dir,
+    );
+    await git(['merge-base', '--is-ancestor', previous, 'HEAD'], io, undefined, dir);
+    const commits = await listCommits(dir, previous, 'HEAD');
+    return findTicketKeys(commits.map((commit) => commit.message));
+  } catch {
+    return [];
+  }
+}
+
 /** A repository's config must not send the hub to read files outside the clone. */
 function inside(root: string, path: string, what: string): string {
   if (!isInside(root, path)) throw new Error(`${what} is outside the repository: ${path}`);
@@ -418,11 +450,13 @@ function git(args: string[], io: CliIo, secret: string | undefined, cwd?: string
       },
       (error, _stdout, stderr) => {
         if (!error) return done();
+        // git's first `fatal:` or `error:` line says what went wrong; later lines are hints.
+        const lines = String(stderr || error.message)
+          .split(/\r?\n/)
+          .map((line) => line.trim())
+          .filter(Boolean);
         let message =
-          String(stderr || error.message)
-            .trim()
-            .split('\n')
-            .pop() ?? 'git clone failed';
+          lines.find((line) => /^(?:fatal|error):/.test(line)) ?? lines.at(-1) ?? 'unknown error';
         if (secret) message = message.replaceAll(secret, '***');
         fail(new Error(`git ${what} failed: ${message}`));
       },
@@ -475,7 +509,7 @@ function hubSummary(
   return [
     '### archtrail hub',
     '',
-    `${result.systems} systems, ${result.edges} dependencies, from ${inputs.length} of ${sources.length} repositories.`,
+    `${plural(result.systems, 'system')}, ${plural(result.edges, 'dependency', 'dependencies')}, from ${inputs.length} of ${plural(sources.length, 'repository', 'repositories')}.`,
     '',
     '| | Repository | System | Diagrams |',
     '| --- | --- | --- | --- |',

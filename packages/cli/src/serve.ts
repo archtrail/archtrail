@@ -14,6 +14,7 @@ import {
 import { buildSite, type PlantUmlRenderer } from '@archtrail/viewer';
 import { DEFAULT_OUT_DIR } from './build.js';
 import { type CliIo, UsageError } from './io.js';
+import { plural } from './markdown-text.js';
 import {
   DEFAULT_SOURCE_DIR,
   loadProject,
@@ -138,7 +139,7 @@ export async function serveCommand(
         ...(history && { history: history.versions }),
       });
       for (const error of result.errors) io.stderr(`error: ${error.path}: ${error.message}`);
-      io.stdout(`Built ${result.pages} diagram pages in ${Date.now() - started} ms`);
+      io.stdout(`Built ${plural(result.pages, 'diagram page')} in ${Date.now() - started} ms`);
       return result.errors.length;
     } catch (error) {
       // Keep serving the last good site: a half-saved file must not stop the preview.
@@ -157,7 +158,16 @@ export async function serveCommand(
       response.end();
     });
   });
-  await listen(server, port, host);
+  try {
+    await listen(server, port, host);
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === 'EADDRINUSE') {
+      throw new UsageError(
+        `Port ${port} is already in use on ${host}: pass another with --port, or --port 0 for a free one.`,
+      );
+    }
+    throw error;
+  }
   const address = server.address() as AddressInfo;
   const url = `http://${host.includes(':') ? `[${host}]` : host}:${address.port}/`;
   io.stdout(`Serving ${outDir} on ${url}`);

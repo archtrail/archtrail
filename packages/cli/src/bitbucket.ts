@@ -7,6 +7,7 @@ import { type CliIo, UsageError } from './io.js';
 import { notifyCommand } from './notify.js';
 import { loadSource, parseCommandArgs } from './options.js';
 import { reviewContext } from './review.js';
+import { HttpError, updateFirst } from './review-comment.js';
 import { parseSavedDiff } from './saved-diff.js';
 
 export const BITBUCKET_HELP = `Usage: archtrail bitbucket comment [dir] [options]
@@ -158,8 +159,8 @@ export async function bitbucketCommand(
     const changed = saved.diagrams.length;
     const strict = saved.strict?.length ?? 0;
 
-    const existing = await findComment(bitbucket, api, comments);
-    if (changed === 0 && strict === 0 && !existing) {
+    const existing = await findComments(bitbucket, api, comments);
+    if (changed === 0 && strict === 0 && existing.length === 0) {
       io.stderr('No architecture changes, and no earlier comment to update.');
       return diffExit;
     }
@@ -197,9 +198,11 @@ export async function bitbucketCommand(
     }
     const content = { content: { raw: `${COMMENT_MARKER}\n\n${body}\n\n${footer}` } };
 
-    if (existing) await bitbucket('PUT', `${comments}/${existing}`, content);
-    else await bitbucket('POST', comments, content);
-    io.stderr(`${existing ? 'Updated' : 'Wrote'} the comment on pull request #${id}`);
+    const updated = await updateFirst(existing, (commentId) =>
+      bitbucket('PUT', `${comments}/${commentId}`, content),
+    );
+    if (!updated) await bitbucket('POST', comments, content);
+    io.stderr(`${updated ? 'Updated' : 'Wrote'} the comment on pull request #${id}`);
 
     // --- Connectors. ------------------------------------------------------------------
     if (values.to && changed > 0) {
@@ -252,8 +255,9 @@ function client(api: string, authorization: string, fetchImpl: typeof fetch): Bi
         response.status === 401 || response.status === 403
           ? ' (check that ARCHTRAIL_BITBUCKET_TOKEN has the pullrequest:write scope)'
           : '';
-      throw new Error(
+      throw new HttpError(
         `Bitbucket ${method} ${new URL(url).pathname}: HTTP ${response.status}${hint}`,
+        response.status,
       );
     }
     return text ? JSON.parse(text) : undefined;
@@ -261,26 +265,39 @@ function client(api: string, authorization: string, fetchImpl: typeof fetch): Bi
 }
 
 interface CommentPage {
-  values: { id: number; deleted?: boolean; content?: { raw?: string } }[];
+  values: {
+    id: number;
+    deleted?: boolean;
+    content?: { raw?: string };
+    user?: { uuid?: string };
+  }[];
   next?: string;
 }
 
-/** The id of archtrail's comment on the pull request, if it wrote one. */
-async function findComment(
+/**
+ * Comments that may be archtrail's, oldest first: those that start with the marker,
+ * written by the token's user when Bitbucket says who that is. Anyone can write the
+ * marker, so the caller updates the first one it may edit.
+ */
+async function findComments(
   bitbucket: BitbucketClient,
   api: string,
   comments: string,
-): Promise<number | undefined> {
+): Promise<number[]> {
+  const me = await bitbucket('GET', '/user')
+    .then((user) => (user as { uuid?: string } | undefined)?.uuid)
+    .catch(() => undefined);
   const origin = new URL(api).origin;
+  const found: number[] = [];
   let next: string | undefined = `${comments}?pagelen=100`;
   for (let page = 0; next && page < 50; page++) {
     const result = (await bitbucket('GET', next)) as CommentPage;
-    const found = result.values.find(
-      (comment) => !comment.deleted && comment.content?.raw?.startsWith(COMMENT_MARKER),
-    );
-    if (found) return found.id;
+    for (const comment of result.values) {
+      if (comment.deleted || !comment.content?.raw?.startsWith(COMMENT_MARKER)) continue;
+      if (me === undefined || comment.user?.uuid === me) found.push(comment.id);
+    }
     // Only follow pages on the API itself: the token goes with every request.
     next = result.next && new URL(result.next).origin === origin ? result.next : undefined;
   }
-  return undefined;
+  return found;
 }

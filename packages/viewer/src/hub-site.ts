@@ -208,7 +208,7 @@ ${hubHeader(index, 'systems', '', index.title, `${plural(index.systems.length, '
     index.systems.length === 0
       ? html`<p class="empty">No systems yet. List repositories in <code>archtrail.hub.yml</code>.</p>`
       : html`<section class="hub-plan" aria-label="Plan">
-    <div class="plan-scroll">${planSvg(index)}</div>
+    <div class="plan-scroll" tabindex="0" role="region" aria-label="Plan of the systems, scrolls sideways">${planSvg(index)}</div>
     <p class="plan-legend muted"><span class="legend-solid"></span> drawn in a diagram <span class="legend-dashed"></span> declared with <code>dependsOn</code> · select a system to see its arrows</p>
   </section>
   <div class="search">
@@ -356,8 +356,11 @@ function evidenceItem(index: HubIndex, evidence: EdgeEvidence): Raw {
   const where = `${diagram?.path ?? evidence.diagram}:${evidence.line}`;
   const elements = system?.manifest.elements ?? [];
   const label = (key: string) => elements.find((e) => e.key === key)?.label ?? key;
-  const details = [evidence.label, evidence.technology].filter(Boolean).join(' · ');
-  return html`<li>${label(evidence.from)} → ${label(evidence.to)}${details ? html` <span class="relation-details">${details}</span>` : ''} <span class="muted">in ${system?.name ?? evidence.system},</span> ${link ? html`<a class="where-link" href="${link}">${where}</a>` : html`<code>${where}</code>`}</li>`;
+  // The arrow's own words, quoted, so a label like "charges via" reads as one.
+  const details = [evidence.label && `“${evidence.label}”`, evidence.technology]
+    .filter(Boolean)
+    .join(' · ');
+  return html`<li>${label(evidence.from)} → ${label(evidence.to)}${details ? html` <span class="relation-details">${details}</span>` : ''} <span class="muted">drawn in ${system?.name ?? evidence.system},</span> ${link ? html`<a class="where-link" href="${link}">${where}</a>` : html`<code>${where}</code>`}</li>`;
 }
 
 function edgeRow(index: HubIndex, edge: HubEdge, direction: 'out' | 'in'): Raw {
@@ -397,7 +400,8 @@ function systemPage(index: HubIndex, system: HubSystem, accent: string): string 
     (e) => e.usedBy.length > 1 && e.usedBy.some((u) => u.system === system.key),
   );
   const names = new Map(index.systems.map((s) => [s.key, s.name]));
-  const repo = system.repository?.url;
+  // Manifests come from other repositories: only an http(s) URL becomes a link.
+  const repo = httpUrl(system.repository?.url);
   const facts: [string, Raw | string][] = [];
   if (system.owner) facts.push(['Owner', system.owner]);
   else if (system.owners.length > 0) facts.push(['Owners', system.owners.join(', ')]);
@@ -420,7 +424,7 @@ function systemPage(index: HubIndex, system: HubSystem, accent: string): string 
 ${hubHeader(index, 'systems', '../', system.name, system.description ?? `${plural(manifest.diagrams.length, 'diagram')} in ${system.source}`, { href: '../index.html', label: 'All systems' })}
 <main id="main" class="container">
   <dl class="facts">${facts.map(([label, value]) => html`<div><dt class="label">${label}</dt><dd>${value}</dd></div>`)}</dl>
-  <div class="plan-scroll hub-callout">${calloutSvg(index, system.key, '../')}</div>
+  <div class="plan-scroll hub-callout" tabindex="0" role="region" aria-label="${system.name} and its dependencies, scrolls sideways">${calloutSvg(index, system.key, '../')}</div>
   <section class="category">
     ${heading('Dependencies', dependsOn.length + usedBy.length)}
     ${
@@ -470,4 +474,15 @@ ${titleBlock(index.title, [
   ['Used by', usedBy.length],
 ])}`;
   return hubLayout(accent, `${system.name} · ${index.title}`, '../', body, 'page-hub-system');
+}
+
+/** `url` when it is an absolute http(s) URL, else `undefined`. */
+function httpUrl(url: string | undefined): string | undefined {
+  if (url === undefined) return undefined;
+  try {
+    const { protocol } = new URL(url);
+    return protocol === 'https:' || protocol === 'http:' ? url : undefined;
+  } catch {
+    return undefined;
+  }
 }

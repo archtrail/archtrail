@@ -138,6 +138,34 @@ describe('manifestUrl', () => {
   });
 });
 
+describe('links from a manifest', () => {
+  const base = 'https://acme.github.io/p/architecture.json';
+
+  it('only links http(s) pages, so a manifest cannot run script in Backstage', () => {
+    for (const page of ['javascript:alert(1)', ' JavaScript:alert(1)', 'data:text/html,x']) {
+      expect(pageUrl(base, page)).toBe('https://acme.github.io/p/');
+    }
+    expect(pageUrl(base, 'd/x.html')).toBe('https://acme.github.io/p/d/x.html');
+  });
+
+  it('drops pages that are not relative paths', () => {
+    const manifest = readManifest({
+      schemaVersion: 1,
+      title: 'x',
+      diagrams: [{ id: 'a', title: 'A', page: 'javascript:alert(1)' }],
+      decisions: [{ id: 'b', title: 'B', page: '//evil.example/x' }],
+    });
+    expect(manifest.diagrams[0]?.page).toBe('./');
+    expect(manifest.decisions[0]?.page).toBe('./');
+  });
+
+  it('keeps proxy paths inside the proxy', () => {
+    for (const path of ['/archtrail/../../admin', '//evil.example/x', '/a/./b']) {
+      expect(() => manifestUrl(path, 'https://backstage.example/api/proxy')).toThrow(ManifestError);
+    }
+  });
+});
+
 describe('findElement', () => {
   it('matches the entity by title, name, other names or annotation', () => {
     const manifest = read();

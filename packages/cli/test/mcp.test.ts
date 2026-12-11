@@ -357,6 +357,13 @@ describe('archtrail mcp --hub', { timeout: 30_000 }, () => {
       ['Orders', 'https://github.com/acme/orders/blob/abc1234/docs/c.mmd'],
       ['Payments', 'https://acme.github.io/payments/d/c.html'],
     ]);
+
+    // Its hub.json names the same hub.
+    const again = await ask(
+      ['--hub', '_hub/hub.json'],
+      [call(1, 'get_system', { system: 'Payments' })],
+    );
+    expect(data(again.get(1)).usedBy).toHaveLength(1);
   });
 
   it('explains what it needs', async () => {

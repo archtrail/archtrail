@@ -5,6 +5,7 @@ import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { NOTE_MARKER } from '../src/gitlab.js';
 import { type CliIo, main } from '../src/index.js';
 
 let cwd: string;
@@ -13,7 +14,7 @@ let err: string[];
 let server: Server;
 let api: string;
 let requests: { method: string; url: string; headers: IncomingHttpHeaders; body: string }[];
-let notes: { id: number; body: string; system: boolean }[];
+let notes: { id: number; body: string; system: boolean; author?: { id: number } }[];
 
 const GIT_ENV = {
   ...process.env,
@@ -98,16 +99,23 @@ beforeEach(async () => {
           full_path: `/-/project/42/uploads/abc/${name}`,
         });
       }
+      if (url === '/api/v4/user') return json(200, { id: 7 });
       if (url.startsWith('/api/v4/projects/42/merge_requests/7/notes')) {
         if (request.method === 'GET') return json(200, notes);
         if (request.method === 'POST') {
-          const note = { id: 100 + notes.length, body: JSON.parse(body).body, system: false };
+          const note = {
+            id: 100 + notes.length,
+            body: JSON.parse(body).body,
+            system: false,
+            author: { id: 7 },
+          };
           notes.push(note);
           return json(201, note);
         }
         if (request.method === 'PUT') {
           const id = Number(url.split('/').pop());
           const note = notes.find((n) => n.id === id);
+          if (note && note.author?.id !== 7) return json(403, {});
           if (note) note.body = JSON.parse(body).body;
           return json(200, note);
         }
@@ -130,7 +138,7 @@ describe('gitlab comment', () => {
     expect(notes).toHaveLength(1);
     const body = notes[0]?.body ?? '';
     expect(body.startsWith('<!-- archtrail -->\n### Architecture changes')).toBe(true);
-    expect(body).toContain('Compared with `main`.');
+    expect(body).toContain('Compared with `main`. Unchanged parts of each diagram are faded');
     expect(body).toContain('Added **API**');
     expect(body).toMatch(
       /!\[After: Shop\]\(http:\/\/127\.0\.0\.1:\d+\/-\/project\/42\/uploads\/abc\/shop-drawio\.after\.svg\)/,
@@ -144,6 +152,22 @@ describe('gitlab comment', () => {
     expect(notes).toHaveLength(1);
     expect(requests.filter((r) => r.method === 'PUT')).toHaveLength(1);
     expect(notes[0]?.body).not.toContain('uploads');
+    expect(notes[0]?.body).not.toContain('faded');
+  });
+
+  it("leaves alone a note someone else wrote with archtrail's marker", async () => {
+    notes.push({
+      id: 1,
+      body: `${NOTE_MARKER}
+not ours`,
+      system: false,
+      author: { id: 666 },
+    });
+    expect(await main(['gitlab', 'comment', '--no-images'], io(ciEnv()))).toBe(0);
+    expect(requests.some((r) => r.method === 'PUT')).toBe(false);
+    expect(await main(['gitlab', 'comment', '--no-images'], io(ciEnv()))).toBe(0);
+    expect(notes).toHaveLength(2);
+    expect(notes[0]?.body).toContain('not ours');
   });
 
   it('writes nothing when nothing changed and there is no earlier note', async () => {

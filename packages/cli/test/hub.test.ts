@@ -178,7 +178,7 @@ repositories:
       ).toBe(0);
       const errors = err.filter((line) => line.startsWith('error:'));
       expect(errors).toHaveLength(4);
-      expect(errors.join('\n')).toContain('acme/missing: git clone failed');
+      expect(errors.join('\n')).toMatch(/acme\/missing: git clone failed: fatal: /);
       expect(errors.join('\n')).toContain('The diagrams directory is outside the repository');
       expect(errors.join('\n')).toContain(
         'No diagrams directory nowhere; set source in the hub file.',
@@ -238,12 +238,12 @@ repositories:
       await writeFile(join(cwd, 'prev', 'hub.json'), await readFile(join(cwd, '_hub', 'hub.json')));
 
       // acme/shop gains a database; acme/quiet gets a commit that leaves its model alone.
-      const push = (name: string, path: string, content: string) => {
+      const push = (name: string, path: string, content: string, message = 'change') => {
         const work = join(servers, `${name}-work`);
         const git = (...args: string[]) => execFileSync('git', args, { cwd: work, env: GIT_ENV });
         return writeFile(join(work, path), content).then(() => {
           git('add', '-A');
-          git('commit', '-q', '-m', 'change');
+          git('commit', '-q', '-m', message);
           git('push', '-q', join(servers, `${name}.git`), 'main');
         });
       };
@@ -251,6 +251,7 @@ repositories:
         'acme/shop',
         'docs/architecture/flow.mmd',
         'flowchart LR\n  web[Web] --> api[API]\n  api --> db[(Orders DB)]\n',
+        'PAY-12 keep orders in their own database',
       );
       await push('acme/quiet', 'README.md', 'notes\n');
 
@@ -265,7 +266,7 @@ repositories:
         repository: string;
         owners: string[];
         diagrams: { path: string; status: string }[];
-        diff: { range: string; elements: { added: { label: string }[] } };
+        diff: { range: string; tickets: string[]; elements: { added: { label: string }[] } };
       };
       expect(event).toMatchObject({
         event: 'architecture.merged',
@@ -274,6 +275,7 @@ repositories:
         diagrams: [{ path: 'flow.mmd', status: 'modified' }],
       });
       expect(event.diff.elements.added.map((e) => e.label)).toEqual(['Orders DB']);
+      expect(event.diff.tickets).toEqual(['PAY-12']);
       expect(event.diff.range).toMatch(/^[0-9a-f]{40}\.\.[0-9a-f]{40}$/);
       expect(received[0]?.headers['x-archtrail-signature-256']).toMatch(/^sha256=/);
 

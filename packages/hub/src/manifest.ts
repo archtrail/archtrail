@@ -40,7 +40,7 @@ export function readManifest(data: unknown): Manifest {
       throw new ManifestError('"system" must have a name and a key.');
     }
   }
-  const manifest = data as unknown as Manifest;
+  const manifest = safeLinks(data as unknown as Manifest);
   if (manifest.elements?.some((element) => !KNOWN_KINDS.has(element.kind))) {
     return {
       ...manifest,
@@ -50,6 +50,45 @@ export function readManifest(data: unknown): Manifest {
     };
   }
   return manifest;
+}
+
+/** Whether `url` is an absolute http(s) URL. */
+export function isHttpUrl(url: unknown): url is string {
+  if (typeof url !== 'string') return false;
+  try {
+    const { protocol } = new URL(url);
+    return protocol === 'https:' || protocol === 'http:';
+  } catch {
+    return false;
+  }
+}
+
+/** A page path relative to the site, without a scheme or a host of its own. */
+function isRelativePage(page: string): boolean {
+  return !/^[a-z][a-z\d+.-]*:|^[/\\]{2}/i.test(page.trim());
+}
+
+/**
+ * The hub links to what manifests name, and a manifest is written by whoever publishes
+ * one repository's site: a repository URL that is not http(s) (`javascript:`) is dropped,
+ * and so is a page that is not a path, so a link on the hub never runs script.
+ */
+function safeLinks(manifest: Manifest): Manifest {
+  const repository = manifest.repository;
+  const badRepository = repository?.url !== undefined && !isHttpUrl(repository.url);
+  const badPage = (item: { page: string }) => !isRelativePage(item.page);
+  if (!badRepository && !manifest.diagrams.some(badPage) && !manifest.decisions?.some(badPage)) {
+    return manifest;
+  }
+  const { url: _, ...rest } = repository ?? {};
+  return {
+    ...manifest,
+    ...(repository && { repository: badRepository ? rest : repository }),
+    diagrams: manifest.diagrams.map((d) => (badPage(d) ? { ...d, page: 'index.html' } : d)),
+    ...(manifest.decisions && {
+      decisions: manifest.decisions.map((d) => (badPage(d) ? { ...d, page: 'decisions.html' } : d)),
+    }),
+  };
 }
 
 const KNOWN_KINDS: ReadonlySet<ElementKind> = new Set(ELEMENT_KINDS);

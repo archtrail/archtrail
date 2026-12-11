@@ -32,7 +32,7 @@ describe.runIf(browser)('browserMermaidRenderer', () => {
       await expect(renderer.render('flowchart TD\n  A-->')).rejects.toThrow(/^Mermaid: /);
       // A failure leaves the page usable.
       await expect(renderer.render('sequenceDiagram\n  A->>B: hi')).resolves.toContain('<svg');
-      expect(await renderer.cacheKey?.()).toMatch(/^mermaid-browser:\d+\.\d+\.\d+$/);
+      expect(await renderer.cacheKey?.()).toMatch(/^mermaid-browser:\d+\.\d+\.\d+:redline$/);
     } finally {
       await renderer.close();
     }

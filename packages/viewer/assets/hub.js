@@ -25,6 +25,20 @@ for (const plan of document.querySelectorAll('svg.plan')) {
   }
 }
 
+// Drawings wider than their frame: fade the edge there is more of, so it reads as scrollable.
+for (const frame of document.querySelectorAll('.plan-scroll')) {
+  const mark = () => {
+    const more = frame.scrollWidth - frame.clientWidth;
+    if (more <= 1) delete frame.dataset.overflow;
+    else if (frame.scrollLeft >= more - 1) frame.dataset.overflow = 'start';
+    else if (frame.scrollLeft <= 1) frame.dataset.overflow = 'end';
+    else frame.dataset.overflow = 'both';
+  };
+  frame.addEventListener('scroll', mark, { passive: true });
+  new ResizeObserver(mark).observe(frame);
+  mark();
+}
+
 // Search page: every system, element, diagram and decision of the hub, embedded in the page.
 const box = document.getElementById('hub-search');
 if (box) initSearch(box);

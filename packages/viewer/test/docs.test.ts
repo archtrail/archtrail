@@ -119,6 +119,12 @@ describe('renderMarkdown', () => {
     );
   });
 
+  it('lets the keyboard scroll code blocks, and escapes them', () => {
+    expect(renderMarkdown('```sh "><b>\nrun <x> & go\n```\n', {})).toBe(
+      '<pre tabindex="0"><code class="language-sh">run &lt;x&gt; &amp; go</code></pre>\n',
+    );
+  });
+
   it('shows images it has a copy of, and the text of the others', () => {
     const html = renderMarkdown(
       '![a](x.png "t") ![b](y.png)',

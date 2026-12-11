@@ -42,7 +42,7 @@ The URL is `--url` or `ARCHTRAIL_WEBHOOK_URL`. Server errors are retried twice; 
 archtrail notify architecture.merged --from-json diff.json --pull-request 42 --to slack,jira
 ```
 
-The issues are the keys in the commit messages of the change, limited to `tickets.projects` when the config file names some. Issue trackers only hear of merged changes: a pull request pushed to ten times does not comment ten times.
+The issues are the keys in the commit messages of the change, limited to `tickets.projects` when the config file names some. Issue trackers only hear of merged changes: a pull request pushed to ten times does not comment ten times. A comment that timed out is not sent again, since it may have been written; a rate limit is waited out, up to 30 seconds, as the service's `Retry-After` asks.
 
 Chat messages notify the owners of what changed, not a whole channel: map CODEOWNERS owners to the people or groups to mention in the [config file](../reference/configuration.md):
 

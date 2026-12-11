@@ -184,6 +184,22 @@ describe('readManifest and fetchManifest', () => {
     expect(() => readManifest({ ...payments, title: 3 })).toThrow(/"title"/);
   });
 
+  it('drops links that are not http(s) or not paths, so a manifest cannot run script', () => {
+    const hostile = readManifest({
+      ...JSON.parse(JSON.stringify(payments)),
+      repository: { url: 'javascript:alert(1)', commit: 'abc' },
+      diagrams: [{ ...diagram('x'), page: 'javascript:alert(2)' }],
+      decisions: [
+        { id: 'adr-1', title: 'A', page: '//evil.example/x', diagrams: [], elements: [] },
+      ],
+    });
+    expect(hostile.repository).toEqual({ commit: 'abc' });
+    expect(hostile.diagrams[0]?.page).toBe('index.html');
+    expect(hostile.decisions?.[0]?.page).toBe('decisions.html');
+    const system = { repository: { url: 'javascript:alert(1)' } } as unknown as HubSystem;
+    expect(diagramLink(system, diagram('x') as never)).toBeUndefined();
+  });
+
   it('reads what a newer archtrail may write: new fields, formats and kinds', () => {
     const newer = readManifest({
       ...JSON.parse(JSON.stringify(payments)),

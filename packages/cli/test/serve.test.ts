@@ -94,6 +94,15 @@ describe('serve', () => {
     expect((await fetch(url)).status).toBe(404);
   });
 
+  it('says which port is taken, and how to pick another', async () => {
+    const running = await start();
+    const port = new URL(running.url).port;
+    expect(await main(['serve', '--port', port, '--no-history'], io())).toBe(2);
+    expect(err.at(-1)).toContain(
+      `Port ${port} is already in use on 127.0.0.1: pass another with --port`,
+    );
+  });
+
   it('rejects a bad port and shows help', async () => {
     expect(await main(['serve', '--port', 'abc'], io())).toBe(2);
     expect(err[0]).toContain('--port must be a number');

@@ -546,7 +546,7 @@ export function diagramPage({
   <a class="back" href="../${diagramsHref(nav)}" title="All diagrams"><span aria-hidden="true">←</span> <span>${siteTitle}</span></a>
   <div class="topbar-title">
     <h1>${diagram.title}</h1>
-    <span class="badge">${FORMAT_LABELS[diagram.format]}</span>
+    <span class="badge" data-format="${diagram.format}">${FORMAT_LABELS[diagram.format]}</span>
     <span class="muted topbar-path">${diagram.path}</span>
   </div>
   <div class="tools" role="toolbar" aria-label="Diagram tools">
@@ -620,7 +620,7 @@ export function diagramPage({
     </div>
   </div>
   <aside id="source" class="source"${showSource ? '' : ' hidden'}>
-    <pre><code id="diagram-code">${diagram.code}</code></pre>
+    <pre tabindex="0" aria-label="Diagram source"><code id="diagram-code">${diagram.code}</code></pre>
   </aside>
 </main>`,
   });

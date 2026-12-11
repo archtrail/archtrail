@@ -256,8 +256,8 @@ kbd {
   white-space: nowrap;
 }
 
-.badge[data-format="plantuml"]::before,
-.badge[data-format="mermaid"]::before {
+/* One outline glyph per format: square, circle, diamond, and the same filled. */
+.badge[data-format]::before {
   content: "";
   display: inline-block;
   width: 0.5em;
@@ -267,8 +267,19 @@ kbd {
   vertical-align: 0.05em;
 }
 
-.badge[data-format="mermaid"]::before {
+.badge[data-format="mermaid"]::before,
+.badge[data-format="d2"]::before {
   border-radius: 50%;
+}
+
+.badge[data-format="drawio"]::before {
+  rotate: 45deg;
+  scale: 0.85;
+}
+
+.badge[data-format="structurizr"]::before,
+.badge[data-format="d2"]::before {
+  background: currentColor;
 }
 
 .icon-btn {
@@ -458,7 +469,6 @@ kbd {
 .search {
   display: flex;
   align-items: center;
-  gap: 1rem;
   margin: 2.25rem 0 0.5rem;
 }
 
@@ -516,10 +526,17 @@ kbd {
   display: none;
 }
 
-#search-count {
+#search-count,
+#hub-search-count {
   font-family: var(--mono);
   font-size: 0.8rem;
   white-space: nowrap;
+}
+
+/* Spaced only once it says something: empty, the field runs the full width. */
+#search-count:not(:empty),
+#hub-search-count:not(:empty) {
+  margin-left: 1rem;
 }
 
 /* Detail pages: a smaller search in the header, opening the list it belongs to. */
@@ -1498,6 +1515,27 @@ kbd {
     flex-direction: column;
   }
 
+  /* One compact row of tools that scrolls sideways, so the diagram keeps the screen. */
+  .topbar-path {
+    display: none;
+  }
+
+  .tools {
+    flex: 1 1 100%;
+    flex-wrap: nowrap;
+    gap: 0.25rem;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .tools .icon-btn {
+    flex: none;
+    min-width: 2rem;
+    height: 2rem;
+    padding: 0 0.4rem;
+    font-size: 0.9rem;
+  }
+
   .source {
     width: auto;
     max-height: 40%;
@@ -1589,6 +1627,27 @@ kbd {
 .plan-scroll svg {
   display: block;
   max-width: none;
+  /* A plan narrower than its sheet sits in the middle of it, as on a drawing. */
+  margin-inline: auto;
+}
+
+/* hub.js marks a drawing wider than its frame: the side with more to see fades out. */
+.plan-scroll[data-overflow="end"] {
+  mask-image: linear-gradient(to right, #000 calc(100% - 3rem), transparent);
+}
+
+.plan-scroll[data-overflow="start"] {
+  mask-image: linear-gradient(to left, #000 calc(100% - 3rem), transparent);
+}
+
+.plan-scroll[data-overflow="both"] {
+  mask-image: linear-gradient(
+    to right,
+    transparent,
+    #000 3rem,
+    #000 calc(100% - 3rem),
+    transparent
+  );
 }
 
 .plan-lane-frame {
