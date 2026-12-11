@@ -99,10 +99,11 @@ export function javaPlantUmlRenderer(options: JavaPlantUmlOptions): PlantUmlRend
 
 /**
  * The jar reports a syntax error as `ERROR`, the line counting from 0, then the message,
- * each on its own line. Said in one sentence, with the line counting from 1.
+ * each on its own line. Said in one sentence, with the line counting from 1. The JVM may
+ * write to stderr first (`Picked up JAVA_TOOL_OPTIONS`, a VM warning): that is skipped.
  */
 export function plantumlFailure(reason: string, details: string): string {
-  const syntax = /^ERROR\r?\n(\d+)\r?\n([\s\S]+)$/.exec(details);
+  const syntax = /(?:^|\n)ERROR\r?\n(\d+)\r?\n([\s\S]+)$/.exec(details);
   if (!syntax) return `PlantUML failed (${reason}): ${details}`;
   const message = (syntax[2] as string).replace(/\s+/g, ' ').trim();
   return `PlantUML syntax error on line ${Number(syntax[1]) + 1}: ${message}`;
