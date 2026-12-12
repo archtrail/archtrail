@@ -153,3 +153,4 @@ jobs:
           $broken = New-Item -ItemType Directory (Join-Path $env:RUNNER_TEMP 'broken')
           New-Item -ItemType File "$broken\empty.mmd" | Out-Null
           Test-Run 1 "$links\archtrail.exe" validate $broken
+          exit 0 # the step would otherwise fail with that last, expected exit code
