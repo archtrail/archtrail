@@ -15,6 +15,13 @@ workspace "Shop" {
         buyer -> web "Shops on"
         api -> payments "Charges cards with"
         softwareSystem "Warehouse"
+        queue = softwareSystem "Event Bus" {
+            tag "Messaging"
+            description """
+                Carries events
+                between systems.
+            """
+        }
         !element api {
             -> web "Notifies"
         }

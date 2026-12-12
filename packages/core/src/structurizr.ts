@@ -359,11 +359,16 @@ class Parser {
       if (value !== undefined) parent[keyword] = value;
       return index + 1;
     }
-    if (parent && keyword === 'tags') {
+    // `tag` is accepted by Structurizr as well, and written in the wild.
+    if (parent && (keyword === 'tags' || keyword === 'tag')) {
       parent.tags.push(...argsOf(statement, at + 1).flatMap(splitTags));
       return index + 1;
     }
     if (keyword === '!include') return this.unknown(index);
+    // Named like elements (`live = deploymentEnvironment "Live" {`), ignored all the same.
+    if (identifier && IGNORED_BLOCKS.has(keyword) && opensBlock(statement)) {
+      return this.skipBlock(index);
+    }
     return this.common(index);
   }
 
@@ -527,13 +532,8 @@ class Parser {
   /** Resolves relationship ends and view scopes once every element is known. */
   private resolve(): void {
     for (const pending of this.pendingRelations) {
-      const from =
-        pending.from === 'this'
-          ? pending.scope
-            ? this.byId.get(pending.scope)
-            : undefined
-          : this.lookup(pending.from, pending.scope);
-      const to = this.lookup(pending.to, pending.scope);
+      const from = this.endpoint(pending.from, pending.scope);
+      const to = this.endpoint(pending.to, pending.scope);
       if (!from || !to) {
         this.skipped.push({ line: pending.statement.line, text: pending.statement.text });
         continue;
@@ -553,6 +553,12 @@ class Parser {
     }
     // Steps were collected in source order per view; relationships across the file.
     for (const view of this.views) view.steps.sort((a, b) => a.line - b.line);
+  }
+
+  /** One end of a relationship: `this` is the element whose block holds it. */
+  private endpoint(ref: string, scope: string | undefined): StructurizrElement | undefined {
+    if (ref === 'this') return scope === undefined ? undefined : this.byId.get(scope);
+    return this.lookup(ref, scope);
   }
 
   /**
@@ -579,8 +585,18 @@ function statementsOf(code: string): Statement[] {
   const lines = code.replace(/\r\n?/g, '\n').split('\n');
   let inComment = false;
   let pending: { text: string; line: number } | undefined;
+  // A text block: """ opens it, and the next line with """ closes it.
+  let block: { text: string; line: number } | undefined;
 
   for (const [index, raw] of lines.entries()) {
+    if (block) {
+      block.text += `\n${raw}`;
+      if (!raw.includes('"""')) continue;
+      const { text, line } = block;
+      block = undefined;
+      pushStatement(text.trim(), line);
+      continue;
+    }
     let text = raw;
     if (inComment) {
       const close = text.indexOf('*/');
@@ -607,7 +623,15 @@ function statementsOf(code: string): Statement[] {
       continue;
     }
     if (trimmed === '' || trimmed.startsWith('#') || trimmed.startsWith('//')) continue;
+    if (countOf(trimmed, '"""') % 2 === 1) {
+      block = { text: trimmed, line };
+      continue;
+    }
+    pushStatement(trimmed, line);
+  }
+  return statements;
 
+  function pushStatement(trimmed: string, line: number): void {
     const substituted = trimmed.replace(
       /\$\{(\w+)\}/g,
       (match, name: string) => constants.get(name) ?? match,
@@ -619,12 +643,15 @@ function statementsOf(code: string): Statement[] {
       tokens[1]
     ) {
       constants.set(tokens[1], tokens[2] ?? '');
-      continue;
+      return;
     }
     // `} {`-style lines do not occur in the DSL; a lone `}` is its own statement.
     statements.push({ tokens, quoted, line, text: substituted });
   }
-  return statements;
+}
+
+function countOf(text: string, part: string): number {
+  return text.split(part).length - 1;
 }
 
 function tokenize(text: string): { tokens: string[]; quoted: boolean[] } {
@@ -635,6 +662,21 @@ function tokenize(text: string): { tokens: string[]; quoted: boolean[] } {
     const char = text[i] as string;
     if (/\s/.test(char)) {
       i++;
+      continue;
+    }
+    if (text.startsWith('"""', i)) {
+      const close = text.indexOf('"""', i + 3);
+      const end = close < 0 ? text.length : close;
+      // Indentation and the blank first and last lines are layout, not text.
+      const lines = text.slice(i + 3, end).split('\n');
+      tokens.push(
+        lines
+          .map((line) => line.trim())
+          .join('\n')
+          .trim(),
+      );
+      quoted.push(true);
+      i = end + 3;
       continue;
     }
     if (char === '"') {
@@ -862,6 +904,14 @@ export function structurizrKind(
   if (tags.some((tag) => tag === 'queue' || tag === 'message bus' || tag === 'topic'))
     return 'queue';
   return element.type === 'softwareSystem' ? 'system' : element.type;
+}
+
+/**
+ * Whether the file is a workspace (it starts with `workspace`), not a fragment that a
+ * workspace pulls in with `!include`: a model, views or styles on their own.
+ */
+export function isStructurizrWorkspace(code: string): boolean {
+  return statementsOf(code)[0]?.tokens[0]?.toLowerCase() === 'workspace';
 }
 
 /** The views of a workspace and the lines each one spans, for splitting a file into diagrams. */

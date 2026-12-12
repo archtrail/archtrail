@@ -78,7 +78,7 @@ Fixture: [flowchart-chains](https://github.com/archtrail/archtrail/blob/main/pac
 
 Fixture: [flowchart-header-statements](https://github.com/archtrail/archtrail/blob/main/packages/core/test/fixtures/model/mermaid/flowchart-header-statements.mmd).
 
-**Statements over several lines.** A Markdown string label can span lines (``run("`**Collector.Run**`` on one line, ``Starts the collector`")`` on the next), and a line that ends with a link (`a -->`, `a -- writes -->`) continues on the next one. The statement keeps the line where it starts.
+**Statements over several lines.** A label can span lines, quoted or not, until its quote or bracket closes (`await(("Awaiting` on one line, `RB header"))` on the next), and so can a Markdown string (``run("`**Collector.Run**`` … ``Starts the collector`")``). A line that ends with a link (`a -->`, `a -- writes -->`) continues on the next one. The statement keeps the line where it starts. A bracket still open twelve lines on is a typo: those lines are read one by one.
 
 Fixture: [flowchart-multiline](https://github.com/archtrail/archtrail/blob/main/packages/core/test/fixtures/model/mermaid/flowchart-multiline.mmd).
 
@@ -278,19 +278,19 @@ Fixture: [views](https://github.com/archtrail/archtrail/blob/main/packages/core/
 | any, styled `shape Cylinder`     | `database`; also with the tag `Database`                    |
 | any, styled `shape Pipe`         | `queue`; also with the tags `Queue`, `Message Bus`, `Topic` |
 
-An element's identifier is its alias, its name the label. The arguments after the name are the description, then, for containers and components, the technology, then the tags; `description`, `technology` and `tags` inside the element's block say the same. A container's parent is its software system, a component's its container, when the view shows them. Elements tagged `External` are drawn with the `_Ext` macros. Groups and `enterprise` blocks are read through: their elements count, the groups are not drawn. `!element <id> {` adds to an element declared before.
+An element's identifier is its alias, its name the label. The arguments after the name are the description, then, for containers and components, the technology, then the tags; `description`, `technology` and `tags` (or `tag`) inside the element's block say the same. Text blocks (`"""` … `"""`) are one value, without their indentation. A container's parent is its software system, a component's its container, when the view shows them. Elements tagged `External` are drawn with the `_Ext` macros. Groups and `enterprise` blocks are read through: their elements count, the groups are not drawn. `!element <id> {` adds to an element declared before.
 
 Fixtures: [elements](https://github.com/archtrail/archtrail/blob/main/packages/core/test/fixtures/model/structurizr/elements.dsl), [shapes](https://github.com/archtrail/archtrail/blob/main/packages/core/test/fixtures/model/structurizr/shapes.dsl).
 
 ### Relationships
 
-`a -> b "Description" "Technology"` is a relation, with the description as its label. It may be named (`r = a -> b`), written inside the source's block (`-> b`, `this -> b`) and refer to elements declared later. With `!identifiers hierarchical`, elements are named after their parents (`shop.api`); inside an element's block, a short identifier is looked up among its children, then its parents'.
+`a -> b "Description" "Technology"` is a relation, with the description as its label. It may be named (`r = a -> b`), written inside the source's or the target's block (`-> b`, `this -> b`, `a -> this`) and refer to elements declared later. With `!identifiers hierarchical`, elements are named after their parents (`shop.api`); inside an element's block, a short identifier is looked up among its children, then its parents'.
 
 Fixtures: [relationships](https://github.com/archtrail/archtrail/blob/main/packages/core/test/fixtures/model/structurizr/relationships.dsl), [hierarchical](https://github.com/archtrail/archtrail/blob/main/packages/core/test/fixtures/model/structurizr/hierarchical.dsl).
 
 ### Ignored and skipped
 
-Styles other than shapes, properties, perspectives, URLs, documentation, decisions, deployment environments and themes are ignored. `!const` values are substituted. Reported as skipped: `!include` (the included file is not read), `include`/`exclude` expressions (`element.tag==X`, `a->b`), relationships to identifiers that do not exist, and statements archtrail does not know. A workspace that is not one (no `workspace {`, unbalanced braces, `workspace extends`) is an error.
+Styles other than shapes, properties, perspectives, URLs, documentation, decisions, deployment environments and themes are ignored. `!const` values are substituted. Reported as skipped: `!include` (the included file is not read), `include`/`exclude` expressions (`element.tag==X`, `a->b`), relationships to identifiers that do not exist, and statements archtrail does not know. A file that does not start with `workspace` is a fragment for a workspace to `!include` (a model, views, styles, or an empty placeholder): it is no diagram of its own. A workspace that cannot be read (unbalanced braces, `workspace extends`) is an error.
 
 Fixture: [skipped](https://github.com/archtrail/archtrail/blob/main/packages/core/test/fixtures/model/structurizr/skipped.dsl).
 
@@ -340,7 +340,7 @@ Fixture: [skipped](https://github.com/archtrail/archtrail/blob/main/packages/cor
 - **No `!include` resolution.** Elements declared in an included file are not part of the model of the diagram that includes it. Relations to them still create the elements, with their alias as the label.
 - **No procedures or variables.** PlantUML `!procedure`, `!function` and `$variables` are not expanded.
 - **Visual diffs of `.drawio.svg` files frame shapes, not arrows.** The SVG draw.io writes does not say which shapes an arrow joins; changed arrows are listed in the diff and drawn in the `.drawio` schematic.
-- **One Structurizr statement per line.** As in Structurizr itself; text blocks (`"""`) are not read.
+- **One Structurizr statement per line.** As in Structurizr itself; a text block (`"""`) is one statement however many lines it spans.
 - **draw.io lines have no line numbers.** Compressed pages and `.drawio.svg` files hold the diagram in one line, so validation points at the start of the page.
 
 The subset grows over time. If a diagram you rely on is reported as skipped or unsupported, open an issue with the snippet.

@@ -28,6 +28,27 @@
         "alias": "db",
         "kind": "database",
         "line": 8
+      },
+      {
+        "key": "awaiting-rb-header",
+        "label": "Awaiting RB header",
+        "alias": "await",
+        "kind": "element",
+        "line": 12
+      },
+      {
+        "key": "rb-header-arrives",
+        "label": "RB header arrives",
+        "alias": "arrive",
+        "kind": "element",
+        "line": 14
+      },
+      {
+        "key": "fetching-rb-body",
+        "label": "Fetching RB body",
+        "alias": "fetch",
+        "kind": "element",
+        "line": 16
       }
     ],
     "relations": [
@@ -52,8 +73,30 @@
         "from": "collector-run-starts-the-collector-and-blocks-until-it-shuts-down",
         "to": "service-start-1-start-all-extensions-2-start-all-pipelines",
         "line": 10
+      },
+      {
+        "from": "awaiting-rb-header",
+        "to": "rb-header-arrives",
+        "label": "1",
+        "line": 18
+      },
+      {
+        "from": "rb-header-arrives",
+        "to": "fetching-rb-body",
+        "label": "1",
+        "line": 19
+      },
+      {
+        "from": "fetching-rb-body",
+        "to": "collector-run-starts-the-collector-and-blocks-until-it-shuts-down",
+        "line": 21
       }
     ],
-    "skipped": []
+    "skipped": [
+      {
+        "line": 20,
+        "text": "broken[never closed"
+      }
+    ]
   }
 }

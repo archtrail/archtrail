@@ -11,6 +11,9 @@ workspace {
                 containerInstance s
             }
         }
+        dev = deploymentEnvironment "Development" {
+            deploymentNode "Laptop"
+        }
     }
     views {
         systemLandscape {

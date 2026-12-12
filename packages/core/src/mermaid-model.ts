@@ -171,29 +171,56 @@ function flowchart(lines: readonly SourceLine[]) {
 /** A line that ends with a link, its target on the next line: `a -->`, `a -- text -->`. */
 const OPEN_LINK = /(?:-{2,}|={2,}|-\.+-|~{3,})(?:>|[ox])?\s*$/;
 
+/** Most lines one statement may span; past that, an unclosed bracket is a typo. */
+const MAX_CONTINUATION = 12;
+
 /**
  * Joins statements that span lines, keeping the line where they start: Markdown strings
- * (``a("`**Title**`` … ``text`")``) and links whose target is on the next line.
+ * (``a("`**Title**`` … ``text`")``), labels that go on past the end of the line
+ * (`a(("Awaiting` … `header"))`) and links whose target is on the next line.
  */
 function joinContinuations(lines: readonly SourceLine[]): SourceLine[] {
   const joined: SourceLine[] = [];
-  let open: SourceLine | undefined;
+  let open: { text: string; line: number; parts: SourceLine[] } | undefined;
   for (const current of lines) {
     if (open) {
-      open = { text: `${open.text}\n${current.text}`, line: open.line };
+      open = {
+        text: `${open.text}\n${current.text}`,
+        line: open.line,
+        parts: [...open.parts, current],
+      };
     } else if (isBlankOrComment(current.text)) {
       joined.push(current);
       continue;
     } else {
-      open = current;
+      open = { ...current, parts: [current] };
     }
-    if (!openMarkdownString(open.text) && !OPEN_LINK.test(open.text)) {
-      joined.push(open);
+    if (!openMarkdownString(open.text) && !OPEN_LINK.test(open.text) && !openLabel(open.text)) {
+      joined.push({ text: open.text, line: open.line });
+      open = undefined;
+    } else if (open.parts.length >= MAX_CONTINUATION) {
+      // Never closed: read the lines one by one, as written.
+      joined.push(...open.parts);
       open = undefined;
     }
   }
-  if (open) joined.push(open);
+  // Still open at the end: a label never closed is read line by line, as written.
+  if (open && openLabel(open.text)) joined.push(...open.parts);
+  else if (open) joined.push({ text: open.text, line: open.line });
   return joined;
+}
+
+/** A quote or a bracket still open at the end of the text: the label goes on. */
+function openLabel(text: string): boolean {
+  let depth = 0;
+  let quoted = false;
+  for (const char of text) {
+    if (char === '"') quoted = !quoted;
+    else if (quoted) continue;
+    else if (char === '[' || char === '(' || char === '{') depth++;
+    else if ((char === ']' || char === ')' || char === '}') && depth > 0) depth--;
+  }
+  return quoted || depth > 0;
 }
 
 /** More ``"` `` openers than `` `" `` closers: a Markdown string continues on the next line. */
