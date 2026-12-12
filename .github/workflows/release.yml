@@ -75,6 +75,11 @@ jobs:
           node-version: 24
           cache: pnpm
 
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: scripts/windows-launcher/go.mod
+          cache: false
+
       - run: pnpm install --frozen-lockfile
       - run: pnpm build
 
@@ -90,6 +95,32 @@ jobs:
             --target "$GITHUB_SHA" \
             --generate-notes \
             release/*.tar.gz release/*.zip release/SHA256SUMS install.sh install.ps1
+
+  # Homebrew (archtrail/homebrew-tap) and Scoop (archtrail/scoop-bucket) pick up the new
+  # release on their own, every six hours. winget needs a pull request to
+  # microsoft/winget-pkgs, sent with Komac from the fork of WINGET_TOKEN's account
+  # (a classic token with public_repo). Without that secret, this job only says so.
+  winget:
+    name: winget pull request
+    needs: [npm, github-release]
+    runs-on: ubuntu-latest
+    env:
+      VERSION: ${{ needs.npm.outputs.version }}
+      WINGET_TOKEN: ${{ secrets.WINGET_TOKEN }}
+    steps:
+      - if: env.WINGET_TOKEN == ''
+        run: echo "::notice::No WINGET_TOKEN secret, so no winget pull request for $VERSION. See RELEASING.md."
+
+      - if: env.WINGET_TOKEN != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download -R russellbanks/Komac --pattern 'komac-*-x86_64-unknown-linux-gnu.tar.gz' -D "$RUNNER_TEMP/komac"
+          tar -xzf "$RUNNER_TEMP"/komac/*.tar.gz -C "$RUNNER_TEMP/komac"
+          komac=$(find "$RUNNER_TEMP/komac" -type f -name komac | head -1)
+          "$komac" update archtrail.archtrail --version "$VERSION" \
+            --urls "https://github.com/archtrail/archtrail/releases/download/v$VERSION/archtrail-$VERSION-win-x64.zip" \
+            --submit --token "$WINGET_TOKEN"
 
   docker:
     name: Docker image on GHCR

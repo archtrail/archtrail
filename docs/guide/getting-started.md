@@ -16,6 +16,13 @@ curl -fsSL https://raw.githubusercontent.com/archtrail/archtrail/main/install.sh
 # Windows (PowerShell)
 irm https://raw.githubusercontent.com/archtrail/archtrail/main/install.ps1 | iex
 
+# Homebrew (macOS, Linux)
+brew install archtrail/tap/archtrail
+
+# Scoop (Windows)
+scoop bucket add archtrail https://github.com/archtrail/scoop-bucket
+scoop install archtrail/archtrail
+
 # Docker, with Java, PlantUML and a browser for Mermaid included: any CI, any language
 docker run --rm -v "$PWD:/work" -w /work ghcr.io/archtrail/archtrail build
 

@@ -106,3 +106,50 @@ jobs:
           : > diagrams/empty.mmd && git add -A
           ! pre-commit try-repo "$GITHUB_WORKSPACE" archtrail-validate --all-files
           ! pre-commit try-repo "$GITHUB_WORKSPACE" archtrail-validate-docker --all-files
+
+  windows:
+    name: Windows archive (archtrail.exe, as winget and Scoop run it)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: pnpm/action-setup@v6
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: scripts/windows-launcher/go.mod
+          cache: false
+
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+
+      - name: Build the Windows archive
+        run: node scripts/package.mjs --targets win-x64
+
+      - name: Run archtrail.exe directly, through a symbolic link, and archtrail.cmd
+        shell: pwsh
+        run: |
+          $version = node -p "require('./packages/cli/package.json').version"
+          Expand-Archive "release/archtrail-$version-win-x64.zip" -DestinationPath $env:RUNNER_TEMP
+          $bin = Join-Path $env:RUNNER_TEMP "archtrail-$version-win-x64\bin"
+          # winget links the command into a directory on the PATH.
+          $links = New-Item -ItemType Directory (Join-Path $env:RUNNER_TEMP 'links')
+          New-Item -ItemType SymbolicLink -Path "$links\archtrail.exe" -Target "$bin\archtrail.exe" | Out-Null
+
+          function Test-Run($expected, $command) {
+            & $command @args
+            if ($LASTEXITCODE -ne $expected) { throw "$command $args exited with $LASTEXITCODE, expected $expected" }
+          }
+          foreach ($command in "$bin\archtrail.exe", "$links\archtrail.exe", "$bin\archtrail.cmd") {
+            if ((& $command --version) -ne $version) { throw "$command --version is not $version" }
+            Test-Run 0 $command validate examples/diagrams
+          }
+          # The exit code of archtrail comes through: a broken diagram fails.
+          $broken = New-Item -ItemType Directory (Join-Path $env:RUNNER_TEMP 'broken')
+          New-Item -ItemType File "$broken\empty.mmd" | Out-Null
+          Test-Run 1 "$links\archtrail.exe" validate $broken
