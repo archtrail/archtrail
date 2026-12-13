@@ -283,11 +283,24 @@ export function looksAlike(a: string, b: string): boolean {
   const [left, right] = [a.split('-'), b.split('-')];
   // Different word counts are alike only when the words join up the same (checked above).
   if (left.length !== right.length) return false;
+  // A one-word name and its plural ("Plugin" and "Plugins") are usually a thing and a
+  // group of them. In a longer name ("Payments Service") the plural is only a variant.
+  if (left.length === 1 && plural(a, b)) return false;
   const changed = left.flatMap((word, i) => (word === right[i] ? [] : [[word, right[i] ?? '']]));
   if (changed.length === 0 || changed.length > 2) return false;
   // Every changed word is a typo, and two letters at most change in all.
   const total = changed.reduce((sum, [p, q]) => sum + editDistance(p ?? '', q ?? ''), 0);
   return total <= 2 && changed.every(([p, q]) => typo(p ?? '', q ?? '', 2));
+}
+
+/** Whether one word is the other's English plural: `plugin`/`plugins`, `bus`/`buses`, `policy`/`policies`. */
+function plural(a: string, b: string): boolean {
+  const [short, long] = a.length <= b.length ? [a, b] : [b, a];
+  return (
+    (!short.endsWith('s') && long === `${short}s`) ||
+    long === `${short}es` ||
+    (short.endsWith('y') && long === `${short.slice(0, -1)}ies`)
+  );
 }
 
 /** Within the edit distance a typo makes in words this long, never more than `max`. */

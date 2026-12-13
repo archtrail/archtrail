@@ -67,6 +67,33 @@ describe('Structurizr files', () => {
     expect(parseStructurizr(containers).views.map((view) => view.key)).toEqual(['Containers']);
   });
 
+  it('tell apart untitled views that Structurizr would title alike, by key or position', () => {
+    const code = [
+      'workspace {',
+      '  model {',
+      '    s = softwareSystem "S"',
+      '  }',
+      '  views {',
+      '    dynamic s "SignIn" {',
+      '    }',
+      '    dynamic s {',
+      '    }',
+      '    dynamic s {',
+      '      title "Payments"',
+      '    }',
+      '    systemContext s {',
+      '    }',
+      '  }',
+      '}',
+    ].join('\n');
+    expect(parseDiagramFile('a.dsl', code).map((d) => d.title)).toEqual([
+      '[Dynamic] S (SignIn)',
+      '[Dynamic] S (2)',
+      'Payments',
+      '[System Context] S',
+    ]);
+  });
+
   it('take a view title when the view has one', () => {
     const code =
       'workspace {\n  model {\n    s = softwareSystem "S"\n  }\n  views {\n    systemContext s {\n      include *\n      title "The big picture"\n    }\n  }\n}';

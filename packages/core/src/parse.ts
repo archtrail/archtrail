@@ -333,7 +333,7 @@ function kindOf(ext: string): SourceKind | undefined {
   return Object.hasOwn(EXTENSION_KINDS, ext) ? EXTENSION_KINDS[ext] : undefined;
 }
 
-function extensionOf(path: string): string {
+export function extensionOf(path: string): string {
   const lower = path.replaceAll('\\', '/').toLowerCase();
   return lower.endsWith('.drawio.svg') ? '.drawio.svg' : posix.extname(lower);
 }

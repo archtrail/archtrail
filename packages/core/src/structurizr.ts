@@ -919,12 +919,19 @@ export function structurizrViews(
   code: string,
 ): { key?: string; title: string; start: number; end: number }[] {
   const workspace = parseStructurizr(code);
-  return workspace.views.map((view) => ({
-    ...(view.key && { key: view.key }),
-    title: structurizrViewTitle(workspace, view),
-    start: view.start,
-    end: view.end,
-  }));
+  const titles = workspace.views.map((view) => structurizrViewTitle(workspace, view));
+  return workspace.views.map((view, index) => {
+    const title = titles[index] as string;
+    // Two untitled views of one scope (two dynamic views of a system) would share
+    // Structurizr's default title, which the author never wrote and cannot see.
+    const shared = !view.title && titles.filter((other) => other === title).length > 1;
+    return {
+      ...(view.key && { key: view.key }),
+      title: shared ? `${title} (${view.key ?? index + 1})` : title,
+      start: view.start,
+      end: view.end,
+    };
+  });
 }
 
 /** The view a diagram's code draws: its only view, or the system landscape when it has none. */
