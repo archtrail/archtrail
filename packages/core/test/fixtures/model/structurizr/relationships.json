@@ -54,15 +54,21 @@
         "line": 9
       },
       {
+        "from": "user",
+        "to": "billing",
+        "label": "Pays bills in",
+        "line": 11
+      },
+      {
         "from": "billing",
         "to": "mail-server",
         "label": "Sends invoices using",
-        "line": 11
+        "line": 12
       }
     ],
     "skipped": [
       {
-        "line": 15,
+        "line": 16,
         "text": "user -> nowhere \"Is not declared\""
       }
     ]

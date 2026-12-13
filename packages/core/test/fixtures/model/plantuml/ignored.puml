@@ -38,6 +38,12 @@ end note
 component A
 component B
 A --> B
+sprite $cloud [16x4/16] {
+0000FFFF00000000
+00FFFFFFFF000000
+0FFFFFFFFFF00000
+00FFFFFFFF000000
+}
 @enduml
 @startmindmap
 * Another diagram in the same file

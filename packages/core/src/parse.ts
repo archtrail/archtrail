@@ -1,7 +1,7 @@
 import { posix } from 'node:path';
 import { drawioPages } from './drawio.js';
 import { splitFrontmatter } from './metadata.js';
-import { structurizrViews } from './structurizr.js';
+import { isStructurizrWorkspace, structurizrViews } from './structurizr.js';
 import type { DiagramFormat, DiagramSource } from './types.js';
 
 type SourceKind = DiagramFormat | 'markdown';
@@ -145,11 +145,14 @@ function drawioDiagrams(
  * its lines are the file's. The first view keeps the file's id; the others add their
  * key, or their position when they have none. A workspace without views is one diagram
  * of the whole model; one that cannot be read is kept whole for validation to report.
+ * A fragment, which a workspace pulls in with `!include`, is no diagram of its own, nor is
+ * an empty file (a placeholder to include).
  */
 function structurizrDiagrams(
   text: string,
   file: { id: string; title: string; path: string; category: string },
 ): DiagramSource[] {
+  if (!isStructurizrWorkspace(text)) return [];
   const base = { path: file.path, category: file.category, format: 'structurizr' as const };
   const lines = text.split('\n');
   const whole = [

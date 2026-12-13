@@ -74,10 +74,18 @@ describe('Structurizr files', () => {
   });
 
   it('are kept whole when they cannot be read, or have no views', () => {
-    expect(parseDiagramFile('a.dsl', 'model {\n}').map((d) => d.title)).toEqual(['a']);
+    expect(parseDiagramFile('a.dsl', 'workspace {\n  model {\n').map((d) => d.title)).toEqual([
+      'a',
+    ]);
     expect(parseDiagramFile('arch/b.dsl', fixture('no-views.dsl')).map((d) => d.id)).toEqual([
       'arch-b-dsl',
     ]);
+  });
+
+  it('are no diagrams when they are fragments to include, or empty placeholders', () => {
+    expect(parseDiagramFile('model.dsl', 'u = person "User"\ns = softwareSystem "S"')).toEqual([]);
+    expect(parseDiagramFile('views.dsl', 'views {\n}')).toEqual([]);
+    expect(parseDiagramFile('constants.dsl', '')).toEqual([]);
   });
 });
 
@@ -193,6 +201,35 @@ describe('validating Structurizr workspaces', () => {
     const code = fixture('views.dsl').replace('    model {', '    model {\n        mystery "x"');
     const issues = validateDiagrams(parseDiagramFile('arch/bank.dsl', code));
     expect(issues.filter((issue) => issue.rule === 'model-skipped')).toHaveLength(1);
+  });
+
+  it('reads `tag` like `tags`, and text blocks as one value without their indentation', () => {
+    const workspace = parseStructurizr(fixture('elements.dsl'));
+    expect(workspace.elements.find((element) => element.name === 'Event Bus')).toMatchObject({
+      tags: ['Messaging'],
+      description: 'Carries events\nbetween systems.',
+    });
+  });
+
+  it('reads constants and PlantUML views written as text blocks without skipping lines', () => {
+    const code = [
+      'workspace {',
+      '  model {',
+      '    s = softwareSystem "S"',
+      '  }',
+      '  views {',
+      '    !const STYLE """',
+      '      <style>',
+      '      root {',
+      '      }',
+      '    """',
+      '    systemContext s {',
+      '      include *',
+      '    }',
+      '  }',
+      '}',
+    ].join('\n');
+    expect(parseStructurizr(code).skipped).toEqual([]);
   });
 
   it('throws a syntax error with the line', () => {

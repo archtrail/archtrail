@@ -64,7 +64,7 @@
         "from": "orders-api",
         "to": "web-app",
         "label": "Notifies",
-        "line": 19
+        "line": 26
       }
     ],
     "skipped": []

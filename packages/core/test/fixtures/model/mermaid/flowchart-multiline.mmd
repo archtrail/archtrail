@@ -9,3 +9,13 @@ flowchart TD
     db[(Status DB)]
     run -->
     svc
+    await(("Awaiting
+    RB header"))
+    arrive["<strong>RB header
+    arrives</strong>"]
+    fetch((Fetching
+    RB body))
+    await --"1"--> arrive
+    arrive -."1".-> fetch
+    broken[never closed
+    fetch --> run

@@ -128,6 +128,7 @@ export {
 export { type RepositoryInfo, readRepositoryInfo, toWebUrl } from './repository.js';
 export {
   extractStructurizrModel,
+  isStructurizrWorkspace,
   parseStructurizr,
   resolveStructurizrView,
   type StructurizrElement,
