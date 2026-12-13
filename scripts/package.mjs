@@ -5,10 +5,11 @@
 //   <out>/SHA256SUMS
 //
 // Usage: node scripts/package.mjs [--targets linux-x64,win-x64,...] [--out release]
-//                                 [--node-version 22.x.y]
+//                                 [--node-version 22.x.y] [--no-exe]
 // Run `pnpm build` first. Every target is built on any OS: the app is plain JavaScript,
 // only the Node.js binary differs per target. Needs `tar`, plus `zip`/`unzip` on Linux
-// and macOS for Windows targets.
+// and macOS for Windows targets, and Go for the Windows launcher bin/archtrail.exe
+// (scripts/windows-launcher), which winget needs; --no-exe leaves it out.
 
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
@@ -34,6 +35,7 @@ const { values } = parseArgs({
     targets: { type: 'string', default: currentTarget() },
     out: { type: 'string', default: 'release' },
     'node-version': { type: 'string', default: process.versions.node },
+    'no-exe': { type: 'boolean', default: false },
   },
 });
 const out = resolve(ROOT, values.out);
@@ -222,6 +224,7 @@ async function writeLaunchers(dir, target) {
       join(dir, 'bin', 'archtrail.cmd'),
       `@echo off\r\n"%~dp0..\\lib\\node.exe" "%~dp0..\\${cli.replaceAll('/', '\\')}" %*\r\n`,
     );
+    if (!values['no-exe']) buildWindowsLauncher(join(dir, 'bin', 'archtrail.exe'));
     return;
   }
   const script = join(dir, 'bin', 'archtrail');
@@ -241,6 +244,20 @@ exec "$root/lib/node" "$root/${cli}" "$@"
   );
   await chmod(script, 0o755);
   await chmod(join(dir, 'lib', 'node'), 0o755);
+}
+
+/** Builds scripts/windows-launcher: what archtrail.cmd does, as an .exe. */
+function buildWindowsLauncher(output) {
+  try {
+    execFileSync('go', ['build', '-trimpath', '-ldflags=-s -w -buildid=', '-o', output, '.'], {
+      cwd: join(ROOT, 'scripts', 'windows-launcher'),
+      env: { ...process.env, GOOS: 'windows', GOARCH: 'amd64', CGO_ENABLED: '0' },
+      stdio: ['ignore', 'ignore', 'inherit'],
+    });
+  } catch (error) {
+    if (error.code !== 'ENOENT') throw error;
+    throw new Error('Go is needed to build bin/archtrail.exe: install it, or pass --no-exe');
+  }
 }
 
 function zip(cwd, name, archive) {

@@ -19,7 +19,10 @@ Pick the bump (patch, minor; major after 1.0) and write the line for the changel
 3. Run the **Release** workflow again. It publishes:
    - npm packages, with provenance;
    - a GitHub Release `v<version>` with archives for Linux, macOS (x64, arm64) and Windows (x64), each with Node.js inside, plus `SHA256SUMS`, `install.sh` and `install.ps1`;
-   - the Docker image, tagged `<version>`, `<major>.<minor>`, `<major>` and `latest`, for amd64 and arm64.
+   - the Docker image, tagged `<version>`, `<major>.<minor>`, `<major>` and `latest`, for amd64 and arm64;
+   - with the `WINGET_TOKEN` secret, a pull request to [winget-pkgs](https://github.com/microsoft/winget-pkgs) for the new version.
+
+[Homebrew](https://github.com/archtrail/homebrew-tap) and [Scoop](https://github.com/archtrail/scoop-bucket) follow on their own: each repository checks for a new release every six hours, tests the new formula or manifest and commits it. Run their **Update** workflow to package a release right away.
 
 The workflow is manual on purpose: nothing is published until someone decides to. Switching it to run on every push to `main` only needs a `push:` trigger.
 
@@ -37,12 +40,13 @@ Already done for `@archtrail/core`, `@archtrail/viewer` and `@archtrail/cli`; ne
   Provenance needs CI, so it is turned off for this one publish; check first that `package.json` has the new version. Then add its trusted publisher. The workflow skips versions already on npm, so it publishes the other packages as usual.
 - **GitHub Actions** may create pull requests (organization and repository settings → Actions → Workflow permissions), so Changesets can open the release pull request.
 - **GHCR**: the organization allows public packages, and the `archtrail` image is public.
+- **winget**: the Windows archive has `bin/archtrail.exe` (built from [`scripts/windows-launcher`](scripts/windows-launcher), with Go), because winget installs a command only from an `.exe`. The first version goes to winget-pkgs by hand: `node scripts/winget.mjs --version <version>` writes its manifests to `release/winget/`; check them with `winget validate --manifest <dir>` and open the pull request with them. After it is merged, the Release workflow sends every later version with [Komac](https://github.com/russellbanks/Komac), given a `WINGET_TOKEN` secret: a classic token with `public_repo`, from an account with a fork of `microsoft/winget-pkgs`.
 
 ## Trying the artifacts locally
 
 ```sh
 pnpm build
-pnpm package -- --targets linux-x64,win-x64   # archives and npm tarballs in release/
+pnpm package -- --targets linux-x64,win-x64   # archives and npm tarballs in release/; --no-exe without Go
 docker build -t archtrail:dev .
 ```
 
