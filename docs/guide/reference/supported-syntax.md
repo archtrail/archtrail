@@ -188,7 +188,7 @@ Fixtures: [c4-context](https://github.com/archtrail/archtrail/blob/main/packages
 
 ### Ignored and skipped
 
-**Ignored.** Other diagrams in the same file (`@startmindmap` … `@endmindmap` after the `@startuml` one), comments (`'` and `/' … '/`), preprocessor lines (`!include`, `!define`, `!pragma`) and the bodies of `!procedure` and `!function` definitions, `skinparam` (including blocks), `<style>` blocks, `title`, `header`, `footer`, `legend` and `caption` (one-line and multi-line), notes, `hide`, `show`, `scale`, commands that list PlantUML's own resources (`listsprites`, `listfonts`, `colors`, …), layout directions, and the C4 layout and style macros (`LAYOUT_*`, `SHOW_LEGEND`, `Lay_*`, `AddElementTag`, `UpdateRelStyle`, …) carry no model and are not reported.
+**Ignored.** Other diagrams in the same file (`@startmindmap` … `@endmindmap` after the `@startuml` one), comments (`'` and `/' … '/`), preprocessor lines (`!include`, `!define`, `!pragma`) and the bodies of `!procedure` and `!function` definitions, `skinparam` (including blocks), `sprite` definitions (including their pixel blocks), `<style>` blocks, `title`, `header`, `footer`, `legend` and `caption` (one-line and multi-line), notes, `hide`, `show`, `scale`, commands that list PlantUML's own resources (`listsprites`, `listfonts`, `colors`, …), layout directions, and the C4 layout and style macros (`LAYOUT_*`, `SHOW_LEGEND`, `Lay_*`, `AddElementTag`, `UpdateRelStyle`, …) carry no model and are not reported.
 
 Fixture: [ignored](https://github.com/archtrail/archtrail/blob/main/packages/core/test/fixtures/model/plantuml/ignored.puml).
 

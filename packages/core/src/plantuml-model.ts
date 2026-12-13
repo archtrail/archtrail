@@ -66,6 +66,8 @@ const BLOCKS: readonly [RegExp, RegExp][] = [
   [/^title\s*$/i, /^end\s?title\b/i],
   [/^ref\s+over\b(?!.*:)/i, /^end\s?ref\b/i],
   [/^skinparam\b.*\{\s*$/i, /^\}/],
+  // A sprite's pixels: `sprite $name [48x48/16] {` … `}`.
+  [/^sprite\b.*\{\s*$/i, /^\}/],
   [/^<style>/i, /^<\/style>/i],
   // Preprocessor definitions: their body runs only where they are called. A one-line
   // `!function $f($x) !return …` has no body.
