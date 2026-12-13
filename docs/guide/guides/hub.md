@@ -1,8 +1,7 @@
 ---
-
 title: Hub
 description: One site for the architecture of many repositories
-order: 19
+order: 21
 ---
 
 The hub is one static site for the architecture of many repositories: every system, the dependencies between them, their owners, and search across every system, element, diagram and decision. See the [live demo hub](https://archtrail.github.io/demo-hub/), built from four demo repositories.

@@ -1,5 +1,4 @@
 ---
-
 title: archtrail
 description: Architecture changes get reviewed like code
 ---
@@ -27,7 +26,9 @@ You keep writing diagrams the way you already do: PlantUML, Mermaid, D2, draw.io
 
 **Architecture for AI coding agents.** An [MCP server](guides/ai-agents.md) tells Claude Code, Cursor or Copilot which systems exist, who owns them and where each element is drawn, and checks the agent's diagram edits before it commits.
 
-**Events for other tools.** Signed [webhooks](guides/webhooks.md) for n8n, Zapier, Power Automate or your own scripts.
+**Events for other tools.** Signed [webhooks](guides/webhooks.md) for n8n, Zapier, Power Automate or your own scripts, and built-in [connectors](guides/webhooks.md#slack-teams-jira-and-linear) for Slack, Teams, Jira and Linear.
+
+**In editors and portals**, not published yet: a [VS Code extension](https://github.com/archtrail/archtrail/tree/main/packages/vscode) with a preview and the diff of your branch, and a [Backstage plugin](https://github.com/archtrail/archtrail/tree/main/packages/backstage) that shows an entity's diagrams. Both are built from the repository for now.
 
 ## Reference
 

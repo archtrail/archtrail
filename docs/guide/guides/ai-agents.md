@@ -1,8 +1,7 @@
 ---
-
 title: AI coding agents
 description: Agents that keep the diagrams current, an MCP server, and reviews that say what an agent changed
-order: 20
+order: 22
 ---
 
 When AI agents write the code, the diagrams are what people review. archtrail helps in three places: it tells agents to keep the diagrams current, answers their questions about the architecture, and marks what they changed in the pull request.

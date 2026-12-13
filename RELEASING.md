@@ -28,13 +28,13 @@ The workflow is manual on purpose: nothing is published until someone decides to
 
 ## Setup
 
-Already done for `@archtrail/core`, `@archtrail/viewer` and `@archtrail/cli`; needed again for `@archtrail/hub` (new in 0.5) and any other new package.
+Already done for the four packages. A new package, such as the Backstage plugin once it is published, needs it again.
 
 - **npm trusted publishing**, no token: on npmjs.com, each package's Settings → Trusted Publisher → GitHub Actions, with organization `archtrail`, repository `archtrail` and workflow `release.yml`. A package must exist before it can trust a workflow, so a new package's first version is published by hand, between merging the release pull request and running the workflow again:
 
   ```sh
   git pull && pnpm install && pnpm build
-  cd packages/hub && pnpm publish --access public --provenance=false   # pnpm: workspace:* becomes the version; asks for the 2FA code
+  cd packages/<name> && pnpm publish --access public --provenance=false   # pnpm: workspace:* becomes the version; asks for the 2FA code
   ```
 
   Provenance needs CI, so it is turned off for this one publish; check first that `package.json` has the new version. Then add its trusted publisher. The workflow skips versions already on npm, so it publishes the other packages as usual.

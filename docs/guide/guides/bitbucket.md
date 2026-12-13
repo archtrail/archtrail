@@ -1,8 +1,7 @@
 ---
-
 title: Bitbucket
 description: Pull request comments with the architecture changes, in Bitbucket Pipelines
-order: 16
+order: 18
 ---
 
 On Bitbucket Cloud, archtrail writes one comment on every pull request that changes the architecture: what changed in each diagram, element by element, with the owners of each changed diagram and links to the tickets the branch names. The comment is updated on every push, like the [pull request comment](review.md) on GitHub.

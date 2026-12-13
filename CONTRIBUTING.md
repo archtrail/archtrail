@@ -37,19 +37,30 @@ Useful scripts:
 
 ```text
 packages/
-  core/     discovery, parsing and the diagram model (no network, no CI specifics)
-  viewer/   static diagram website: pages, assets, PlantUML rendering
+  core/       discovery, parsing, the model, diff, history, decisions (no network, no CI specifics)
+  viewer/     the static site, the hub site, rendering, marked diff images
+  hub/        collect manifests of many repositories, index, search, link systems
+  cli/        the archtrail command; also packaged as standalone binaries and the Docker image
+  vscode/     VS Code extension (not published yet)
+  backstage/  Backstage plugin (not published yet)
+wrappers/     pip, dotnet tool, Maven and Gradle wrappers around the standalone release
+docs/         archtrail's own diagrams, decisions and documentation site (docs/guide)
+examples/     the demo site's diagrams and decisions
+ci/gitlab/    the GitLab CI template
 ```
 
-More packages (`cli`, `action`, `hub`) will join as the roadmap progresses.
+The GitHub Action lives in its own repository, [archtrail/action](https://github.com/archtrail/action).
+
+User documentation is in [`docs/guide`](docs/guide) and published at <https://archtrail.github.io/archtrail/> by archtrail itself (`pnpm site` builds it locally). A change users can see updates the page that describes it.
 
 ## Pull requests
 
 1. Fork the repo and create a branch from `main`.
 2. Add tests for any behaviour you change. Keep `pnpm check` green.
-3. Use [Conventional Commits](https://www.conventionalcommits.org/) for commit messages, for example `feat(core): parse C4 relations` or `fix(core): handle CRLF in fences`.
-4. Keep pull requests focused: one change per PR is easier to review.
-5. Fill in the pull request template.
+3. If the change is one users get, add a changeset: `pnpm changeset` (see [.changeset/README.md](.changeset/README.md)).
+4. Use [Conventional Commits](https://www.conventionalcommits.org/) for commit messages, for example `feat(core): parse C4 relations` or `fix(core): handle CRLF in fences`.
+5. Keep pull requests focused: one change per PR is easier to review.
+6. Fill in the pull request template.
 
 ## Reporting security issues
 

@@ -43,12 +43,15 @@ await buildSite({ diagrams, outDir: '_site', history: history.versions });
 
 ## Rendering
 
-| Format   | Where          | Notes                                                                                                                                |
-| -------- | -------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
-| Mermaid  | in the browser | Mermaid ships with the site (`assets/mermaid/`), `securityLevel: 'strict'`                                                           |
-| PlantUML | at build time  | Local `plantuml.jar` (`javaPlantUmlRenderer`), your own Kroki server (`krokiRenderer`) or PlantUML server (`serverPlantUmlRenderer`) |
+| Format          | Where          | Notes                                                                                                                                |
+| --------------- | -------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| Mermaid         | in the browser | Mermaid ships with the site (`assets/mermaid/`), `securityLevel: 'strict'`                                                           |
+| PlantUML        | at build time  | Local `plantuml.jar` (`javaPlantUmlRenderer`), your own Kroki server (`krokiRenderer`) or PlantUML server (`serverPlantUmlRenderer`) |
+| Structurizr DSL | at build time  | Each view as C4-PlantUML, through the `plantuml` renderer                                                                            |
+| D2              | at build time  | The `d2` renderer: the local `d2` executable (`localD2Renderer()`) or Kroki (`krokiRenderer({ serverUrl, diagramType: 'd2' })`)      |
+| draw.io         | at build time  | Built in: a `.drawio.svg` as drawn, a `.drawio` as a schematic                                                                       |
 
-There is no default PlantUML server on purpose: a public server would receive your diagram source. Run one yourself with `docker run -p 8080:8080 plantuml/plantuml-server:jetty` if you do not want Java locally.
+There is no default server on purpose: a public server would receive your diagram source. Run one yourself with `docker run -p 8080:8080 plantuml/plantuml-server:jetty` if you do not want Java locally.
 
 PlantUML SVGs are embedded as images, so any script inside them never runs.
 

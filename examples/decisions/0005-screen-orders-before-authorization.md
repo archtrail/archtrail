@@ -1,5 +1,4 @@
 ---
-
 status: proposed
 date: 2026-05-30
 decision-makers: [risk-team, payments-team]

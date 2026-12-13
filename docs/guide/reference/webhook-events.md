@@ -1,5 +1,4 @@
 ---
-
 title: Webhook events
 description: The payload of every event archtrail sends
 order: 35
@@ -14,7 +13,7 @@ Every event is a JSON `POST`. The [JSON Schema](https://raw.githubusercontent.co
   "event": "architecture.changed",
   "id": "…",
   "createdAt": "2026-12-07T10:00:00.000Z",
-  "generator": { "name": "archtrail", "version": "0.5.0" },
+  "generator": { "name": "archtrail", "version": "0.7.0" },
   "repository": "acme/payments",
   "pullRequest": {
     "number": 42,

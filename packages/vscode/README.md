@@ -34,7 +34,7 @@ Nothing leaves your machine unless you say so.
 | `archtrail.baseRef`           | What to compare with. Default: the default branch of `origin`, else `main`.                                         |
 | `archtrail.validateOnSave`    | List problems on open and save. Default on.                                                                         |
 
-Synonyms and distinct names from `archtrail.config.yml` are not read yet: an element renamed with a synonym shows as removed and added.
+Synonyms and distinct names declared under `elements:` in `architecture.yml` are not read yet: an element renamed with a synonym shows as removed and added.
 
 ## Building
 

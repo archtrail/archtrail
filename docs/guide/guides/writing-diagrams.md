@@ -1,5 +1,4 @@
 ---
-
 title: Writing diagrams
 description: Formats, files, Markdown diagrams, and how diagrams link up
 order: 10
@@ -51,11 +50,11 @@ Front matter at the top of the file can set its [metadata](ownership.md). The [b
 
 ## Titles
 
-A diagram's title is, in order: the heading above it in Markdown, the `title` in Mermaid front matter or a PlantUML `title` line, else the file name. Two diagrams with the same title are a `duplicate-title` warning, because search results would be ambiguous.
+A diagram's title is, in order: the heading above it in Markdown, the title written in the diagram (`title` in Mermaid front matter, a Mermaid or PlantUML `title` line, a Structurizr view's `title`), else the file name. A page of a `.drawio` file is titled with the page name, unless it is draw.io's default (`Page-1`); a Structurizr view without a title gets Structurizr's default, such as `[Container] Online Shop`. Two diagrams with the same title are a `duplicate-title` warning, because search results would be ambiguous.
 
 ## Elements and relations
 
-Every diagram renders, whatever its type. archtrail also reads a subset of each language to know which elements (services, databases, people, queues) and relations a diagram contains: Mermaid flowcharts and sequence diagrams, PlantUML component, deployment and sequence diagrams, and C4-PlantUML. The [supported syntax](../reference/supported-syntax.md) is the specification.
+Every diagram renders, whatever its type. archtrail also reads a subset of each language to know which elements (services, databases, people, queues) and relations a diagram contains: Mermaid flowcharts, sequence and architecture diagrams; PlantUML component, deployment and sequence diagrams and C4-PlantUML; draw.io shapes and arrows; the model and views of Structurizr workspaces; D2 shapes and connections. A diagram outside the subset, such as a Gantt chart, still renders, without elements. The [supported syntax](../reference/supported-syntax.md) is the specification.
 
 The model is what gives every element its own page, finds diagrams by the elements they draw, and lets [`archtrail diff`](review.md) say "Fraud Service was added" instead of showing a text diff. Lines archtrail cannot read are reported by `validate` as `model-skipped`, never dropped silently.
 

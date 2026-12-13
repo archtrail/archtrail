@@ -1,8 +1,7 @@
 ---
-
 title: GitLab
 description: Merge request notes with the architecture changes, in GitLab CI
-order: 15
+order: 17
 ---
 
 On GitLab, archtrail writes one note on every merge request that changes the architecture: what changed in each diagram, element by element, with before and after images in which everything that did not change is faded. The note is updated on every push, like the [pull request comment](review.md) on GitHub.

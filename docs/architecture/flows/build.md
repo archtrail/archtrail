@@ -1,6 +1,6 @@
 ---
-
-## domain: site
+domain: site
+---
 
 # Building a site
 

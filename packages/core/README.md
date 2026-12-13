@@ -11,8 +11,8 @@ const diagrams = await discoverDiagrams('docs/architecture');
 // [{ id, title, format: 'mermaid' | 'plantuml' | 'drawio' | 'structurizr' | 'd2', path, category, code }, ...]
 ```
 
-- Finds `.puml`, `.plantuml`, `.pu`, `.mmd`, `.mermaid`, `.drawio`, `.drawio.svg`, `.dsl` (Structurizr) and `.d2` files, plus every ` ```mermaid `, ` ```plantuml ` and ` ```puml ` block in Markdown. A `.drawio` file gives one diagram per page, a Structurizr workspace one per view.
-- Titles come from the nearest Markdown heading, the diagram's own title (`title ...`, Mermaid frontmatter, `%% title:`), or the file name.
+- Finds `.puml`, `.plantuml`, `.pu`, `.mmd`, `.mermaid`, `.drawio`, `.drawio.svg`, `.dsl` (Structurizr) and `.d2` files, plus every ` ```mermaid `, ` ```plantuml `, ` ```puml ` and ` ```d2 ` block in Markdown. A `.drawio` file gives one diagram per page, a Structurizr workspace one per view.
+- Titles come from the nearest Markdown heading, the diagram's own title (`title ...`, Mermaid frontmatter, `%% title:`, a draw.io page name, a Structurizr view title), or the file name.
 - Ids are stable, URL-safe and unique. Output is sorted by path, so it is the same on every machine.
 
 ## Version history
@@ -95,7 +95,7 @@ import { buildProjectModel, createManifest, readRepositoryInfo } from '@archtrai
 const manifest = createManifest({
   diagrams,
   title: 'Shop',
-  generatorVersion: '0.3.0',
+  generatorVersion: '0.7.0',
   repository: await readRepositoryInfo('docs/architecture'), // { url, commit, branch }
   history: versions, // optional: adds { revisions, lastChanged } per diagram
   model: buildProjectModel(diagrams, identity), // optional: adds elements, relations, model per diagram
@@ -106,7 +106,7 @@ const manifest = createManifest({
 {
   "$schema": "https://raw.githubusercontent.com/archtrail/archtrail/main/packages/core/schema/architecture.schema.json",
   "schemaVersion": 1,
-  "generator": { "name": "archtrail", "version": "0.3.0" },
+  "generator": { "name": "archtrail", "version": "0.7.0" },
   "generatedAt": "2026-02-03T04:05:06.000Z",
   "title": "Shop",
   "repository": { "url": "https://github.com/acme/shop", "commit": "…", "branch": "main" },

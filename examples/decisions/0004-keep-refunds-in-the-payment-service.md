@@ -1,5 +1,4 @@
 ---
-
 status: accepted
 date: 2026-04-14
 decision-makers: [payments-team]

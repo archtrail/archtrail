@@ -1,5 +1,4 @@
 ---
-
 title: Getting started
 description: Install archtrail, set up a repository, preview and publish its site
 order: 1

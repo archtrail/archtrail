@@ -2,7 +2,7 @@
 #
 #   repos:
 #     - repo: https://github.com/archtrail/archtrail
-#       rev: vX.Y.Z                         # a release tag, newer than v0.5.0
+#       rev: vX.Y.Z                         # a release tag, v0.6.0 or later
 #       hooks:
 #         - id: archtrail-validate          # archtrail installed on the machine
 #         # - id: archtrail-validate-docker # or: the Docker image, nothing to install

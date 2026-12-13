@@ -1,8 +1,7 @@
 ---
-
 title: Webhooks
 description: Architecture events for Slack, Teams, Jira, Linear, n8n, Zapier or your own scripts
-order: 18
+order: 20
 ---
 
 archtrail sends events when the architecture changes, so any automation tool can react without polling GitHub: notify the owners in chat, comment on a ticket, update a wiki page. Connectors read these events, never the repositories ([decision 7](../../decisions/0007-connectors-read-events-not-repositories.md)).

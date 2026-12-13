@@ -1,5 +1,4 @@
 ---
-
 title: Docs pages
 description: Guides, runbooks and arc42 next to the diagrams, under a Docs tab
 order: 13
@@ -26,7 +25,6 @@ Every `.md` file in that directory and below becomes a page under a Docs tab, wi
 
 ```markdown
 ---
-
 title: Getting started
 description: Install archtrail, set up a repository, preview and publish its site
 order: 1

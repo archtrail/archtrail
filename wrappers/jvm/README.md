@@ -51,7 +51,7 @@ tasks.register<io.github.archtrail.gradle.ArchtrailTask>("architectureSite") {
 }
 ```
 
-Any command: `./gradlew archtrail --arg=diff --arg=--base --arg=origin/main`. The archtrail version defaults to the plugin's; set `archtrail { version = "…" }` to change it.
+Any command: `./gradlew archtrail --arg=diff --arg=origin/main...HEAD`. The archtrail version defaults to the plugin's; set `archtrail { version = "…" }` to change it.
 
 ## Environment
 
