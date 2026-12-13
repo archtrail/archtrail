@@ -55,11 +55,17 @@ describe('looksAlike', () => {
     ['notification-service', 'notifcation-servcie'],
     ['ledger', 'ledegr'],
     ['ab', 'a-b'],
+    ['address', 'adress'],
   ])('%s ~ %s', (a, b) => expect(looksAlike(a, b)).toBe(true));
 
   it.each([
     ['api', 'apis'],
     ['user', 'users'],
+    // A one-word name and its plural: a thing and a group of them.
+    ['plugin', 'plugins'],
+    ['service', 'services'],
+    ['address', 'addresses'],
+    ['policy', 'policies'],
     ['api-v1', 'api-v2'],
     ['node-1', 'node-12'],
     ['order-service', 'order-database'],

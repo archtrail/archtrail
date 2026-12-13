@@ -1,8 +1,8 @@
 import { cleanLabel, type ElementKind, ModelBuilder, type ModelResult } from './model.js';
 
 /**
- * Model extraction for the supported Mermaid subset: flowcharts (`flowchart`, `graph`)
- * and sequence diagrams. See docs/guide/reference/supported-syntax.md.
+ * Model extraction for the supported Mermaid subset: flowcharts (`flowchart`, `graph`),
+ * sequence diagrams and architecture diagrams (`architecture-beta`). See docs/guide/reference/supported-syntax.md.
  *
  * @param code - Diagram code, as in `DiagramSource.code`.
  * @param firstLine - Line of the source file where `code` starts.
@@ -30,10 +30,13 @@ export function extractMermaidModel(code: string, firstLine = 1): ModelResult {
   if (type === 'sequencediagram') {
     return { supported: true, model: sequence(body) };
   }
+  if (type === 'architecture-beta' || type === 'architecture') {
+    return { supported: true, model: architecture(body) };
+  }
   return {
     supported: false,
     reason: type
-      ? `Mermaid "${header.split(/[\s;]+/)[0]}" diagrams are outside the supported syntax subset (flowchart, sequenceDiagram)`
+      ? `Mermaid "${header.split(/[\s;]+/)[0]}" diagrams are outside the supported syntax subset (flowchart, sequenceDiagram, architecture-beta)`
       : 'The diagram is empty',
   };
 }
@@ -434,4 +437,101 @@ function splitParticipantType(text: string): { id: string; type?: string } {
   if (at === -1) return { id: text.trim() };
   const type = /"type"\s*:\s*"([^"]+)"/.exec(text.slice(at))?.[1]?.toLowerCase();
   return { id: text.slice(0, at).trim(), ...(type && { type }) };
+}
+
+// ---------------------------------------------------------------------------------
+// Architecture
+
+const ARCH_ID = String.raw`[\p{L}\p{N}_-]+`;
+/** `group api(cloud)[API] in platform`, `service db(database)[Orders DB]`, `junction j1`. */
+const ARCH_DECLARATION = new RegExp(
+  String.raw`^(group|service|junction)\s+(${ARCH_ID})\s*(?:\(([^)]*)\))?\s*(?:\[([^\]]*)\])?\s*(?:\bin\s+(${ARCH_ID}))?$`,
+  'u',
+);
+/** `db:L -- R:server`, `api{group}:B --> T:gw`, `a:R -[calls]-> L:b`. */
+const ARCH_EDGE = new RegExp(
+  String.raw`^(${ARCH_ID})(\{group\})?\s*:\s*[LRTB]\s*(<)?-(?:-|\[([^\]]*)\]-)(>)?\s*[LRTB]\s*:\s*(${ARCH_ID})(\{group\})?$`,
+  'iu',
+);
+const ARCH_IGNORED = /^(?:title|accTitle|accDescr)\b/;
+const ARCH_DATABASE_ICONS = new Set(['database', 'disk']);
+
+/**
+ * `architecture-beta`: groups are boundaries, services elements (`database` and `disk`
+ * icons make a `database`), edges relations: left to right, or as the arrowheads point.
+ * Junctions are not elements: through one, each service an edge comes from is related to
+ * each service an edge goes to.
+ */
+function architecture(lines: readonly SourceLine[]) {
+  const model = new ModelBuilder();
+  const junctions = new Set<string>();
+  const parents = new Map<string, string>();
+  const edges: { from: string; to: string; label?: string; line: number }[] = [];
+
+  for (const { text, line } of lines) {
+    const trimmed = text.trim();
+    if (isBlankOrComment(trimmed) || ARCH_IGNORED.test(trimmed)) continue;
+
+    const declaration = ARCH_DECLARATION.exec(trimmed);
+    if (declaration?.[1] && declaration[2]) {
+      const [, keyword, id, icon, title, parent] = declaration;
+      if (parent) parents.set(id, parent);
+      if (keyword === 'junction') {
+        junctions.add(id);
+        continue;
+      }
+      const kind: ElementKind =
+        keyword === 'group'
+          ? 'boundary'
+          : ARCH_DATABASE_ICONS.has((icon ?? '').trim().toLowerCase())
+            ? 'database'
+            : 'element';
+      model.declare(id, { label: cleanLabel(title ?? '') || id, kind, parent, line });
+      continue;
+    }
+
+    const edge = ARCH_EDGE.exec(trimmed);
+    if (edge?.[1] && edge[6]) {
+      // `{group}` ends the edge at the group around the service.
+      const end = (id: string, group: string | undefined) => (group && parents.get(id)) || id;
+      const [left, right] = [end(edge[1], edge[2]), end(edge[6], edge[7])];
+      const label = cleanLabel(edge[4] ?? '') || undefined;
+      const backward = edge[3] !== undefined && edge[5] === undefined;
+      const [from, to] = backward ? [right, left] : [left, right];
+      edges.push({ from, to, ...(label && { label }), line });
+      // Arrowheads at both ends: a relation each way.
+      if (edge[3] && edge[5]) edges.push({ from: right, to: left, ...(label && { label }), line });
+      continue;
+    }
+    model.skip(line, trimmed);
+  }
+
+  // Junctions joined by edges form one crossing.
+  const crossing = new Map<string, string>();
+  const root = (id: string): string => {
+    const next = crossing.get(id);
+    return next === undefined || next === id ? id : root(next);
+  };
+  for (const id of junctions) crossing.set(id, id);
+  for (const { from, to } of edges) {
+    if (junctions.has(from) && junctions.has(to)) crossing.set(root(from), root(to));
+  }
+  const ends = new Map<string, { sources: Set<string>; targets: Set<string>; line: number }>();
+  for (const { from, to, label, line } of edges) {
+    if (junctions.has(from) && junctions.has(to)) continue;
+    if (!junctions.has(from) && !junctions.has(to)) {
+      model.relate(from, to, { label, line });
+      continue;
+    }
+    const [junction, other] = junctions.has(from) ? [from, to] : [to, from];
+    const entry = ends.get(root(junction)) ?? { sources: new Set(), targets: new Set(), line };
+    (other === to ? entry.targets : entry.sources).add(other);
+    ends.set(root(junction), entry);
+  }
+  for (const { sources, targets, line } of ends.values()) {
+    for (const from of sources) {
+      for (const to of targets) if (from !== to) model.relate(from, to, { line });
+    }
+  }
+  return model.build();
 }

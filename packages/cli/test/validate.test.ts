@@ -175,7 +175,7 @@ describe('validate', () => {
     const env = { GITHUB_WORKSPACE: cwd };
     expect(await main(['validate', '--strict', '-f', 'github'], io(env))).toBe(0);
     expect(out).toEqual([
-      '::notice file=docs/architecture/plan.mmd,line=1,title=archtrail model-unsupported::No model: Mermaid "gantt" diagrams are outside the supported syntax subset (flowchart, sequenceDiagram). The diagram still renders.',
+      '::notice file=docs/architecture/plan.mmd,line=1,title=archtrail model-unsupported::No model: Mermaid "gantt" diagrams are outside the supported syntax subset (flowchart, sequenceDiagram, architecture-beta). The diagram still renders.',
       '✓ 0 errors, 0 warnings, 1 note in 2 diagrams',
     ]);
   });

@@ -495,14 +495,15 @@ export function extractDrawioModel(code: string, firstLine = 1): ModelResult {
         });
       }
     } else if (edge.from || edge.to || edge.label !== '') {
-      // A loose line with no label is a drawing; one that starts at a shape is a relation
-      // with a missing end.
+      // A loose line with no label is a drawing. One with an end on a shape, or a label,
+      // may be a relation with a missing end, or an arrow to an icon: a note, not a warning.
       const name = (vertex: DrawioVertex | undefined, glued: string | undefined) =>
         vertex ? `"${vertex.cell.label}"` : glued ? '(shape without a label)' : '(no shape)';
       const label = edge.label === '' ? '' : `: ${edge.label}`;
       builder.skip(
         line,
         `arrow ${name(edge.from, edge.cell.source)} → ${name(edge.to, edge.cell.target)}${label}`,
+        { drawing: true },
       );
     }
   }

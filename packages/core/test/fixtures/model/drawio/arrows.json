@@ -47,7 +47,8 @@
     "skipped": [
       {
         "line": 35,
-        "text": "arrow \"Orders API\" → (no shape): publishes"
+        "text": "arrow \"Orders API\" → (no shape): publishes",
+        "drawing": true
       }
     ]
   }

@@ -70,6 +70,40 @@ describe('validateDiagrams', () => {
     expect(issues[0]?.message).toContain('also used by b.mmd');
   });
 
+  it('does not warn about titles taken from the file name, only about titles written', () => {
+    const issues = validateDiagrams([
+      diagram({ title: 'architecture', path: 'web/architecture.drawio' }),
+      diagram({ title: 'Architecture', path: 'api/architecture.drawio' }),
+      diagram({ title: 'overview (2)', path: 'api/overview.md' }),
+      diagram({ title: 'overview (2)', path: 'web/overview.md' }),
+      diagram({ title: 'Architecture', path: 'docs/system.mmd' }),
+    ]);
+    expect(issues.map((issue) => [issue.path, issue.rule])).toEqual([
+      ['docs/system.mmd', 'duplicate-title'],
+    ]);
+  });
+
+  it('notes, without warning, draw.io arrows with an end on no labelled shape', () => {
+    const cell = (attrs: string, geometry = '<mxGeometry as="geometry"/>') =>
+      `<mxCell ${attrs}>${geometry}</mxCell>`;
+    const code = [
+      '<mxfile><diagram name="P"><mxGraphModel><root>',
+      '<mxCell id="0"/><mxCell id="1" parent="0"/>',
+      cell(
+        'id="a" value="API" vertex="1" parent="1"',
+        '<mxGeometry x="0" y="0" width="80" height="40" as="geometry"/>',
+      ),
+      cell(
+        'id="e" edge="1" parent="1" source="a"',
+        '<mxGeometry as="geometry"><mxPoint x="400" y="400" as="targetPoint"/></mxGeometry>',
+      ),
+      '</root></mxGraphModel></diagram></mxfile>',
+    ].join('\n');
+    expect(rules(diagram({ format: 'drawio', path: 'a.drawio', code }))).toEqual([
+      'info:model-skipped',
+    ]);
+  });
+
   it('reports statements left out of the model, at their line', () => {
     const issues = validateDiagrams([
       diagram({ path: 'a.md', line: 10, code: 'flowchart LR\n  a --> b\n  a --> ???' }),
@@ -92,7 +126,7 @@ describe('validateDiagrams', () => {
         severity: 'info',
         rule: 'model-unsupported',
         message:
-          'No model: Mermaid "gantt" diagrams are outside the supported syntax subset (flowchart, sequenceDiagram). The diagram still renders.',
+          'No model: Mermaid "gantt" diagrams are outside the supported syntax subset (flowchart, sequenceDiagram, architecture-beta). The diagram still renders.',
       }),
     ]);
   });

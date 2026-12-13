@@ -1,0 +1,23 @@
+architecture-beta
+    title Storage
+    group platform(cloud)[Cloud Platform]
+    group api(cloud)[API] in platform
+
+    service db(database)[Orders DB] in api
+    service disk(disk)[Storage] in api
+    service server(server)[Server] in api
+    service gateway(internet)[Gateway]
+    service queue(logos:aws-sqs)[Events]
+
+    db:L -- R:server
+    disk:T -- B:server
+    server:T --> B:gateway
+    queue:L <-- R:server
+    server{group}:R -[publishes]-> L:queue
+
+    junction hub
+    junction hub2
+    gateway:B -- T:hub
+    hub:R -- L:hub2
+    hub2:B --> T:db
+    this is not a statement
