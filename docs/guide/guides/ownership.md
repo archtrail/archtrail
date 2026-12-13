@@ -56,7 +56,7 @@ metadata:
 
 ## Element names
 
-archtrail knows an element by its name: "Payment Service" in a Mermaid flowchart and in a PlantUML sequence diagram are the same element (see [how diagrams link up](writing-diagrams.md#how-diagrams-link-up)). `validate` warns when two diagrams use names that look like a typo of each other (`similar-elements`). To settle a warning, fix the name, or say what the names mean under `elements:` in any `architecture.yml`:
+archtrail knows an element by its name: "Payment Service" in a Mermaid flowchart and in a PlantUML sequence diagram are the same element (see [how diagrams link up](writing-diagrams.md#how-diagrams-link-up)). `validate` warns when two diagrams use names that look like a typo of each other (`similar-elements`). A one-word name and its plural ("Plugin" and "Plugins") are not reported: they usually name a thing and a group of them. To settle a warning, fix the name, or say what the names mean under `elements:` in any `architecture.yml`:
 
 ```yaml
 elements:

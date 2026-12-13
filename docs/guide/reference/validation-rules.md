@@ -7,26 +7,26 @@ order: 32
 
 `archtrail validate` reports each issue with its rule, its severity and the line it is about. Errors fail the command; warnings fail it with `--strict`; notes (`info`) never fail, not even with `--strict`.
 
-| Rule                   | Severity | Finds                                                                                                                                |
-| ---------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------ |
-| `metadata`             | error    | An invalid `architecture.yml` or front matter, see [ownership](../guides/ownership.md)                                               |
-| `backstage`            | warning  | A `catalog-info.yaml` that cannot be read, or whose entity has no name, see [Backstage](../guides/ownership.md#backstage)            |
-| `missing-metadata`     | error    | A diagram without a field listed in `metadata.required`                                                                              |
-| `empty`                | error    | A diagram with no content, or only front matter and comments                                                                         |
-| `plantuml-markers`     | error    | `@startuml` without `@enduml`, or mismatched markers                                                                                 |
-| `plantuml-markers`     | warning  | No `@startuml`/`@enduml` at all (some renderers need them)                                                                           |
-| `plantuml-file-access` | error    | An `!include` or other file or URL access that is not allowed, see [includes](../guides/rendering.md#includes)                       |
-| `plantuml-render`      | error    | A PlantUML syntax error. Only with a renderer configured                                                                             |
-| `mermaid-render`       | error    | A Mermaid syntax error. Only with Kroki or a jar (headless browser)                                                                  |
-| `mermaid-type`         | warning  | A first line that is not a known Mermaid diagram type, often a typo                                                                  |
-| `duplicate-title`      | warning  | Two diagrams with the same title, which makes search results ambiguous                                                               |
-| `similar-elements`     | warning  | Element names in different diagrams that look like a typo of each other, see [element names](../guides/ownership.md#element-names)   |
-| `model-skipped`        | warning  | A line in a diagram that archtrail could not read as elements or relations, see [supported syntax](supported-syntax.md)              |
-| `elements`             | error    | Contradicting `elements:` entries, such as a name that is a synonym of two others                                                    |
-| `unused-elements`      | warning  | An `elements:` entry that no diagram uses                                                                                            |
-| `decision`             | warning  | A decision record whose front matter cannot be read, or lists a diagram that does not exist, see [decisions](../guides/decisions.md) |
-| `page`                 | warning  | A Docs page whose front matter cannot be read, or that shows an image that is missing or outside the pages directory                 |
-| `model-unsupported`    | info     | A diagram type outside the supported syntax, such as a Gantt chart: it renders, but has no elements or relations                     |
+| Rule                   | Severity | Finds                                                                                                                                                                                    |
+| ---------------------- | -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `metadata`             | error    | An invalid `architecture.yml` or front matter, see [ownership](../guides/ownership.md)                                                                                                   |
+| `backstage`            | warning  | A `catalog-info.yaml` that cannot be read, or whose entity has no name, see [Backstage](../guides/ownership.md#backstage)                                                                |
+| `missing-metadata`     | error    | A diagram without a field listed in `metadata.required`                                                                                                                                  |
+| `empty`                | error    | A diagram with no content, or only front matter and comments                                                                                                                             |
+| `plantuml-markers`     | error    | `@startuml` without `@enduml`, or mismatched markers                                                                                                                                     |
+| `plantuml-markers`     | warning  | No `@startuml`/`@enduml` at all (some renderers need them)                                                                                                                               |
+| `plantuml-file-access` | error    | An `!include` or other file or URL access that is not allowed, see [includes](../guides/rendering.md#includes)                                                                           |
+| `plantuml-render`      | error    | A PlantUML syntax error. Only with a renderer configured                                                                                                                                 |
+| `mermaid-render`       | error    | A Mermaid syntax error. Only with Kroki or a jar (headless browser)                                                                                                                      |
+| `mermaid-type`         | warning  | A first line that is not a known Mermaid diagram type, often a typo                                                                                                                      |
+| `duplicate-title`      | warning  | A title written in a diagram that another diagram also has, which makes search results ambiguous. Titles taken from the file name are not reported                                       |
+| `similar-elements`     | warning  | Element names in different diagrams that look like a typo of each other, see [element names](../guides/ownership.md#element-names)                                                       |
+| `model-skipped`        | warning  | A line in a diagram that archtrail could not read as elements or relations, see [supported syntax](supported-syntax.md). For a draw.io arrow with an end on no labelled shape, an `info` |
+| `elements`             | error    | Contradicting `elements:` entries, such as a name that is a synonym of two others                                                                                                        |
+| `unused-elements`      | warning  | An `elements:` entry that no diagram uses                                                                                                                                                |
+| `decision`             | warning  | A decision record whose front matter cannot be read, or lists a diagram that does not exist, see [decisions](../guides/decisions.md)                                                     |
+| `page`                 | warning  | A Docs page whose front matter cannot be read, or that shows an image that is missing or outside the pages directory                                                                     |
+| `model-unsupported`    | info     | A diagram type outside the supported syntax, such as a Gantt chart: it renders, but has no elements or relations                                                                         |
 
 ## Where issues point
 

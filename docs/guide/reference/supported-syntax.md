@@ -11,7 +11,7 @@ This page is the specification of that subset. Every rule links to a fixture: a 
 
 - [What the model contains](#what-the-model-contains)
 - [Identity: how diagrams link up](#identity-how-diagrams-link-up)
-- [Mermaid](#mermaid): [flowchart](#flowchart), [sequence diagram](#sequence-diagram)
+- [Mermaid](#mermaid): [flowchart](#flowchart), [sequence diagram](#sequence-diagram), [architecture diagram](#architecture-diagram)
 - [PlantUML](#plantuml): [component and deployment](#component-and-deployment), [sequence](#sequence), [C4-PlantUML](#c4-plantuml)
 - [draw.io](#drawio): [files](#files), [shapes](#shapes), [arrows](#arrows), [containers](#containers)
 - [Structurizr DSL](#structurizr-dsl): [views](#views), [elements](#elements), [relationships](#relationships)
@@ -47,7 +47,7 @@ Consequences worth knowing:
 
 ## Mermaid
 
-The diagram type is the first line after optional frontmatter (`---` … `---`), `%%` comments and `%%{ … }%%` directives, which may span several lines (`%%{init: {'theme': 'dark',` … `}}%%`). `flowchart`, `graph` and `flowchart-elk` are flowcharts; `sequenceDiagram` is a sequence diagram. Every other type is outside the subset, and so is a diagram with no type at all.
+The diagram type is the first line after optional frontmatter (`---` … `---`), `%%` comments and `%%{ … }%%` directives, which may span several lines (`%%{init: {'theme': 'dark',` … `}}%%`). `flowchart`, `graph` and `flowchart-elk` are flowcharts; `sequenceDiagram` is a sequence diagram; `architecture-beta` is an architecture diagram. Every other type is outside the subset, and so is a diagram with no type at all.
 
 Fixtures: [unsupported-gantt](https://github.com/archtrail/archtrail/blob/main/packages/core/test/fixtures/model/mermaid/unsupported-gantt.mmd), [unsupported-empty](https://github.com/archtrail/archtrail/blob/main/packages/core/test/fixtures/model/mermaid/unsupported-empty.mmd), [directive-multiline](https://github.com/archtrail/archtrail/blob/main/packages/core/test/fixtures/model/mermaid/directive-multiline.mmd).
 
@@ -107,6 +107,16 @@ Fixture: [sequence-messages](https://github.com/archtrail/archtrail/blob/main/pa
 **Blocks.** Messages inside `loop`, `alt`/`else`, `opt`, `par`/`and`, `critical`/`option`, `break`, `rect` and `box` are read as if the block were not there. Notes, `title`, `autonumber`, `activate`, `deactivate` and `destroy` are ignored. Any other line that is not a participant or a message is reported as skipped.
 
 Fixture: [sequence-blocks](https://github.com/archtrail/archtrail/blob/main/packages/core/test/fixtures/model/mermaid/sequence-blocks.mmd).
+
+### Architecture diagram
+
+**Groups and services.** `group id(icon)[Title]` is a `boundary`; `service id(icon)[Title]` is an element, labelled with its title, else its id. The icons `database` and `disk` make it a `database`; other icons, including `logos:` icons, leave an `element`. `in group` puts a group or a service inside another group.
+
+**Edges.** Every edge is a relation: `a:R -- L:b` and `a:R --> L:b` go from `a` to `b`, `a:R <-- L:b` from `b` to `a`, and `a:R <--> L:b` both ways. A label written as `-[label]-` is the relation's label. `a{group}:R -- L:b` starts the edge at the group around `a`.
+
+**Junctions.** A `junction` is not an element. Through junctions joined by edges, each service an edge comes from is related to each service an edge goes to, in the direction written. `title`, `accTitle` and `accDescr` are ignored; any other line is reported as skipped.
+
+Fixture: [architecture](https://github.com/archtrail/archtrail/blob/main/packages/core/test/fixtures/model/mermaid/architecture.mmd).
 
 ## PlantUML
 
@@ -235,7 +245,7 @@ Fixture: [shapes](https://github.com/archtrail/archtrail/blob/main/packages/core
 
 An arrow between two labelled shapes is a relation, labelled with the arrow's text (its own label, or the labels placed on it). An arrow end is on a shape when the arrow is connected to it in draw.io, or, for an arrow drawn loose, when its end lies on or within 8 px of the shape (the smallest one, when several). An end connected to a shape without a label, such as an icon, belongs to the labelled shape around it.
 
-An arrow with one end on a shape and the other on none, or with a label but on no shape at all, is reported as skipped: archtrail cannot tell what it connects. Connect it in draw.io, or label the shape it points to. A loose line without a label is a drawing and is not reported, and so is an arrow from a shape back to itself.
+An arrow with one end on a shape and the other on none, or with a label but on no shape at all, is left out of the model and noted (an `info`, not a warning): it may be a relation archtrail cannot finish, or an arrow to an icon. To make it a relation, connect it in draw.io, or label the shape it points to. A loose line without a label is a drawing and is not reported, and so is an arrow from a shape back to itself.
 
 Fixture: [arrows](https://github.com/archtrail/archtrail/blob/main/packages/core/test/fixtures/model/drawio/arrows.drawio).
 
@@ -261,7 +271,7 @@ Each view is a diagram:
 | `component <container>`              | the container's components, framed by the container, and what they connect to: containers of the same system, else people and software systems |
 | `dynamic <system or container or *>` | the steps written in the view (`a -> b "Does"`), numbered in order                                                                             |
 
-A relationship between elements a view does not show is drawn between their nearest shown parents, as Structurizr does: in a container view, a component's call to another system becomes its container's. `include <id>` adds an element, `exclude <id>` removes one, `autoLayout lr` lays the view out left to right, `title` sets its title. Without a title, a view is titled like in Structurizr: `[Container] Online Shop`.
+A relationship between elements a view does not show is drawn between their nearest shown parents, as Structurizr does: in a container view, a component's call to another system becomes its container's. `include <id>` adds an element, `exclude <id>` removes one, `autoLayout lr` lays the view out left to right, `title` sets its title. Without a title, a view is titled like in Structurizr: `[Container] Online Shop`. When two untitled views of one file would get the same title (two dynamic views of a system), each adds its key, or its position when it has none: `[Dynamic] Online Shop (SignIn)`.
 
 The first view keeps the file's id (`arch/shop.dsl` → `arch-shop-dsl`); the others add their key (`arch-shop-dsl-containers`), or their position when they have none. A workspace without views is one diagram, the system landscape. `deployment`, `filtered`, `custom` and `image` views are not drawn.
 

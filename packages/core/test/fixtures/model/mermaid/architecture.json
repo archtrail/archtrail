@@ -1,0 +1,99 @@
+{
+  "supported": true,
+  "model": {
+    "elements": [
+      {
+        "key": "cloud-platform",
+        "label": "Cloud Platform",
+        "alias": "platform",
+        "kind": "boundary",
+        "line": 3
+      },
+      {
+        "key": "api",
+        "label": "API",
+        "alias": "api",
+        "kind": "boundary",
+        "line": 4,
+        "parent": "cloud-platform"
+      },
+      {
+        "key": "orders-db",
+        "label": "Orders DB",
+        "alias": "db",
+        "kind": "database",
+        "line": 6,
+        "parent": "api"
+      },
+      {
+        "key": "storage",
+        "label": "Storage",
+        "alias": "disk",
+        "kind": "database",
+        "line": 7,
+        "parent": "api"
+      },
+      {
+        "key": "server",
+        "label": "Server",
+        "alias": "server",
+        "kind": "element",
+        "line": 8,
+        "parent": "api"
+      },
+      {
+        "key": "gateway",
+        "label": "Gateway",
+        "alias": "gateway",
+        "kind": "element",
+        "line": 9
+      },
+      {
+        "key": "events",
+        "label": "Events",
+        "alias": "queue",
+        "kind": "element",
+        "line": 10
+      }
+    ],
+    "relations": [
+      {
+        "from": "orders-db",
+        "to": "server",
+        "line": 12
+      },
+      {
+        "from": "storage",
+        "to": "server",
+        "line": 13
+      },
+      {
+        "from": "server",
+        "to": "gateway",
+        "line": 14
+      },
+      {
+        "from": "server",
+        "to": "events",
+        "line": 15
+      },
+      {
+        "from": "api",
+        "to": "events",
+        "label": "publishes",
+        "line": 16
+      },
+      {
+        "from": "gateway",
+        "to": "orders-db",
+        "line": 20
+      }
+    ],
+    "skipped": [
+      {
+        "line": 23,
+        "text": "this is not a statement"
+      }
+    ]
+  }
+}

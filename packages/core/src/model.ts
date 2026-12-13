@@ -64,6 +64,11 @@ export interface ModelRelation {
 export interface SkippedStatement {
   line: number;
   text: string;
+  /**
+   * The statement may be drawing only, such as a draw.io arrow with an end on no labelled
+   * shape: worth a note, not a warning.
+   */
+  drawing?: boolean;
 }
 
 /** Elements and relations extracted from one diagram. */
@@ -138,8 +143,8 @@ export class ModelBuilder {
     this.relations.push({ from, to, ...details });
   }
 
-  skip(line: number, text: string): void {
-    this.skipped.push({ line, text: text.trim() });
+  skip(line: number, text: string, options: { drawing?: boolean } = {}): void {
+    this.skipped.push({ line, text: text.trim(), ...(options.drawing && { drawing: true }) });
   }
 
   build(): DiagramModel {

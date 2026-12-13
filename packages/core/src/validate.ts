@@ -3,6 +3,7 @@ import { extractModel } from './extract.js';
 import { checkElementNames, type ElementIdentity, EMPTY_IDENTITY } from './identity.js';
 import { blankDirectives } from './mermaid-model.js';
 import type { DiagramModel } from './model.js';
+import { extensionOf } from './parse.js';
 import { describeFileAccess, plantUmlFileAccess } from './plantuml-includes.js';
 import { parseStructurizr, StructurizrSyntaxError } from './structurizr.js';
 import type { DiagramMetadata, DiagramSource } from './types.js';
@@ -150,18 +151,20 @@ export function validateDiagrams(
     const result = extractModel(diagram);
     if (result.supported) {
       models.push({ diagram, model: result.model });
-      for (const { line, text } of result.model.skipped) {
+      for (const { line, text, drawing } of result.model.skipped) {
         // The views of one Structurizr workspace share its model: say it once.
         const seen = `${diagram.path}:${line}`;
         if (skippedSeen.has(seen)) continue;
         skippedSeen.add(seen);
         issues.push({
-          severity: 'warning',
+          severity: drawing ? 'info' : 'warning',
           rule: 'model-skipped',
           id: diagram.id,
           path: diagram.path,
           line,
-          message: `Not part of the model: "${text}". The diagram still renders, but archtrail does not know which elements or relations this line adds. Supported syntax: ${SUPPORTED_SYNTAX_URL}`,
+          message: drawing
+            ? `Not part of the model: "${text}". If it is a relation, connect both ends to labelled shapes. Supported syntax: ${SUPPORTED_SYNTAX_URL}`
+            : `Not part of the model: "${text}". The diagram still renders, but archtrail does not know which elements or relations this line adds. Supported syntax: ${SUPPORTED_SYNTAX_URL}`,
         });
       }
     } else if (issues.length === before) {
@@ -287,7 +290,9 @@ function duplicateTitles(diagrams: readonly DiagramSource[]): ValidationIssue[] 
   const issues: ValidationIssue[] = [];
   for (const group of byTitle.values()) {
     if (group.length < 2) continue;
-    for (const diagram of group) {
+    // A title taken from the file name (`architecture.drawio` in two folders) was never
+    // written by the author: only titles they wrote are worth a warning.
+    for (const diagram of group.filter((diagram) => !titledByFileName(diagram))) {
       const others = group.filter((other) => other !== diagram).map((other) => other.path);
       issues.push({
         severity: 'warning',
@@ -298,4 +303,17 @@ function duplicateTitles(diagrams: readonly DiagramSource[]): ValidationIssue[] 
     }
   }
   return issues;
+}
+
+/** Whether the title is the file name, as a diagram without a title of its own gets: `api` or `api (2)`. */
+function titledByFileName(diagram: DiagramSource): boolean {
+  const name = diagram.path.slice(diagram.path.lastIndexOf('/') + 1);
+  const base = name
+    .slice(0, name.length - extensionOf(name).length)
+    .trim()
+    .toLowerCase();
+  const title = diagram.title.trim().toLowerCase();
+  return (
+    title === base || (title.startsWith(`${base} (`) && /^ \(\d+\)$/.test(title.slice(base.length)))
+  );
 }
