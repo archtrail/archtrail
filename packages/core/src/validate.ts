@@ -298,9 +298,10 @@ function duplicateTitles(diagrams: readonly DiagramSource[]): ValidationIssue[] 
   const issues: ValidationIssue[] = [];
   for (const group of byTitle.values()) {
     if (group.length < 2) continue;
-    // A title taken from the file name (`architecture.drawio` in two folders) was never
-    // written by the author: only titles they wrote are worth a warning.
-    for (const diagram of group.filter((diagram) => !titledByFileName(diagram))) {
+    // A title taken from the file name (`architecture.drawio` in two folders), or
+    // Structurizr's default for a view, was never written by the author: only titles they
+    // wrote are worth a warning.
+    for (const diagram of group.filter((diagram) => !defaultTitle(diagram))) {
       const others = group.filter((other) => other !== diagram).map((other) => other.path);
       issues.push({
         severity: 'warning',
@@ -313,8 +314,17 @@ function duplicateTitles(diagrams: readonly DiagramSource[]): ValidationIssue[] 
   return issues;
 }
 
-/** Whether the title is the file name, as a diagram without a title of its own gets: `api` or `api (2)`. */
-function titledByFileName(diagram: DiagramSource): boolean {
+/**
+ * Whether the title is one archtrail gave: the file name, as a diagram without a title of
+ * its own gets (`api`, `api (2)`), or Structurizr's for an untitled view (`[Container] Shop`).
+ */
+function defaultTitle(diagram: DiagramSource): boolean {
+  if (
+    diagram.format === 'structurizr' &&
+    /^\[(?:System Landscape|System Context|Container|Component|Dynamic)\]/.test(diagram.title)
+  ) {
+    return true;
+  }
   const name = diagram.path.slice(diagram.path.lastIndexOf('/') + 1);
   const base = name
     .slice(0, name.length - extensionOf(name).length)

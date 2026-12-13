@@ -29,6 +29,7 @@ import {
   splitFrontmatter,
 } from './metadata.js';
 import { extensionOf, isDiagramFile, parseDiagramFile } from './parse.js';
+import { structurizrViews } from './structurizr.js';
 import {
   BACKSTAGE_FILES,
   backstageDefaults,
@@ -388,12 +389,13 @@ const INCLUDE_SYNTAX: Readonly<Record<string, IncludeSyntax>> = {
   '.plantuml': 'plantuml',
   '.pu': 'plantuml',
   '.dsl': 'structurizr',
+  '.d2': 'd2',
 };
-const HAS_INCLUDE = /^\s*!include/im;
+const HAS_INCLUDE = /^\s*(?:!include|workspace\s+extends)\b|\.\.\.@|:\s*@/im;
 
 /**
  * Parses a diagram file with its `!include`s written out (see {@link expandIncludes}):
- * a whole PlantUML or Structurizr file, or each PlantUML block of a Markdown file.
+ * a whole PlantUML, Structurizr or D2 file, or each PlantUML block of a Markdown file.
  */
 async function parseWithIncludes(
   file: string,
@@ -415,9 +417,9 @@ async function parseWithIncludes(
     const expanded = await expandIncludes(file, content, syntax, files);
     problems.push(...expanded.problems);
     if (syntax === 'plantuml') for (const path of expanded.included) plantumlIncludes.add(path);
-    const diagrams = parseDiagramFile(file, expanded.text).map((diagram) =>
-      placed(diagram, expanded.origins, diagram.line ?? 1),
-    );
+    let diagrams = parseDiagramFile(file, expanded.text);
+    if (syntax === 'structurizr') diagrams = ownViews(diagrams, expanded.text, expanded.origins);
+    diagrams = diagrams.map((diagram) => placed(diagram, expanded.origins, diagram.line ?? 1));
     return { diagrams, plantumlIncludes, problems };
   }
 
@@ -444,6 +446,26 @@ async function parseWithIncludes(
     diagrams.push(placed({ ...diagram, code: expanded.text, line: 1 }, origins, 1));
   }
   return { diagrams, plantumlIncludes, problems };
+}
+
+/**
+ * The views of a workspace that extends another, without those of the base: they are
+ * the base file's diagrams already. All of them when the workspace adds no view.
+ */
+function ownViews(
+  diagrams: DiagramSource[],
+  text: string,
+  origins: readonly LineOrigin[],
+): DiagramSource[] {
+  let views: ReturnType<typeof structurizrViews>;
+  try {
+    views = structurizrViews(text);
+  } catch {
+    return diagrams;
+  }
+  if (views.length !== diagrams.length) return diagrams;
+  const own = diagrams.filter((_, i) => !origins[(views[i]?.start ?? 1) - 1]?.base);
+  return own.length > 0 ? own : diagrams;
 }
 
 /**

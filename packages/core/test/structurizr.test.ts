@@ -94,6 +94,40 @@ describe('Structurizr files', () => {
     ]);
   });
 
+  it('read relationships with an archetype, `a --https-> b`, as relationships', () => {
+    const code =
+      'workspace {\n  model {\n    u = person "User"\n    s = softwareSystem "Shop"\n    u --https-> s "Buys"\n  }\n}';
+    const model = modelOf({ format: 'structurizr', code });
+    expect(model.relations.map((r) => [r.from, r.to, r.label])).toEqual([['user', 'shop', 'Buys']]);
+    expect(model.skipped).toEqual([]);
+  });
+
+  it('leave out relationships a view excludes with `exclude "a -> b"`', () => {
+    const code = [
+      'workspace {',
+      '  model {',
+      '    u = person "User"',
+      '    s = softwareSystem "Shop"',
+      '    p = softwareSystem "PSP"',
+      '    u -> s "Buys"',
+      '    s -> p "Pays"',
+      '    u -> p "Checks"',
+      '  }',
+      '  views {',
+      '    systemLandscape {',
+      '      include *',
+      '      exclude "u -> p"',
+      '      exclude s->*',
+      '    }',
+      '  }',
+      '}',
+    ].join('\n');
+    const [view] = parseDiagramFile('a.dsl', code);
+    const model = modelOf(view as { format: 'structurizr'; code: string });
+    expect(model.relations.map((r) => `${r.from} -> ${r.to}`)).toEqual(['user -> shop']);
+    expect(model.skipped).toEqual([]);
+  });
+
   it('take a view title when the view has one', () => {
     const code =
       'workspace {\n  model {\n    s = softwareSystem "S"\n  }\n  views {\n    systemContext s {\n      include *\n      title "The big picture"\n    }\n  }\n}';

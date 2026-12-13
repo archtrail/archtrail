@@ -33,28 +33,41 @@ export interface LineOrigin {
   line: number;
   /** For a line of an included file: the line of the file's own `!include` that pulls it in. */
   via?: number;
+  /** The line comes from the workspace this one extends (`workspace extends`). */
+  base?: true;
 }
 
-export type IncludeSyntax = 'plantuml' | 'structurizr';
+export type IncludeSyntax = 'plantuml' | 'structurizr' | 'd2';
 
-/** `!include`, `!include_once` and `!include_many` (PlantUML); `!include` (Structurizr). */
+/**
+ * `!include`, `!include_once` and `!include_many` (PlantUML); `!include` (Structurizr);
+ * `...@file` (D2, a spread import).
+ */
 const DIRECTIVE: Readonly<Record<IncludeSyntax, RegExp>> = {
   plantuml: /^\s*!include(_once|_many)?\s+(.+?)\s*$/i,
   structurizr: /^\s*!include\s+(.+?)\s*$/i,
+  d2: /^\s*\.\.\.@(\S+?)\s*;?\s*$/,
 };
+/** `workspace extends base.dsl {` */
+const EXTENDS = /^\s*workspace\s+extends\s+(.+?)\s*\{\s*$/i;
+/** D2 `x: @file`: the file is the board of `x`. */
+const D2_BOARD_IMPORT = /^(\s*)([^:]+?)\s*:\s*@(\S+?)\s*;?\s*$/;
 
 /** How deep includes may nest, so a chain that never ends is reported, not followed. */
 const MAX_DEPTH = 20;
 
 /**
- * Writes out the relative `!include`s of a PlantUML or Structurizr file in place, so the
- * diagram reads, renders (also through Kroki, which cannot read local files) and diffs as
- * one text. Includes nest. Left as written: the standard library (`<C4/C4_Container>`),
+ * Writes out the relative `!include`s of a PlantUML or Structurizr file, and the imports
+ * of a D2 file, in place, so the diagram reads, renders (also through Kroki, which cannot
+ * read local files) and diffs as one text. Includes nest. Left as written: the standard library (`<C4/C4_Container>`),
  * URLs, absolute paths, paths that climb out of the scanned root, targets built from
  * variables or `!define` macros, and PlantUML's `file!2` and `!includesub`. In a PlantUML file the included
  * file's `@startuml` and `@enduml` lines are dropped, as PlantUML does; a file is included
  * once unless `!include_many` asks again. A Structurizr `!include` of a directory writes
- * out every file in it, in path order.
+ * out every file in it, in path order. `workspace extends base.dsl {` writes out the base
+ * workspace without its closing brace, so what follows adds to it. In D2, `...@file` writes
+ * out `file.d2`, and `x: @file` writes it out as the block of `x`; a partial import
+ * (`@file.x`) is left as written.
  *
  * A target that does not exist, or that includes itself, is reported and its line left
  * blank.
@@ -77,12 +90,15 @@ export async function expandIncludes(
     content: string,
     stack: readonly string[],
     via: number | undefined,
+    base = false,
   ): Promise<void> => {
     const own = file === path;
     const lines = content.replace(/\r\n?/g, '\n').split('\n');
     for (const [index, line] of lines.entries()) {
       const at = index + 1;
-      const origin: LineOrigin = own ? { line: at } : { path: file, line: at, via: via ?? at };
+      const origin: LineOrigin = own
+        ? { line: at }
+        : { path: file, line: at, via: via ?? at, ...(base && { base: true as const }) };
       const push = (text: string) => {
         out.push(text);
         origins.push(origin);
@@ -91,19 +107,85 @@ export async function expandIncludes(
       const macro = syntax === 'plantuml' ? /^\s*!define\s+([A-Za-z_]\w*)/.exec(line) : null;
       if (macro?.[1]) macros.add(macro[1]);
 
+      const nextVia = own ? at : via;
+      const report = (message: string) => {
+        problems.push({ path: file, line: at, message });
+        push('');
+      };
+
+      const extend = syntax === 'structurizr' ? EXTENDS.exec(line) : null;
+      if (extend?.[1]) {
+        const candidates = localTargets(file, extend[1], syntax);
+        const loop = candidates?.find((c) => stack.includes(c) || c === path);
+        const found = candidates && !loop ? await readFirst(files, candidates) : undefined;
+        // Without its base (a URL, a file that is not there) the workspace cannot be read:
+        // the line stays, and reading it says so once, instead of every missing element.
+        if (!candidates || (!loop && !found)) {
+          push(line);
+        } else if (loop) {
+          problems.push({
+            path: file,
+            line: at,
+            message: `workspace extends "${loop}" extends itself, through ${[...stack, loop].join(' → ')}.`,
+          });
+          push('workspace {');
+        } else if (found) {
+          included.add(found.path);
+          const start = out.length;
+          await expand(found.path, found.content, [...stack, found.path], nextVia, true);
+          // The base's closing brace: the rest of this file adds to the base workspace.
+          for (let i = out.length - 1; i >= start; i--) {
+            if (out[i]?.trim() === '}') {
+              out.splice(i, 1);
+              origins.splice(i, 1);
+              break;
+            }
+          }
+        }
+        continue;
+      }
+
+      const board =
+        syntax === 'd2' && !line.trim().startsWith('...') ? D2_BOARD_IMPORT.exec(line) : null;
+      if (board?.[2] && board[3]) {
+        const found = await d2Import(file, board[3], files);
+        if (found === undefined) {
+          push(line);
+        } else if (found === 'missing') {
+          report(`@${board[3]}: no such file.`);
+        } else if (stack.includes(found.path) || found.path === path) {
+          report(`@${board[3]} imports itself, through ${[...stack, found.path].join(' → ')}.`);
+        } else {
+          included.add(found.path);
+          push(`${board[1]}${board[2]}: {`);
+          await expand(found.path, found.content, [...stack, found.path], nextVia, base);
+          push(`${board[1]}}`);
+        }
+        continue;
+      }
+
       const directive = DIRECTIVE[syntax].exec(line);
       const raw = directive?.at(-1) ?? '';
+      if (syntax === 'd2' && directive) {
+        const found = await d2Import(file, raw, files);
+        if (found === undefined) {
+          push(line);
+        } else if (found === 'missing') {
+          report(`...@${raw}: no such file.`);
+        } else if (stack.includes(found.path) || found.path === path) {
+          report(`...@${raw} imports itself, through ${[...stack, found.path].join(' → ')}.`);
+        } else {
+          included.add(found.path);
+          await expand(found.path, found.content, [...stack, found.path], nextVia, base);
+        }
+        continue;
+      }
       const candidates =
         directive && !macros.has(firstSegment(raw)) ? localTargets(file, raw, syntax) : undefined;
       if (!directive || candidates === undefined) {
         push(line);
         continue;
       }
-      const report = (message: string) => {
-        problems.push({ path: file, line: at, message });
-        push('');
-      };
-      const nextVia = own ? at : via;
       if (stack.length >= MAX_DEPTH) {
         report(`Includes nest more than ${MAX_DEPTH} deep at "${candidates[0]}".`);
         continue;
@@ -141,13 +223,46 @@ export async function expandIncludes(
           next === target && content !== undefined ? content : await files.read(next);
         if (nextContent === undefined) continue;
         included.add(next);
-        await expand(next, nextContent, [...stack, next], nextVia);
+        await expand(next, nextContent, [...stack, next], nextVia, base);
       }
     }
   };
 
   await expand(path, text, [path], undefined);
   return { text: out.join('\n'), origins, included, problems };
+}
+
+/** The first of `candidates` that exists, with its text. */
+async function readFirst(
+  files: IncludeFiles,
+  candidates: readonly string[],
+): Promise<{ path: string; content: string } | undefined> {
+  for (const candidate of candidates) {
+    const content = await files.read(candidate);
+    if (content !== undefined) return { path: candidate, content };
+  }
+  return undefined;
+}
+
+/**
+ * The file a D2 import reads: `@x` and `@x.d2` read `x.d2` next to `file`. `undefined`
+ * when archtrail leaves the import as written (a URL, a path out of the root, a partial
+ * import such as `@x.shape` whose file does not exist); `'missing'` when there is no file.
+ */
+async function d2Import(
+  file: string,
+  raw: string,
+  files: IncludeFiles,
+): Promise<{ path: string; content: string } | 'missing' | undefined> {
+  const target = raw.replace(/^["']|["']$/g, '');
+  const named = target.toLowerCase().endsWith('.d2') ? target : `${target}.d2`;
+  const candidates = localTargets(file, named, 'd2');
+  if (!candidates) return undefined;
+  const found = await readFirst(files, candidates);
+  if (found) return found;
+  // `@x.y` may be object `y` of file `x`: not followed.
+  const name = target.slice(target.lastIndexOf('/') + 1);
+  return name.includes('.') && !target.toLowerCase().endsWith('.d2') ? undefined : 'missing';
 }
 
 /** `ICONS` in `ICONS/x.puml` and `"ICONS/x.puml"`. */

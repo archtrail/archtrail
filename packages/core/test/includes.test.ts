@@ -105,6 +105,68 @@ describe('expandIncludes', () => {
   });
 });
 
+describe('workspace extends', () => {
+  it('writes out the base workspace without its closing brace, so the file adds to it', async () => {
+    const files = memory({
+      'ws/base.dsl': 'workspace "Shop" {\n  model {\n    s = softwareSystem "Shop"\n  }\n}',
+    });
+    const code = 'workspace extends base.dsl {\n  model {\n    u = person "User"\n  }\n}';
+    const expanded = await expandIncludes('ws/ext.dsl', code, 'structurizr', files);
+    expect(expanded.text).toBe(
+      'workspace "Shop" {\n  model {\n    s = softwareSystem "Shop"\n  }\n  model {\n    u = person "User"\n  }\n}',
+    );
+    expect(expanded.origins[0]).toEqual({ path: 'ws/base.dsl', line: 1, via: 1, base: true });
+  });
+
+  it('leaves a missing base as written, and reports a base that extends itself', async () => {
+    const missing = await expandIncludes(
+      'a.dsl',
+      'workspace extends nope.dsl {\n}',
+      'structurizr',
+      memory({}),
+    );
+    // Left as written: reading the workspace reports it once.
+    expect(missing.text).toBe('workspace extends nope.dsl {\n}');
+    expect(missing.problems).toEqual([]);
+    const loop = await expandIncludes(
+      'a.dsl',
+      'workspace extends b.dsl {\n}',
+      'structurizr',
+      memory({ 'b.dsl': 'workspace extends a.dsl {\n}' }),
+    );
+    expect(loop.problems.map((p) => p.message)).toEqual([
+      'workspace extends "a.dsl" extends itself, through a.dsl → b.dsl → a.dsl.',
+    ]);
+  });
+
+  it('leaves a URL base as written', async () => {
+    const code = 'workspace extends https://example.com/base.dsl {\n}';
+    expect((await expandIncludes('a.dsl', code, 'structurizr', memory({}))).text).toBe(code);
+  });
+});
+
+describe('D2 imports', () => {
+  const files = memory({
+    'arch/shared/db.d2': 'db: Orders DB {shape: cylinder}',
+    'arch/people.d2': 'user: User {shape: person}',
+  });
+
+  it('writes out spread imports, and board imports as the block of their key', async () => {
+    const code = '...@people\nstore: Store {\n  data: @shared/db.d2\n}\nuser -> store';
+    const expanded = await expandIncludes('arch/a.d2', code, 'd2', files);
+    expect(expanded.text).toBe(
+      'user: User {shape: person}\nstore: Store {\n  data: {\ndb: Orders DB {shape: cylinder}\n  }\n}\nuser -> store',
+    );
+    expect(expanded.problems).toEqual([]);
+  });
+
+  it('leaves partial imports as written, and reports files that do not exist', async () => {
+    const expanded = await expandIncludes('arch/a.d2', 'x: @people.user\n...@nope', 'd2', files);
+    expect(expanded.text).toBe('x: @people.user\n');
+    expect(expanded.problems.map((p) => p.message)).toEqual(['...@nope: no such file.']);
+  });
+});
+
 let root: string;
 
 async function write(relPath: string, content: string): Promise<void> {
@@ -198,6 +260,72 @@ describe('discovery with includes', () => {
         .filter((issue) => issue.rule === 'plantuml-file-access')
         .map((issue) => [issue.path, issue.line]),
     ).toEqual([['shared.puml', 2]]);
+  });
+
+  it('reads a Structurizr workspace that extends another, with its own views only', async () => {
+    await write(
+      'ws/base.dsl',
+      'workspace "Shop" {\n  model {\n    shop = softwareSystem "Shop"\n  }\n  views {\n    systemContext shop "Base" {\n      include *\n    }\n  }\n}',
+    );
+    await write(
+      'ws/payments.dsl',
+      [
+        'workspace extends base.dsl {',
+        '  model {',
+        '    psp = softwareSystem "Payment Provider"',
+        '    shop -> psp "Pays with"',
+        '    !extend shop {',
+        '      api = container "API"',
+        '    }',
+        '  }',
+        '  views {',
+        '    systemContext shop "Payments" {',
+        '      include *',
+        '      title "Payments"',
+        '    }',
+        '    container shop "Containers" {',
+        '      include *',
+        '    }',
+        '  }',
+        '}',
+      ].join('\n'),
+    );
+    const { diagrams, issues } = await discoverProject(root);
+    expect(issues).toEqual([]);
+    // The base's views are the base file's diagrams, not the extension's.
+    expect(diagrams.map((d) => [d.id, d.title, d.line])).toEqual([
+      ['ws-base-dsl', '[System Context] Shop', 1],
+      ['ws-payments-dsl-payments', 'Payments', 1],
+      ['ws-payments-dsl-containers', '[Container] Shop', 1],
+    ]);
+    const model = (index: number) => {
+      const result = extractModel(diagrams[index] as (typeof diagrams)[number]);
+      if (!result.supported) throw new Error(result.reason);
+      return result.model.elements.map((e) => [e.label, e.line]);
+    };
+    expect(model(0)).toEqual([['Shop', 3]]);
+    // Elements from the base point at the `workspace extends` line.
+    expect(model(1)).toEqual([
+      ['Shop', 1],
+      ['Payment Provider', 3],
+    ]);
+    expect(model(2).map(([label]) => label)).toEqual(['Shop', 'API']);
+    expect(validateDiagrams(diagrams).filter((i) => i.severity !== 'info')).toEqual([]);
+  });
+
+  it('reads D2 imports into the model', async () => {
+    await write('d2/app.d2', '...@people\napi: API\nuser -> api');
+    await write('d2/people.d2', 'user: Customer {shape: person}');
+    const { diagrams } = await discoverProject(root);
+    const app = diagrams.find((d) => d.path === 'd2/app.d2');
+    if (!app) throw new Error('no diagram');
+    const result = extractModel(app);
+    if (!result.supported) throw new Error(result.reason);
+    expect(result.model.elements.map((e) => [e.label, e.kind, e.line])).toEqual([
+      ['Customer', 'person', 1],
+      ['API', 'element', 2],
+    ]);
+    expect(result.model.skipped).toEqual([]);
   });
 
   it('reports includes it cannot follow', async () => {
