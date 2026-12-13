@@ -57,6 +57,8 @@ export interface StructurizrView {
   /** `*` or element ids. */
   include: string[];
   exclude: string[];
+  /** Relationships left out with `exclude "a -> b"`; `*` stands for any element. */
+  excludeRelationships?: { from: string; to: string }[];
   autoLayout?: 'tb' | 'bt' | 'lr' | 'rl';
   /** The steps of a dynamic view, in order. */
   steps: StructurizrRelationship[];
@@ -216,7 +218,7 @@ class Parser {
     }
     if (first.tokens[1]?.toLowerCase() === 'extends' && !first.quoted[1]) {
       throw new StructurizrSyntaxError(
-        '`workspace extends` is not supported: archtrail reads one file',
+        '`workspace extends`: no base workspace with that path in the diagrams directory (a URL is not read)',
         first.line,
       );
     }
@@ -348,7 +350,11 @@ class Parser {
     if (keyword === 'enterprise' && opensBlock(statement) && !parent) {
       return this.block(index + 1, (i) => this.modelStatement(i, parent, group));
     }
-    if (keyword === '!element' && opensBlock(statement)) {
+    // `!extend` and `!ref` are older names of `!element`.
+    if (
+      (keyword === '!element' || keyword === '!extend' || keyword === '!ref') &&
+      opensBlock(statement)
+    ) {
       const ref = tokens[at + 1] ?? '';
       const existing = this.lookup(ref, parent?.id);
       if (!existing) return this.unknown(index);
@@ -472,6 +478,14 @@ class Parser {
     const { tokens, quoted } = statement;
     const keyword = quoted[0] ? '' : (tokens[0]?.toLowerCase() ?? '');
     if (keyword === 'include' || keyword === 'exclude') {
+      const pair = /^\s*([^\s>=]+?)\s*->\s*([^\s>=]+?)\s*$/.exec(tokens.slice(1).join(' '));
+      if (keyword === 'exclude' && pair?.[1] && pair[2]) {
+        view.excludeRelationships = [
+          ...(view.excludeRelationships ?? []),
+          { from: pair[1], to: pair[2] },
+        ];
+        return index + 1;
+      }
       for (const [position, token] of tokens.slice(1).entries()) {
         if (/==|->|\bis\b/.test(token) || quoted[position + 1]) {
           // Expressions (`element.tag==X`, `a->b`) select by rule: not read.
@@ -697,6 +711,14 @@ function tokenize(text: string): { tokens: string[]; quoted: boolean[] } {
       quoted.push(true);
       continue;
     }
+    // `a --https-> b`: a relationship with an archetype, read as `->`.
+    const archetype = /^--[\w.-]+->/.exec(text.slice(i));
+    if (archetype) {
+      tokens.push('->');
+      quoted.push(false);
+      i += archetype[0].length;
+      continue;
+    }
     if (text.startsWith('->', i)) {
       tokens.push('->');
       quoted.push(false);
@@ -867,10 +889,20 @@ export function resolveStructurizrView(
   const nearestShown = (id: string) => ancestors(id).find((candidate) => shown.has(candidate));
   const relationships: StructurizrRelationship[] = [];
   const byPair = new Map<string, { relationship: StructurizrRelationship; exact: boolean }>();
+  const matches = (pattern: string, ...ids: string[]) => pattern === '*' || ids.includes(pattern);
   for (const relationship of workspace.relationships) {
     const from = nearestShown(relationship.from);
     const to = nearestShown(relationship.to);
     if (!from || !to || from === to) continue;
+    if (
+      view.excludeRelationships?.some(
+        (excluded) =>
+          matches(excluded.from, relationship.from, from) &&
+          matches(excluded.to, relationship.to, to),
+      )
+    ) {
+      continue;
+    }
     const exact = from === relationship.from && to === relationship.to;
     const pair = `${from}\u0000${to}`;
     const existing = byPair.get(pair);

@@ -31,12 +31,13 @@ Line numbers point into the source file. For a diagram in a Markdown file, they 
 
 ### Files split with `!include`
 
-PlantUML and Structurizr diagrams can be split into files with `!include`. archtrail writes out every relative `!include` in place before reading, rendering or comparing the diagram, so it is one text: elements declared in an included file are part of the model, a change to an included file shows in the diff of every diagram that includes it, and the diagram renders the same through a local jar, a PlantUML server or Kroki, which cannot read your files.
+PlantUML and Structurizr diagrams can be split into files with `!include`, Structurizr workspaces can extend another with `workspace extends`, and D2 diagrams can import files. archtrail writes out every relative include, base workspace and import in place before reading, rendering or comparing the diagram, so it is one text: elements declared in an included file are part of the model, a change to an included file shows in the diff of every diagram that includes it, and the diagram renders the same through a local jar, a PlantUML server or Kroki, which cannot read your files.
 
 - **Paths** are relative to the including file. In PlantUML, a path that is not found there is also tried from the diagrams directory, where archtrail renders from. Includes nest.
 - **Left as written:** the standard library (`!include <C4/C4_Container>`), URLs, absolute paths, paths that climb out of the diagrams directory, paths built from variables or `!define` macros (`!include ICONS/server.puml`), and PlantUML's `!include file!2` and `!includesub`. PlantUML still applies its [include rules](../guides/rendering.md#includes) to them.
 - **PlantUML:** the included file's `@startuml` and `@enduml` lines are dropped, as PlantUML does. A file is included once, unless `!include_many` asks again. A `.puml` file without `@startuml` that a diagram includes (styles, macros, shared elements) is part of that diagram, not a diagram of its own. Includes in PlantUML blocks of Markdown files are relative to the Markdown file.
-- **Structurizr:** `!include model.dsl` writes out a file, `!include model` every file in a directory, in path order. A file that does not start with `workspace` is a fragment, not a diagram of its own.
+- **Structurizr:** `!include model.dsl` writes out a file, `!include model` every file in a directory, in path order. A file that does not start with `workspace` is a fragment, not a diagram of its own. `workspace extends base.dsl {` writes out the base workspace, so the file adds elements, relationships and views to it; its diagrams are its own views, since the base's are the base file's diagrams (all views when it adds none). Elements from the base point at the `workspace extends` line. A base given as a URL, or that is not there, is a `structurizr` error.
+- **D2:** `...@people` writes out `people.d2` in place, and `customers: @people` writes it out as the block of `customers`, relative to the importing file. A partial import of one object (`x: @people.user`) is left as written and reported as skipped.
 - **Where issues point:** a line archtrail cannot read in an included file is reported in that file. Elements and relations from an included file point at the `!include` line that brings them in.
 - An include that names no file, or a file that includes itself, is an `include` warning; its line is left out.
 
@@ -285,7 +286,7 @@ Each view is a diagram:
 | `component <container>`              | the container's components, framed by the container, and what they connect to: containers of the same system, else people and software systems |
 | `dynamic <system or container or *>` | the steps written in the view (`a -> b "Does"`), numbered in order                                                                             |
 
-A relationship between elements a view does not show is drawn between their nearest shown parents, as Structurizr does: in a container view, a component's call to another system becomes its container's. `include <id>` adds an element, `exclude <id>` removes one, `autoLayout lr` lays the view out left to right, `title` sets its title. Without a title, a view is titled like in Structurizr: `[Container] Online Shop`. When two untitled views of one file would get the same title (two dynamic views of a system), each adds its key, or its position when it has none: `[Dynamic] Online Shop (SignIn)`.
+A relationship between elements a view does not show is drawn between their nearest shown parents, as Structurizr does: in a container view, a component's call to another system becomes its container's. `include <id>` adds an element, `exclude <id>` removes one, `exclude "a -> b"` removes the relationships from `a` to `b` (`*` for any element), `autoLayout lr` lays the view out left to right, `title` sets its title. Without a title, a view is titled like in Structurizr: `[Container] Online Shop`. When two untitled views of one file would get the same title (two dynamic views of a system), each adds its key, or its position when it has none: `[Dynamic] Online Shop (SignIn)`.
 
 The first view keeps the file's id (`arch/shop.dsl` → `arch-shop-dsl`); the others add their key (`arch-shop-dsl-containers`), or their position when they have none. A workspace without views is one diagram, the system landscape. `deployment`, `filtered`, `custom` and `image` views are not drawn.
 
@@ -302,19 +303,19 @@ Fixture: [views](https://github.com/archtrail/archtrail/blob/main/packages/core/
 | any, styled `shape Cylinder`     | `database`; also with the tag `Database`                    |
 | any, styled `shape Pipe`         | `queue`; also with the tags `Queue`, `Message Bus`, `Topic` |
 
-An element's identifier is its alias, its name the label. The arguments after the name are the description, then, for containers and components, the technology, then the tags; `description`, `technology` and `tags` (or `tag`) inside the element's block say the same. Text blocks (`"""` … `"""`) are one value, without their indentation. A container's parent is its software system, a component's its container, when the view shows them. Elements tagged `External` are drawn with the `_Ext` macros. Groups and `enterprise` blocks are read through: their elements count, the groups are not drawn. `!element <id> {` adds to an element declared before.
+An element's identifier is its alias, its name the label. The arguments after the name are the description, then, for containers and components, the technology, then the tags; `description`, `technology` and `tags` (or `tag`) inside the element's block say the same. Text blocks (`"""` … `"""`) are one value, without their indentation. A container's parent is its software system, a component's its container, when the view shows them. Elements tagged `External` are drawn with the `_Ext` macros. Groups and `enterprise` blocks are read through: their elements count, the groups are not drawn. `!element <id> {` adds to an element declared before; `!extend` and `!ref` are its older names.
 
 Fixtures: [elements](https://github.com/archtrail/archtrail/blob/main/packages/core/test/fixtures/model/structurizr/elements.dsl), [shapes](https://github.com/archtrail/archtrail/blob/main/packages/core/test/fixtures/model/structurizr/shapes.dsl).
 
 ### Relationships
 
-`a -> b "Description" "Technology"` is a relation, with the description as its label. It may be named (`r = a -> b`), written inside the source's or the target's block (`-> b`, `this -> b`, `a -> this`) and refer to elements declared later. With `!identifiers hierarchical`, elements are named after their parents (`shop.api`); inside an element's block, a short identifier is looked up among its children, then its parents'.
+`a -> b "Description" "Technology"` is a relation, with the description as its label. It may be named (`r = a -> b`), written inside the source's or the target's block (`-> b`, `this -> b`, `a -> this`) and refer to elements declared later. A relationship with an archetype (`a --https-> b`) is read like `->`; the archetype's technology is not. With `!identifiers hierarchical`, elements are named after their parents (`shop.api`); inside an element's block, a short identifier is looked up among its children, then its parents'.
 
 Fixtures: [relationships](https://github.com/archtrail/archtrail/blob/main/packages/core/test/fixtures/model/structurizr/relationships.dsl), [hierarchical](https://github.com/archtrail/archtrail/blob/main/packages/core/test/fixtures/model/structurizr/hierarchical.dsl).
 
 ### Ignored and skipped
 
-Styles other than shapes, properties, perspectives, URLs, documentation, decisions, deployment environments and themes are ignored. `!const` values are substituted. Relative `!include`s are [written out in place](#files-split-with-include); an `!include` of a URL is reported as skipped. Also reported as skipped: `include`/`exclude` expressions (`element.tag==X`, `a->b`), relationships to identifiers that do not exist, and statements archtrail does not know. A file that does not start with `workspace` is a fragment for a workspace to `!include` (a model, views, styles, or an empty placeholder): it is no diagram of its own. A workspace that cannot be read (unbalanced braces, `workspace extends`) is an error.
+Styles other than shapes, properties, perspectives, URLs, documentation, decisions, deployment environments and themes are ignored. `!const` values are substituted. Relative `!include`s are [written out in place](#files-split-with-include); an `!include` of a URL is reported as skipped. Also reported as skipped: `include`/`exclude` expressions (`element.tag==X`, `include a->b`), relationships to identifiers that do not exist, and statements archtrail does not know. A file that does not start with `workspace` is a fragment for a workspace to `!include` (a model, views, styles, or an empty placeholder): it is no diagram of its own. A workspace that cannot be read (unbalanced braces, `workspace extends` of a URL) is an error.
 
 Fixture: [skipped](https://github.com/archtrail/archtrail/blob/main/packages/core/test/fixtures/model/structurizr/skipped.dsl).
 
@@ -353,7 +354,7 @@ Fixtures: [containers](https://github.com/archtrail/archtrail/blob/main/packages
 
 ### Ignored and skipped
 
-Styles, `vars`, `classes`, globs (`*.style…`), `direction`, icons, tooltips, links and the boards in `layers`, `scenarios` and `steps` are ignored: the model is the root board's. Comments (`#`) and block comments (`"""`) are skipped. Imports (`...@file`, `x: @file`) are reported as skipped: the imported file is not read.
+Styles, `vars`, `classes`, globs (`*.style…`), `direction`, icons, tooltips, links and the boards in `layers`, `scenarios` and `steps` are ignored: the model is the root board's. Comments (`#`) and block comments (`"""`) are skipped. Imports of a file (`...@file`, `x: @file`) are [written out in place](#files-split-with-include); partial imports (`x: @file.y`) are reported as skipped.
 
 Fixture: [skipped](https://github.com/archtrail/archtrail/blob/main/packages/core/test/fixtures/model/d2/skipped.d2).
 

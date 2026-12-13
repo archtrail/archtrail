@@ -77,6 +77,18 @@ describe('validateDiagrams', () => {
       diagram({ title: 'overview (2)', path: 'api/overview.md' }),
       diagram({ title: 'overview (2)', path: 'web/overview.md' }),
       diagram({ title: 'Architecture', path: 'docs/system.mmd' }),
+      diagram({
+        title: '[Container] Shop',
+        path: 'a.dsl',
+        format: 'structurizr',
+        code: 'workspace {\n}',
+      }),
+      diagram({
+        title: '[Container] Shop',
+        path: 'b.dsl',
+        format: 'structurizr',
+        code: 'workspace {\n}',
+      }),
     ]);
     expect(issues.map((issue) => [issue.path, issue.rule])).toEqual([
       ['docs/system.mmd', 'duplicate-title'],
