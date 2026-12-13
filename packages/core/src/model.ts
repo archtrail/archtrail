@@ -69,6 +69,11 @@ export interface SkippedStatement {
    * shape: worth a note, not a warning.
    */
   drawing?: boolean;
+  /**
+   * File the statement is in, relative to the scanned root, when it is a file the diagram
+   * includes; `line` is then a line of that file.
+   */
+  path?: string;
 }
 
 /** Elements and relations extracted from one diagram. */

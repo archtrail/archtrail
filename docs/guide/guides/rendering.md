@@ -52,6 +52,8 @@ A pull request can change any diagram, and CI renders it. So PlantUML may only r
 - **refused**: URLs (`!include https://…`, `!includeurl`, `%load_json`, `<img:http…>`) and absolute paths, unless you allow their prefix;
 - **always refused**: paths that climb out with `..`, and targets built from variables (`!include $path`) or `!define` macros (`!define ICONS https://…` then `!include ICONS/x.puml`), which cannot be checked before rendering.
 
+Relative includes of files in the diagrams directory never reach the renderer: archtrail [writes them out](../reference/supported-syntax.md#files-split-with-include) first, so they render the same through a jar, a PlantUML server or Kroki.
+
 Themes read with `!theme name from <dir or URL>` follow the same rules; the official C4-PlantUML themes URL is read from the standard library (`from <C4/themes>`).
 
 A refused include is a `plantuml-file-access` error in `validate`, and the diagram is not sent to any renderer. Allow what you trust by prefix:

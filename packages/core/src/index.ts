@@ -82,6 +82,13 @@ export {
   resolveKey,
 } from './identity.js';
 export {
+  type ExpandedFile,
+  expandIncludes,
+  type IncludeFiles,
+  type IncludeProblem,
+  sourceOf,
+} from './includes.js';
+export {
   type CreateManifestOptions,
   createManifest,
   MANIFEST_SCHEMA_URL,
@@ -156,6 +163,7 @@ export {
   type DiagramFormat,
   type DiagramMetadata,
   type DiagramSource,
+  type SourceSegment,
 } from './types.js';
 export {
   type IssueSeverity,

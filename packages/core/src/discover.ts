@@ -14,6 +14,13 @@ import { Git, resolveCommit } from './git.js';
 import { compileIgnore } from './glob.js';
 import { createIdentity, type ElementIdentity } from './identity.js';
 import {
+  expandIncludes,
+  type IncludeFiles,
+  type IncludeSyntax,
+  type LineOrigin,
+  segmentsOf,
+} from './includes.js';
+import {
   applyMetadata,
   frontmatterMetadata,
   METADATA_FILES,
@@ -21,7 +28,7 @@ import {
   parseMetadataFile,
   splitFrontmatter,
 } from './metadata.js';
-import { isDiagramFile, parseDiagramFile } from './parse.js';
+import { extensionOf, isDiagramFile, parseDiagramFile } from './parse.js';
 import {
   BACKSTAGE_FILES,
   backstageDefaults,
@@ -112,6 +119,10 @@ export async function discoverProject(
     diagramFiles,
     metadataFiles,
     (file) => readFile(join(rootDir, file), 'utf8'),
+    {
+      read: (file) => readFile(join(rootDir, file), 'utf8').catch(() => undefined),
+      list: (dir) => filesUnder(rootDir, dir),
+    },
     backstage,
   );
   project.issues.push(...backstageIssues);
@@ -192,6 +203,14 @@ export async function discoverProjectAtRevision(
     diagramFiles.sort(byCodeUnit),
     metadataFiles.sort(byCodeUnit),
     async (file) => byPath.get(file) ?? '',
+    {
+      read: async (file) => {
+        if (byPath.has(file)) return byPath.get(file);
+        const object = objects.get(file);
+        return object === undefined ? undefined : (await git.blobs([object]))[0];
+      },
+      list: async (dir) => [...objects.keys()].filter((path) => path.startsWith(`${dir}/`)),
+    },
     backstage,
   );
   if (options.codeOwners !== false) {
@@ -206,22 +225,41 @@ async function assembleProject(
   diagramFiles: readonly string[],
   metadataFiles: readonly string[],
   read: (file: string) => Promise<string>,
+  files: IncludeFiles,
   backstage?: SystemFields,
 ): Promise<DiscoveredProject> {
   const issues: ValidationIssue[] = [];
   const reporter = (path: string) => (message: string) =>
     issues.push({ severity: 'error', rule: 'metadata', path, message });
 
-  const diagrams: DiagramSource[] = [];
+  let diagrams: DiagramSource[] = [];
   const frontmatter = new Map<string, DiagramMetadata>();
+  const fragments = new Set<string>();
   for (const file of diagramFiles) {
     const content = await read(file);
-    diagrams.push(...parseDiagramFile(file, content));
+    const parsed = await parseWithIncludes(file, content, files);
+    diagrams.push(...parsed.diagrams);
+    for (const path of parsed.plantumlIncludes) fragments.add(path);
+    for (const problem of parsed.problems) {
+      issues.push({ severity: 'warning', rule: 'include', ...problem });
+    }
     if (file.toLowerCase().endsWith('.md')) {
       const yaml = splitFrontmatter(content.replace(/\r\n?/g, '\n')).frontmatter;
       if (yaml !== undefined) frontmatter.set(file, frontmatterMetadata(yaml, reporter(file)));
     }
   }
+
+  // A PlantUML file without `@startuml` that another diagram includes is a part of that
+  // diagram (styles, macros, shared elements), not a diagram of its own.
+  diagrams = diagrams.filter(
+    (diagram) =>
+      !(
+        fragments.has(diagram.path) &&
+        diagram.format === 'plantuml' &&
+        !diagram.path.toLowerCase().endsWith('.md') &&
+        !/^\s*@start\w+/im.test(diagram.code)
+      ),
+  );
 
   const metadata: MetadataFile[] = [];
   for (const file of metadataFiles) {
@@ -343,4 +381,100 @@ function withUniqueIds(diagrams: DiagramSource[]): DiagramSource[] {
 /** Joins a repository-relative directory (`''`, `..`, `../..`) and a file name. */
 function posixJoin(dir: string, file: string): string {
   return dir === '' ? file : posix.join(dir, file);
+}
+
+const INCLUDE_SYNTAX: Readonly<Record<string, IncludeSyntax>> = {
+  '.puml': 'plantuml',
+  '.plantuml': 'plantuml',
+  '.pu': 'plantuml',
+  '.dsl': 'structurizr',
+};
+const HAS_INCLUDE = /^\s*!include/im;
+
+/**
+ * Parses a diagram file with its `!include`s written out (see {@link expandIncludes}):
+ * a whole PlantUML or Structurizr file, or each PlantUML block of a Markdown file.
+ */
+async function parseWithIncludes(
+  file: string,
+  content: string,
+  files: IncludeFiles,
+): Promise<{
+  diagrams: DiagramSource[];
+  plantumlIncludes: Set<string>;
+  problems: { path: string; line: number; message: string }[];
+}> {
+  const plantumlIncludes = new Set<string>();
+  const problems: { path: string; line: number; message: string }[] = [];
+  const syntax = INCLUDE_SYNTAX[extensionOf(file)];
+  if (!HAS_INCLUDE.test(content)) {
+    return { diagrams: parseDiagramFile(file, content), plantumlIncludes, problems };
+  }
+
+  if (syntax) {
+    const expanded = await expandIncludes(file, content, syntax, files);
+    problems.push(...expanded.problems);
+    if (syntax === 'plantuml') for (const path of expanded.included) plantumlIncludes.add(path);
+    const diagrams = parseDiagramFile(file, expanded.text).map((diagram) =>
+      placed(diagram, expanded.origins, diagram.line ?? 1),
+    );
+    return { diagrams, plantumlIncludes, problems };
+  }
+
+  // Markdown: each PlantUML block on its own, relative to the Markdown file.
+  const diagrams: DiagramSource[] = [];
+  for (const diagram of parseDiagramFile(file, content)) {
+    if (diagram.format !== 'plantuml' || !HAS_INCLUDE.test(diagram.code)) {
+      diagrams.push(diagram);
+      continue;
+    }
+    const start = diagram.line ?? 1;
+    const expanded = await expandIncludes(file, diagram.code, 'plantuml', files);
+    problems.push(
+      ...expanded.problems.map((problem) =>
+        problem.path === file ? { ...problem, line: start + problem.line - 1 } : problem,
+      ),
+    );
+    for (const path of expanded.included) plantumlIncludes.add(path);
+    const origins = expanded.origins.map((origin) =>
+      origin.path === undefined
+        ? { line: start + origin.line - 1 }
+        : { ...origin, via: start + (origin.via ?? origin.line) - 1 },
+    );
+    diagrams.push(placed({ ...diagram, code: expanded.text, line: 1 }, origins, 1));
+  }
+  return { diagrams, plantumlIncludes, problems };
+}
+
+/**
+ * A diagram parsed from an expanded text, put back in its file: `line` is its own file's
+ * line, and `sources` says where the rest of its code comes from.
+ */
+function placed(
+  diagram: DiagramSource,
+  origins: readonly LineOrigin[],
+  start: number,
+): DiagramSource {
+  const count = diagram.code.split('\n').length;
+  const sources = segmentsOf(origins, start, count);
+  const first = origins[start - 1];
+  const line = first === undefined ? start : (first.via ?? first.line);
+  return { ...diagram, line, ...(sources && { sources }) };
+}
+
+/** Every file under `dir` (relative to `rootDir`), at any depth, as paths relative to `rootDir`. */
+async function filesUnder(rootDir: string, dir: string): Promise<string[]> {
+  let entries: Dirent[];
+  try {
+    entries = await readdir(join(rootDir, dir), { withFileTypes: true });
+  } catch {
+    return [];
+  }
+  const files: string[] = [];
+  for (const entry of entries) {
+    const path = posix.join(dir, entry.name);
+    if (entry.isDirectory()) files.push(...(await filesUnder(rootDir, path)));
+    else if (entry.isFile()) files.push(path);
+  }
+  return files;
 }

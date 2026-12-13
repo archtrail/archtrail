@@ -95,6 +95,19 @@ describe('discoverProjectAtRevision', () => {
     expect(project.diagrams).toEqual([]);
   });
 
+  it('reads included files as they were at the commit, also ignored ones', async () => {
+    await write('docs/a.puml', '@startuml\n!include parts/people.iuml\n@enduml');
+    await write('docs/parts/people.iuml', 'actor Ada');
+    const first = commit('first');
+    await write('docs/parts/people.iuml', 'actor Grace');
+    commit('second');
+
+    const at = await discoverProjectAtRevision(join(root, 'docs'), first, { ignore: ['parts'] });
+    expect(at.diagrams.map((d) => d.code)).toEqual(['@startuml\nactor Ada\n@enduml']);
+    const now = await discoverProject(join(root, 'docs'), { ignore: ['parts'] });
+    expect(now.diagrams.map((d) => d.code)).toEqual(['@startuml\nactor Grace\n@enduml']);
+  });
+
   it('rejects a revision that is not a commit', async () => {
     await write('a.mmd', 'flowchart LR\n  a --> b');
     commit('first');

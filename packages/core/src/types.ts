@@ -28,8 +28,28 @@ export interface DiagramSource {
    * Markdown fence for diagrams in Markdown files.
    */
   line?: number;
+  /**
+   * Where the lines of `code` come from, when it includes other files (`!include` in
+   * PlantUML and Structurizr, written out in place by discovery). Absent when every line
+   * is the file's own, at `line` onward.
+   */
+  sources?: SourceSegment[];
   /** Owner, domain and tags, from `architecture.yml` files or Markdown front matter. */
   metadata?: DiagramMetadata;
+}
+
+/** A run of lines of a diagram's code that come from one place in one file. */
+export interface SourceSegment {
+  /** First line of the run in the code, counting from 1. */
+  line: number;
+  /** Number of lines. */
+  count: number;
+  /** Line of the file where the run starts. */
+  fileLine: number;
+  /** Included file the run comes from, relative to the scanned root; absent for the diagram's own file. */
+  path?: string;
+  /** For an included file: the line of the diagram's own file whose `!include` pulls it in. */
+  via?: number;
 }
 
 /** Who owns a diagram and how it is classified. Every field is optional. */
