@@ -30,6 +30,21 @@ The kind of an element is one of `person`, `system`, `container`, `component`, `
 
 Line numbers point into the source file. For a diagram in a Markdown file, they count from the top of the `.md` file, not from the start of the fenced block.
 
+### Files split with `!include`
+
+PlantUML and Structurizr diagrams can be split into files with `!include`. archtrail writes out every relative `!include` in place before reading, rendering or comparing the diagram, so it is one text: elements declared in an included file are part of the model, a change to an included file shows in the diff of every diagram that includes it, and the diagram renders the same through a local jar, a PlantUML server or Kroki, which cannot read your files.
+
+- **Paths** are relative to the including file. In PlantUML, a path that is not found there is also tried from the diagrams directory, where archtrail renders from. Includes nest.
+- **Left as written:** the standard library (`!include <C4/C4_Container>`), URLs, absolute paths, paths that climb out of the diagrams directory, paths built from variables or `!define` macros (`!include ICONS/server.puml`), and PlantUML's `!include file!2` and `!includesub`. PlantUML still applies its [include rules](../guides/rendering.md#includes) to them.
+- **PlantUML:** the included file's `@startuml` and `@enduml` lines are dropped, as PlantUML does. A file is included once, unless `!include_many` asks again. A `.puml` file without `@startuml` that a diagram includes (styles, macros, shared elements) is part of that diagram, not a diagram of its own. Includes in PlantUML blocks of Markdown files are relative to the Markdown file.
+- **Structurizr:** `!include model.dsl` writes out a file, `!include model` every file in a directory, in path order. A file that does not start with `workspace` is a fragment, not a diagram of its own.
+- **Where issues point:** a line archtrail cannot read in an included file is reported in that file. Elements and relations from an included file point at the `!include` line that brings them in.
+- An include that names no file, or a file that includes itself, is an `include` warning; its line is left out.
+
+Included files are read even when `ignore` skips them as diagrams. The history of a diagram follows its own file.
+
+Tests: [includes](https://github.com/archtrail/archtrail/blob/main/packages/core/test/includes.test.ts).
+
 **Outside the subset, diagrams still render.** A Gantt chart or a class diagram shows up in the site as usual; it just has no model, and archtrail says why (for example `Mermaid "gantt" diagrams are outside the supported syntax subset`).
 
 ## Identity: how diagrams link up
@@ -198,7 +213,7 @@ Fixtures: [c4-context](https://github.com/archtrail/archtrail/blob/main/packages
 
 ### Ignored and skipped
 
-**Ignored.** Other diagrams in the same file (`@startmindmap` … `@endmindmap` after the `@startuml` one), comments (`'` and `/' … '/`), preprocessor lines (`!include`, `!define`, `!pragma`) and the bodies of `!procedure` and `!function` definitions, `skinparam` (including blocks), `sprite` definitions (including their pixel blocks), `<style>` blocks, `title`, `header`, `footer`, `legend` and `caption` (one-line and multi-line), notes, `hide`, `show`, `scale`, commands that list PlantUML's own resources (`listsprites`, `listfonts`, `colors`, …), layout directions, and the C4 layout and style macros (`LAYOUT_*`, `SHOW_LEGEND`, `Lay_*`, `AddElementTag`, `UpdateRelStyle`, …) carry no model and are not reported.
+**Ignored.** Other diagrams in the same file (`@startmindmap` … `@endmindmap` after the `@startuml` one), comments (`'` and `/' … '/`), preprocessor lines (`!include` that archtrail leaves as written, `!define`, `!pragma`) and the bodies of `!procedure` and `!function` definitions, `skinparam` (including blocks), `sprite` definitions (including their pixel blocks), `<style>` blocks, `title`, `header`, `footer`, `legend` and `caption` (one-line and multi-line), notes, `hide`, `show`, `scale`, commands that list PlantUML's own resources (`listsprites`, `listfonts`, `colors`, …), layout directions, and the C4 layout and style macros (`LAYOUT_*`, `SHOW_LEGEND`, `Lay_*`, `AddElementTag`, `UpdateRelStyle`, …) carry no model and are not reported.
 
 Fixture: [ignored](https://github.com/archtrail/archtrail/blob/main/packages/core/test/fixtures/model/plantuml/ignored.puml).
 
@@ -300,7 +315,7 @@ Fixtures: [relationships](https://github.com/archtrail/archtrail/blob/main/packa
 
 ### Ignored and skipped
 
-Styles other than shapes, properties, perspectives, URLs, documentation, decisions, deployment environments and themes are ignored. `!const` values are substituted. Reported as skipped: `!include` (the included file is not read), `include`/`exclude` expressions (`element.tag==X`, `a->b`), relationships to identifiers that do not exist, and statements archtrail does not know. A file that does not start with `workspace` is a fragment for a workspace to `!include` (a model, views, styles, or an empty placeholder): it is no diagram of its own. A workspace that cannot be read (unbalanced braces, `workspace extends`) is an error.
+Styles other than shapes, properties, perspectives, URLs, documentation, decisions, deployment environments and themes are ignored. `!const` values are substituted. Relative `!include`s are [written out in place](#files-split-with-include); an `!include` of a URL is reported as skipped. Also reported as skipped: `include`/`exclude` expressions (`element.tag==X`, `a->b`), relationships to identifiers that do not exist, and statements archtrail does not know. A file that does not start with `workspace` is a fragment for a workspace to `!include` (a model, views, styles, or an empty placeholder): it is no diagram of its own. A workspace that cannot be read (unbalanced braces, `workspace extends`) is an error.
 
 Fixture: [skipped](https://github.com/archtrail/archtrail/blob/main/packages/core/test/fixtures/model/structurizr/skipped.dsl).
 
@@ -347,7 +362,7 @@ Fixture: [skipped](https://github.com/archtrail/archtrail/blob/main/packages/cor
 
 - **Mermaid labels with nested brackets must be quoted.** `a(Foo (bar))` is cut at the first `)`; write `a("Foo (bar)")`.
 - **One element per line in PlantUML.** Statements are read line by line; a declaration or an arrow split over several lines is reported as skipped. Only `[ … ]` descriptions may span lines.
-- **No `!include` resolution.** Elements declared in an included file are not part of the model of the diagram that includes it. Relations to them still create the elements, with their alias as the label.
+- **`!include` of a URL is not read.** Only files in the diagrams directory are [written out](#files-split-with-include). Elements declared in a URL include are not part of the model; relations to them still create the elements, with their alias as the label.
 - **No procedures or variables.** PlantUML `!procedure`, `!function` and `$variables` are not expanded.
 - **Visual diffs of `.drawio.svg` files frame shapes, not arrows.** The SVG draw.io writes does not say which shapes an arrow joins; changed arrows are listed in the diff and drawn in the `.drawio` schematic.
 - **One Structurizr statement per line.** As in Structurizr itself; a text block (`"""`) is one statement however many lines it spans.

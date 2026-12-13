@@ -75,4 +75,4 @@ Why names and not ids: [decision 5](../../decisions/0005-identify-elements-by-th
 
 - Keep one diagram per concern: a context diagram, a deployment diagram, a sequence per important flow. The site and the diff work best with diagrams that each say one thing.
 - PlantUML's built-in Smetana layout (`!pragma layout smetana`) renders component and deployment diagrams without Graphviz.
-- PlantUML may only `!include` files inside the project, and the standard library (`!include <C4/C4_Container>`). See [includes](rendering.md#includes).
+- PlantUML and Structurizr diagrams may be split into files with `!include`: archtrail reads them as one, see [files split with `!include`](../reference/supported-syntax.md#files-split-with-include). PlantUML may only include files inside the project, and the standard library (`!include <C4/C4_Container>`). See [includes](rendering.md#includes).

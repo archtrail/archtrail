@@ -1,6 +1,7 @@
 import { drawioPages } from './drawio.js';
 import { extractModel } from './extract.js';
 import { checkElementNames, type ElementIdentity, EMPTY_IDENTITY } from './identity.js';
+import { sourceOf } from './includes.js';
 import { blankDirectives } from './mermaid-model.js';
 import type { DiagramModel } from './model.js';
 import { extensionOf } from './parse.js';
@@ -96,6 +97,7 @@ export function validateDiagrams(
   const issues: ValidationIssue[] = [];
   const models: { diagram: DiagramSource; model: DiagramModel }[] = [];
   const skippedSeen = new Set<string>();
+  const accessSeen = new Set<string>();
   for (const diagram of diagrams) {
     const report = (severity: IssueSeverity, rule: string, message: string) =>
       issues.push({ severity, rule, ...locate(diagram), message });
@@ -118,16 +120,20 @@ export function validateDiagrams(
     const before = issues.length;
     if (diagram.format === 'plantuml') {
       checkPlantUmlMarkers(diagram.code, report);
-      const start = diagram.line ?? 1;
       for (const access of plantUmlFileAccess(diagram.code, {
         allow: options.allowIncludes ?? [],
       })) {
+        const { path, line } = sourceOf(diagram, access.line);
+        // A file several diagrams include: say it once.
+        const seen = `${path}:${line}:${access.target}`;
+        if (accessSeen.has(seen)) continue;
+        accessSeen.add(seen);
         issues.push({
           severity: 'error',
           rule: 'plantuml-file-access',
           id: diagram.id,
-          path: diagram.path,
-          line: start + access.line - 1,
+          path,
+          line,
           message: describeFileAccess(access),
         });
       }
@@ -135,12 +141,13 @@ export function validateDiagrams(
     else if (diagram.format === 'structurizr') {
       const problem = structurizrProblem(diagram.code);
       if (problem) {
+        const { path, line } = sourceOf(diagram, problem.line);
         issues.push({
           severity: 'error',
           rule: 'structurizr',
           id: diagram.id,
-          path: diagram.path,
-          line: (diagram.line ?? 1) + problem.line - 1,
+          path,
+          line,
           message: problem.message,
         });
       }
@@ -151,16 +158,17 @@ export function validateDiagrams(
     const result = extractModel(diagram);
     if (result.supported) {
       models.push({ diagram, model: result.model });
-      for (const { line, text, drawing } of result.model.skipped) {
-        // The views of one Structurizr workspace share its model: say it once.
-        const seen = `${diagram.path}:${line}`;
+      for (const { line, text, drawing, path = diagram.path } of result.model.skipped) {
+        // The views of one Structurizr workspace share its model, and diagrams may include
+        // one file: say it once.
+        const seen = `${path}:${line}`;
         if (skippedSeen.has(seen)) continue;
         skippedSeen.add(seen);
         issues.push({
           severity: drawing ? 'info' : 'warning',
           rule: 'model-skipped',
           id: diagram.id,
-          path: diagram.path,
+          path,
           line,
           message: drawing
             ? `Not part of the model: "${text}". If it is a relation, connect both ends to labelled shapes. Supported syntax: ${SUPPORTED_SYNTAX_URL}`
