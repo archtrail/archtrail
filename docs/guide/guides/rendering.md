@@ -1,5 +1,4 @@
 ---
-
 title: Rendering
 description: Renderers for PlantUML, Mermaid and D2, includes, and the render cache
 order: 14
@@ -47,7 +46,7 @@ Without `d2`, D2 pages show their source and an error, `build` exits with 1, and
 
 A pull request can change any diagram, and CI renders it. So PlantUML may only read what is in the project:
 
-- **allowed**: the standard library (`!include <C4/C4_Container>`) and relative paths that stay inside the directory archtrail runs from; relative includes resolve against it;
+- **allowed**: the standard library (`!include <C4/C4_Container>`) and relative paths that stay inside the directory archtrail runs from;
 - **read from the standard library**: the official C4-PlantUML URLs the C4-PlantUML README suggests (`!include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Container.puml`). archtrail renders them as `!include <C4/C4_Container>`, the copy bundled with PlantUML, so nothing is downloaded. The bundled copy follows the PlantUML version, not the tip of the C4-PlantUML repository;
 - **refused**: URLs (`!include https://…`, `!includeurl`, `%load_json`, `<img:http…>`) and absolute paths, unless you allow their prefix;
 - **always refused**: paths that climb out with `..`, and targets built from variables (`!include $path`) or `!define` macros (`!define ICONS https://…` then `!include ICONS/x.puml`), which cannot be checked before rendering.

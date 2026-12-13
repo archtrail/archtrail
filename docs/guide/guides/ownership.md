@@ -1,5 +1,4 @@
 ---
-
 title: Ownership and metadata
 description: Owners, domains and tags; element names and synonyms; the system a repository describes
 order: 11
@@ -26,7 +25,6 @@ A Markdown file can set its own metadata in front matter. Other front matter key
 
 ```markdown
 ---
-
 owner: checkout-team
 tags: [web]
 ---

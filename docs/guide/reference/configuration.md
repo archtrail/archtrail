@@ -1,5 +1,4 @@
 ---
-
 title: Configuration
 description: Every key of archtrail.config.yml
 order: 31
@@ -110,7 +109,13 @@ The config file is YAML or JSON on purpose: any project can use it, whatever its
 | `ARCHTRAIL_LINEAR_TOKEN`       | notify --to linear           | Linear API key                                                                          |
 | `ARCHTRAIL_LINEAR_API_URL`     | notify --to linear           | Linear GraphQL endpoint (default: `https://api.linear.app/graphql`)                     |
 | `ARCHTRAIL_HUB_TOKEN`          | hub build                    | Token that can read the hub's repositories                                              |
+| `ARCHTRAIL_GITLAB_TOKEN`       | gitlab comment               | Project access token with the `api` scope, see [GitLab](../guides/gitlab.md)            |
+| `ARCHTRAIL_BITBUCKET_TOKEN`    | bitbucket comment            | Repository access token, or API token, see [Bitbucket](../guides/bitbucket.md)          |
+| `ARCHTRAIL_BITBUCKET_USER`     | bitbucket comment            | The account's email, with an API token                                                  |
+| `ARCHTRAIL_BITBUCKET_API_URL`  | bitbucket comment            | Bitbucket API (default: `https://api.bitbucket.org/2.0`)                                |
 | `GITHUB_TOKEN`                 | report, hub build            | Pull requests and approvals; clone when no hub token                                    |
 | `GITHUB_REPOSITORY`            | report                       | The repository, as `owner/name`                                                         |
 | `GITHUB_SERVER_URL`            | hub build                    | GitHub server to clone from                                                             |
 | `GITHUB_STEP_SUMMARY`          | build, validate, diff        | Job summary in GitHub Actions                                                           |
+
+The workflows `archtrail init` writes read two more settings from the repository: the variable `ARCHTRAIL_HUB` (the hub repository, `owner/name`) and the secret `ARCHTRAIL_HUB_DISPATCH_TOKEN`, which tell a [hub](../guides/hub.md#updating-when-a-repository-publishes) that the site was published.

@@ -2,14 +2,16 @@
 
 archtrail grows in small, usable releases. Each milestone has a clear "done when".
 
+The latest release is **v0.7.0**. Milestones v0.1 to v0.5 each shipped as their release. The items already checked under [v1.0](#v10-stable) and [Beyond GitHub](#beyond-github) shipped in v0.6 and v0.7; what is left before v1.0 is unchecked. The [changelog](packages/cli/CHANGELOG.md) lists every release.
+
 ## Direction
 
 - **Architecture changes get reviewed like code.** The product is the review: what changed in the architecture, who changed it, who approved it and why. The site, the history and the catalog all serve that.
 - **Works in any project, whatever its language.** archtrail reads diagrams, not code. It ships as a standalone binary and a Docker image, so Java, Python, Go or .NET projects never need Node.js. The npm packages are one channel among several.
-- **Diagram-first.** Teams keep the PlantUML and Mermaid diagrams they already write; archtrail extracts a model from them. It does not ask anyone to learn a new modelling language.
+- **Diagram-first.** Teams keep the diagrams they already write (PlantUML, Mermaid, D2, draw.io, Structurizr DSL); archtrail extracts a model from them. It does not ask anyone to learn a new modelling language.
 - **A declared syntax subset.** Model extraction supports a documented subset of each diagram language. Anything outside it still renders, just without a model. The subset grows over time.
 - **Diagrams that keep up with AI-written code.** When coding agents write most of a change, people review the architecture, not every line. Agents update the diagrams in the same pull request, archtrail shows what that changed, and strict mode catches the pull requests that forgot.
-- **GitHub first.** Until v1.0, CI integration (Action, pull request comments, Pages) targets GitHub only. The CLI and Docker image run in any CI.
+- **GitHub first.** Every review feature arrives on GitHub first, through the Action. GitLab and Bitbucket get the review comment from the CLI; the CLI and Docker image run in any CI.
 - **Connectors read events, not repositories.** Other tools connect through published, versioned events and `architecture.json`, so the same connector works from the Action and from the hub.
 
 ## v0.1: Foundation

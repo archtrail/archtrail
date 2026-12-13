@@ -1,5 +1,4 @@
 ---
-
 title: CI and publishing
 description: Validate on pull requests, publish on GitHub Pages, run in any CI
 order: 15
@@ -92,7 +91,7 @@ With [pre-commit](https://pre-commit.com), add the archtrail repository to `.pre
 ```yaml
 repos:
   - repo: https://github.com/archtrail/archtrail
-    rev: vX.Y.Z # a release tag, newer than v0.5.0
+    rev: vX.Y.Z # a release tag, v0.6.0 or later
     hooks:
       - id: archtrail-validate
 ```

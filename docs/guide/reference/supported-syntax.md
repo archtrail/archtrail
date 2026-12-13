@@ -1,5 +1,4 @@
 ---
-
 title: Supported syntax
 description: What archtrail reads from PlantUML, Mermaid, draw.io, Structurizr DSL and D2 to build its model
 order: 33

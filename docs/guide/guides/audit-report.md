@@ -1,8 +1,7 @@
 ---
-
 title: Audit report
 description: Every change to the architecture with its pull request, approvals and tickets
-order: 17
+order: 19
 ---
 
 `archtrail report` writes an audit trail of the architecture, as evidence for ISO 27001, SOC 2, DORA or NIS2 audits. For each diagram: every change to its model with its commit, author and date, the pull request it came in, who approved it, the tickets it names, its owners and the decisions linked to it.

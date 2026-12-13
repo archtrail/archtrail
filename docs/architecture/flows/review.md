@@ -1,6 +1,6 @@
 ---
-
-## domain: review
+domain: review
+---
 
 # Reviewing a pull request
 

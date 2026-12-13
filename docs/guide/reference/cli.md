@@ -1,5 +1,4 @@
 ---
-
 title: CLI
 description: Every command and option of archtrail
 order: 30
@@ -13,11 +12,13 @@ archtrail build                       # docs/architecture → _site
 archtrail diff origin/main...HEAD     # what this branch changed in the architecture
 archtrail report v1.0..v2.0           # audit trail: changes, pull requests, approvals
 archtrail notify architecture.changed --from-json diff.json   # webhook event
+archtrail gitlab comment              # the same review as a GitLab merge request note
+archtrail bitbucket comment           # ... or as a Bitbucket pull request comment
 archtrail hub build                   # one site for many repositories
 archtrail mcp                         # MCP server for AI coding agents
 ```
 
-Every command takes `-h`, `--help`. `archtrail --version` prints the version.
+Every command takes `-h`, `--help` (also `archtrail help <command>`). `archtrail --version` prints the version.
 
 Settings come from, in order: options on the command line, environment variables (`PLANTUML_JAR`, `PLANTUML_SERVER`, `KROKI_URL`), the [config file](configuration.md). A CI job can override one setting without editing the file.
 
@@ -253,15 +254,18 @@ archtrail mcp [dir] [options]
 
 Runs a Model Context Protocol server on stdin and stdout. See [AI coding agents](../guides/ai-agents.md).
 
-| Option                  | Description                                                           |
-| ----------------------- | --------------------------------------------------------------------- |
-| `--hub <dir\|url>`      | Answer for every repository of a hub: its output directory or its URL |
-| `-c`, `--config <file>` | Config file                                                           |
+| Option                  | Description                                                                                               |
+| ----------------------- | --------------------------------------------------------------------------------------------------------- |
+| `--hub <dir\|url>`      | Answer for every repository of a hub: its output directory, its `hub.json`, or the URL it is published at |
+| `-c`, `--config <file>` | Config file                                                                                               |
 
 ## Exit codes
 
-| Code | Meaning                                                                                                                                                                 |
-| ---- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `0`  | Success                                                                                                                                                                 |
-| `1`  | `build`: some diagrams failed to render. `validate`: errors found (or warnings, with `--strict`). `diff --strict`: code changed without its diagrams. Any other failure |
-| `2`  | Wrong usage: unknown command or option                                                                                                                                  |
+- `0`: success.
+- `1`: the command did its work and found a problem, or failed:
+  - `build`: some diagrams failed to render;
+  - `validate`: errors found, or warnings with `--strict`;
+  - `diff`, `gitlab comment`, `bitbucket comment` with `--strict`: code changed without its diagrams;
+  - `hub build --fail-on-error`: a repository could not be read;
+  - any command: any other failure.
+- `2`: wrong usage, such as an unknown command or option.

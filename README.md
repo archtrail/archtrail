@@ -22,7 +22,7 @@
   <a href="https://archtrail.github.io/archtrail/">Docs</a> ·
   <a href="https://archtrail.github.io/archtrail/demo/">Live demo</a> ·
   <a href="#example">Example</a> ·
-  <a href="#try-it">Try it</a> ·
+  <a href="#install">Install</a> ·
   <a href="ROADMAP.md">Roadmap</a> ·
   <a href="https://github.com/archtrail/archtrail/discussions">Discussions</a>
 </p>
@@ -42,7 +42,7 @@ You keep writing diagrams the way you already do: PlantUML, Mermaid, D2, draw.io
   </a>
 </p>
 
-> **Status: early development.** Everything under [What you get today](#what-you-get-today) works and runs the [live demo](https://archtrail.github.io/archtrail/demo/). The latest release, [v0.5.0](https://github.com/archtrail/archtrail/releases/latest), has everything above: the site, the CLI, the model, decisions, review (`diff`, the pull request comment, `report`, strict mode, webhooks), the hub and the MCP server for AI coding agents. The rest is on the [roadmap](ROADMAP.md).
+> **Status: early development, before v1.0.** Everything under [What you get today](#what-you-get-today) is in the latest release, [v0.7.0](https://github.com/archtrail/archtrail/releases/latest), and runs the [live demo](https://archtrail.github.io/archtrail/demo/), unless it says otherwise. Commands and options may still change before v1.0; the [`architecture.json` format](https://archtrail.github.io/archtrail/p/reference-manifest.html#compatibility) will not. What comes next is on the [roadmap](ROADMAP.md).
 
 ## What you get today
 
@@ -57,6 +57,7 @@ You keep writing diagrams the way you already do: PlantUML, Mermaid, D2, draw.io
 - **Light and dark themes** that follow the system setting.
 - **Static files only.** Host it anywhere: GitHub Pages, S3, an internal web server. Links are relative, so it works under any sub-path.
 - **Ownership.** Say who owns each diagram, its domain and tags in an `architecture.yml` per folder or in Markdown front matter. Search finds diagrams by team, and `validate` can require an owner on every diagram.
+- **Docs pages.** A folder of Markdown (guides, runbooks, arc42) becomes a Docs tab next to the diagrams, with links between them. The [archtrail docs](https://archtrail.github.io/archtrail/) are built this way.
 - **`architecture.json`**, a machine-readable manifest of every diagram, with its metadata, last change and the repository it comes from, plus the model: every element and relation, merged across diagrams. A [JSON Schema](packages/core/schema/architecture.schema.json) describes it, so any language can read it.
 
 **Review of architecture changes**, like code review:
@@ -65,7 +66,7 @@ You keep writing diagrams the way you already do: PlantUML, Mermaid, D2, draw.io
 - **One pull request comment**, updated on every push, by the [archtrail Action](https://github.com/archtrail/action): the diff, the images, the owners of each changed diagram (from `architecture.yml` or `CODEOWNERS`) and links to the tickets it names. Safe on pull requests from forks. On GitLab, a [CI template](https://archtrail.github.io/archtrail/p/guides-gitlab.html) writes the same as a merge request note, and on [Bitbucket](https://archtrail.github.io/archtrail/p/guides-bitbucket.html) as a comment.
 - **Strict mode** fails a pull request that changes code your diagrams describe without updating them.
 - **An audit trail**, `archtrail report`: every change to each diagram with its pull request, approvers, tickets and decisions, attached to every GitHub Release as evidence for ISO 27001, SOC 2, DORA or NIS2 audits.
-- **Webhooks**, `archtrail notify`: `architecture.changed`, `architecture.merged` and `report.published` events, signed, with a JSON Schema, for n8n, Zapier, Power Automate or your own scripts.
+- **Webhooks and connectors**, `archtrail notify`: `architecture.changed`, `architecture.merged` and `report.published` events, signed, with a JSON Schema, for n8n, Zapier, Power Automate or your own scripts. Built in: a Slack or Teams message that mentions the owners of what changed, and a comment on the Jira or Linear issue when the change is merged.
 
 **One hub for many repositories**, `archtrail hub build`:
 
@@ -75,6 +76,8 @@ You keep writing diagrams the way you already do: PlantUML, Mermaid, D2, draw.io
 - **Private repositories through a token:** the hub clones repositories itself, or downloads a published `architecture.json`. Backstage `catalog-info.yaml` files are read as they are.
 
 **Architecture for AI coding agents**, `archtrail mcp`: an MCP server that tells Claude Code, Cursor or Copilot which systems exist, who owns them, what depends on what, where an element is drawn (file and line) and which decisions shaped it, and checks the agent's diagram edits before it commits. On one repository or a whole hub. `archtrail init --agents` adds the rules to `AGENTS.md`, `CLAUDE.md`, Cursor and Copilot, and the pull request comment marks the diagrams an agent changed.
+
+**Not released yet**, built and tested in this repository: a [VS Code extension](packages/vscode) (preview, diff with the base branch, problems on save), a [Backstage plugin](packages/backstage) that shows an entity's diagrams, and [wrappers](wrappers) for pip, `dotnet tool`, Maven and Gradle.
 
 <p align="center">
   <picture>
@@ -220,7 +223,15 @@ All options are in the [configuration reference](https://archtrail.github.io/arc
 | `.d2`                       | D2                                                                    | at build time, with `d2` or Kroki |
 | `.dsl`                      | Structurizr DSL, one diagram per view                                 | at build time, as C4-PlantUML     |
 
-Any diagram renders. archtrail also reads a subset of each language (Mermaid flowcharts and sequence diagrams; PlantUML component, deployment and sequence diagrams and C4-PlantUML; the shapes and arrows of draw.io diagrams; the model and views of Structurizr workspaces; D2 shapes and connections) to know which elements and relations a diagram contains. The subset is specified in [supported syntax](https://archtrail.github.io/archtrail/p/reference-supported-syntax.html).
+Any diagram renders. archtrail also reads a subset of each language to know which elements and relations a diagram contains:
+
+- Mermaid: flowcharts and sequence diagrams (`architecture-beta` diagrams too, from the next release);
+- PlantUML: component, deployment and sequence diagrams, and C4-PlantUML;
+- draw.io: labelled shapes and the arrows between them;
+- Structurizr DSL: the model and views of a workspace;
+- D2: shapes, containers and connections.
+
+Diagrams outside the subset (a Gantt chart, a class diagram) still get a page, just without elements. The subset is specified in [supported syntax](https://archtrail.github.io/archtrail/p/reference-supported-syntax.html).
 
 PlantUML is rendered by a `plantuml.jar` on your machine, or by a [Kroki](https://kroki.io) or PlantUML server **you** run. Kroki needs no Java where the site is built: `docker run -p 8000:8000 yuzutech/kroki`. archtrail has no default server and refuses the public ones (`kroki.io`, `plantuml.com`) unless you pass `--allow-public-server`, because your architecture would leave your network. Without a renderer, PlantUML pages show their source with a note that rendering is not configured, and `build` exits with an error. The [rendering guide](https://archtrail.github.io/archtrail/p/guides-rendering.html) has the details.
 
@@ -251,9 +262,9 @@ npm install --save-dev @archtrail/cli
 
 How releases are made: [RELEASING.md](RELEASING.md).
 
-## Try it
+## Run from source
 
-To use what is on `main` before it is released, run archtrail from source. You need Node.js 22+ and [pnpm](https://pnpm.io); for PlantUML, also Java, Graphviz and [`plantuml.jar`](https://plantuml.com/download), or a Kroki server.
+Run archtrail from source to use what is on `main` before it is released. You need Node.js 22+ and [pnpm](https://pnpm.io); for PlantUML, also Java, Graphviz and [`plantuml.jar`](https://plantuml.com/download), or a Kroki server.
 
 ```sh
 git clone https://github.com/archtrail/archtrail.git
@@ -268,7 +279,7 @@ PLANTUML_JAR=/path/to/plantuml.jar pnpm site
 PLANTUML_JAR=/path/to/plantuml.jar pnpm demo
 
 # or your own diagrams
-node packages/cli/dist/bin.js build /path/to/your-repo/docs/architecture -o /tmp/site
+node packages/cli/dist/bin.js build /path/to/your-repo/docs/architecture -o /path/to/site
 ```
 
 Revision history needs the full git history. In CI, check out with `fetch-depth: 0`.
@@ -277,13 +288,16 @@ Revision history needs the full git history. In CI, check out with `fetch-depth:
 
 archtrail is built in small, usable releases. The [roadmap](ROADMAP.md) has the full plan, with what "done" means for each step.
 
-| Release  | What it adds                                                                                                                                                                                                                                                                                                                                  |
-| -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **v0.1** | ✅ The static site, revision history from git, the live demo                                                                                                                                                                                                                                                                                  |
-| **v0.2** | ✅ The CLI (`build`, `validate`, `init`, `serve --watch`), the config file, standalone binaries, a Docker image and npm packages, released as v0.2.1: no Node.js or Java needed                                                                                                                                                               |
-| **v0.3** | ✅ A model of each diagram: which components and relations it contains. Ask "where does `Order Service` appear?" Decisions (ADRs) linked to the diagrams they shaped                                                                                                                                                                          |
-| **v0.4** | ✅ Review: `archtrail diff` shows what changed between two versions, with marked before/after images, posted as one pull request comment by the [GitHub Action](https://github.com/archtrail/action), naming owners and linking tickets. Strict mode, an audit report on every release (`archtrail report`), webhooks for any automation tool |
-| **v0.5** | ✅ A hub that collects the diagrams of many repositories into one catalog and dependency graph, also available to AI coding agents over MCP. Coding agents update the diagrams in the same pull request as the code                                                                                                                           |
+| Release  | What it added                                                                                                                          |
+| -------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| **v0.1** | The static site, revision history from git, the live demo                                                                              |
+| **v0.2** | The CLI (`build`, `validate`, `init`, `serve`), the config file, standalone binaries, a Docker image and npm packages                  |
+| **v0.3** | A model of each diagram, element pages, search by element; decision records linked to the diagrams                                     |
+| **v0.4** | Review: `archtrail diff`, marked before/after images, the pull request comment, strict mode, the audit report, webhooks                |
+| **v0.5** | The hub for many repositories, the MCP server for AI coding agents, `init --agents`                                                    |
+| **v0.6** | draw.io, D2 and Structurizr DSL; Docs pages; GitLab and Bitbucket comments; Slack, Teams, Jira and Linear connectors; pre-commit hooks |
+| **v0.7** | Page URLs that include the file extension, and fixes from testing end to end; Homebrew and Scoop                                       |
+| **v1.0** | Next: the Action on the GitHub Marketplace, winget, and the VS Code extension, Backstage plugin and wrappers published                 |
 
 archtrail works in any project, whatever its language. It reads diagrams, not code, and ships as a standalone binary and a Docker image, so Java, Python, Go or .NET teams never need Node.js.
 
@@ -291,19 +305,22 @@ archtrail works in any project, whatever its language. It reads diagrams, not co
 
 The [full comparison](https://archtrail.github.io/archtrail/p/compared.html) covers Structurizr, Backstage, Kroki and wikis in more detail.
 
-- **Wikis and drawing tools** (Confluence, draw.io, Miro): diagrams live far from the code and changes to them go unreviewed, so they drift. With archtrail they live in the repository and change in the same pull request as the code.
-- **[Structurizr](https://structurizr.com)** models architecture in its own DSL. archtrail starts from the PlantUML and Mermaid diagrams teams already have, with nothing new to learn.
-- **[Kroki](https://kroki.io) and PlantUML servers** render one diagram to an image. archtrail builds the whole site around them: history, elements, decisions and reviewed diffs today, a catalog next. It can use Kroki as its renderer.
+- **Wikis and drawing tools** (Confluence, Miro, draw.io files kept outside the repository): diagrams live far from the code and changes to them go unreviewed, so they drift. With archtrail they live in the repository and change in the same pull request as the code.
+- **[Structurizr](https://structurizr.com)** asks you to model the architecture in its DSL first. archtrail starts from the diagrams teams already have, in whichever of the five languages, and reads Structurizr workspaces too.
+- **[Kroki](https://kroki.io) and PlantUML servers** render one diagram to an image. archtrail builds the whole site around them: history, elements, decisions, reviewed diffs and a catalog. It can use your own Kroki server as its renderer.
 
 ## Packages
 
-| Package                                                   | Status | Purpose                                                                                         |
-| --------------------------------------------------------- | ------ | ----------------------------------------------------------------------------------------------- |
-| [`@archtrail/core`](packages/core)                        | 0.5.0  | Discover, parse and model diagrams; diff them; read decisions, CODEOWNERS and git history       |
-| [`@archtrail/cli`](packages/cli)                          | 0.5.0  | `archtrail init / serve / build / validate / diff / report / notify / hub / mcp`                |
-| [`@archtrail/viewer`](packages/viewer)                    | 0.5.0  | The static diagram site and the marked diff images                                              |
-| [`archtrail/action`](https://github.com/archtrail/action) | v0.3.0 | GitHub Action: pull request comment, strict mode, release report, Pages, webhooks, hub dispatch |
-| [`@archtrail/hub`](packages/hub)                          | 0.5.0  | Collect manifests of many repositories; catalog, search, cross-system dependency graph          |
+| Package                                                   | Version     | Purpose                                                                                                        |
+| --------------------------------------------------------- | ----------- | -------------------------------------------------------------------------------------------------------------- |
+| [`@archtrail/cli`](packages/cli)                          | 0.7.0       | The `archtrail` command, also as standalone binaries and the Docker image `ghcr.io/archtrail/archtrail`        |
+| [`@archtrail/core`](packages/core)                        | 0.7.0       | Discover, parse and model diagrams; diff them; read decisions, CODEOWNERS and git history                      |
+| [`@archtrail/viewer`](packages/viewer)                    | 0.7.0       | The static diagram site, the hub site and the marked diff images                                               |
+| [`@archtrail/hub`](packages/hub)                          | 0.7.0       | Collect manifests of many repositories; catalog, search, cross-system dependency graph                         |
+| [`archtrail/action`](https://github.com/archtrail/action) | v0.4.0      | GitHub Action: pull request comment, strict mode, release report, Pages, webhooks and connectors, hub dispatch |
+| [VS Code extension](packages/vscode)                      | unpublished | Preview, diff with the base branch, problems on save                                                           |
+| [Backstage plugin](packages/backstage)                    | unpublished | An entity's diagrams, arrows and decisions, from `architecture.json`                                           |
+| [Wrappers](wrappers)                                      | unpublished | pip, `dotnet tool`, Maven and Gradle plugins that run the standalone release                                   |
 
 ## Contributing
 

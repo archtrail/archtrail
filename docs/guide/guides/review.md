@@ -1,5 +1,4 @@
 ---
-
 title: Reviewing architecture changes
 description: archtrail diff, the pull request comment, owners, tickets, strict mode and images
 order: 16

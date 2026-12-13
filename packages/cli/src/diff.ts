@@ -61,6 +61,12 @@ Options:
       --plantuml-jar <path>, --plantuml-server <url>, --kroki <url>,
       --allow-public-server, --cache-dir <dir>, --no-cache
                        as for \`archtrail build\` (see its help)
+      --images-url <url>
+                       With --format markdown: show the before and after images,
+                       published at <url>
+      --from-json <file>
+                       Print a diff saved with --format json again, in any format,
+                       without git; the file is checked field by field
       --ticket-text <text>
                        More text to find issue keys (PAY-123) in, such as the pull request
                        title; with tickets.url in the config file, Markdown links them

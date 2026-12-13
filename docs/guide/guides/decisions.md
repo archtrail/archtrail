@@ -1,5 +1,4 @@
 ---
-
 title: Decisions
 description: Architecture Decision Records next to the diagrams they explain
 order: 12

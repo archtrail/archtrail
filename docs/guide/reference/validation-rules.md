@@ -1,5 +1,4 @@
 ---
-
 title: Validation rules
 description: What archtrail validate checks, and how severe each issue is
 order: 32
@@ -19,6 +18,10 @@ order: 32
 | `include`              | warning  | An `!include` archtrail cannot write out: no such file, or a file that includes itself, see [files split with `!include`](supported-syntax.md#files-split-with-include)                  |
 | `plantuml-render`      | error    | A PlantUML syntax error. Only with a renderer configured                                                                                                                                 |
 | `mermaid-render`       | error    | A Mermaid syntax error. Only with Kroki or a jar (headless browser)                                                                                                                      |
+| `structurizr-render`   | error    | A Structurizr view that PlantUML cannot draw. Only with a PlantUML renderer configured                                                                                                   |
+| `d2-render`            | error    | A D2 syntax error. Only when `d2` or Kroki is available                                                                                                                                  |
+| `structurizr`          | error    | A Structurizr workspace that cannot be read, such as unbalanced braces                                                                                                                   |
+| `drawio`               | error    | A `.drawio` file that cannot be read; a warning for a `.drawio.svg`, which still shows its picture                                                                                       |
 | `mermaid-type`         | warning  | A first line that is not a known Mermaid diagram type, often a typo                                                                                                                      |
 | `duplicate-title`      | warning  | A title written in a diagram that another diagram also has, which makes search results ambiguous. Titles taken from the file name are not reported                                       |
 | `similar-elements`     | warning  | Element names in different diagrams that look like a typo of each other, see [element names](../guides/ownership.md#element-names)                                                       |

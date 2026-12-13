@@ -1,5 +1,4 @@
 ---
-
 title: architecture.json
 description: The machine-readable manifest written next to every site
 order: 34
