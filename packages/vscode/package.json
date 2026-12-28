@@ -122,7 +122,7 @@
     "@archtrail/viewer": "workspace:*"
   },
   "devDependencies": {
-    "@types/vscode": "1.95.0",
+    "@types/vscode": "1.150.0",
     "esbuild": "^0.28.2",
     "mermaid": "12.4.1"
   }
