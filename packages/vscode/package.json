@@ -124,6 +124,6 @@
   "devDependencies": {
     "@types/vscode": "1.95.0",
     "esbuild": "^0.28.2",
-    "mermaid": "12.4.1"
+    "mermaid": "13.0.0"
   }
 }

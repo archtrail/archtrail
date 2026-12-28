@@ -40,7 +40,7 @@
     "@archtrail/hub": "workspace:*",
     "@puppeteer/browsers": "3.3.3",
     "marked": "18.4.2",
-    "mermaid": "12.4.1",
+    "mermaid": "13.0.0",
     "puppeteer-core": "26.3.0"
   },
   "publishConfig": {
