@@ -11,6 +11,17 @@ updates:
       # Types must match the oldest supported Node.js version (see "engines").
       - dependency-name: "@types/node"
         update-types: ["version-update:semver-major"]
+      # The Backstage plugin supports React 17 and 18 (see its "peerDependencies").
+      - dependency-name: "react"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "react-dom"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "@types/react"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "react-router-dom"
+        update-types: ["version-update:semver-major"]
+      # Types must match the oldest supported VS Code version (see "engines.vscode").
+      - dependency-name: "@types/vscode"
     open-pull-requests-limit: 5
 
   - package-ecosystem: github-actions

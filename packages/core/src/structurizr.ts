@@ -41,11 +41,7 @@ export interface StructurizrRelationship {
 }
 
 export type StructurizrViewType =
-  | 'systemLandscape'
-  | 'systemContext'
-  | 'container'
-  | 'component'
-  | 'dynamic';
+  'systemLandscape' | 'systemContext' | 'container' | 'component' | 'dynamic';
 
 export interface StructurizrView {
   type: StructurizrViewType;

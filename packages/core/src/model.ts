@@ -89,8 +89,7 @@ export interface DiagramModel {
  * chart, a class diagram) have no model; `reason` says why.
  */
 export type ModelResult =
-  | { supported: true; model: DiagramModel }
-  | { supported: false; reason: string };
+  { supported: true; model: DiagramModel } | { supported: false; reason: string };
 
 export interface Declaration {
   label?: string | undefined;

@@ -478,9 +478,7 @@ export function sheetNumbers(diagrams: readonly DiagramSource[]): Map<string, st
 }
 
 export type DiagramRender =
-  | { kind: 'image'; src: string }
-  | { kind: 'mermaid' }
-  | { kind: 'error'; message: string };
+  { kind: 'image'; src: string } | { kind: 'mermaid' } | { kind: 'error'; message: string };
 
 /** One row of the history panel. Paths are relative to the diagram page. */
 export interface HistoryEntry {
